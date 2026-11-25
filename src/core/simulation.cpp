@@ -71,6 +71,19 @@ const VoltageRelaySpec *relaySpec(const Project &project, const PlacedDevice &de
     return type && type->voltageRelay ? &*type->voltageRelay : nullptr;
 }
 
+// A voltage relay's L in and N in: the tops of its first contact and its first link. None for
+// other devices.
+std::optional<std::pair<QString, QString>> relayInputs(const Project &project,
+                                                       const PlacedDevice &device)
+{
+    const DeviceType *type = project.catalog().deviceType(device.type);
+    const DeviceVariant *variant = type ? type->variant(device.poles) : nullptr;
+    if (!variant || !type->voltageRelay || variant->contacts.isEmpty() || variant->links.isEmpty())
+        return std::nullopt;
+    return std::pair(terminalId(device.id, variant->contacts[0].top),
+                     terminalId(device.id, variant->links[0].top));
+}
+
 // A section without an ampacity stays Normal.
 WireHeat wireHeatFor(double heat, double ampacity)
 {
@@ -93,15 +106,18 @@ Simulation::Simulation(const Project &project, QObject *parent)
 
 bool Simulation::isOn(QStringView id) const
 {
-    return m_on.value(id) && !m_trips.contains(id);
+    if (!m_on.value(id) || m_trips.contains(id))
+        return false;
+    // a relay has no handle, though reset() may store an "on" for it from a file
+    const PlacedDevice *device = m_project.device(id);
+    return !device || !relaySpec(m_project, *device);
 }
 
 QStringList Simulation::switchedOn() const
 {
     QStringList ids;
-    // a relay has no switch, though reset() may store an "on" for it from a file
     for (const PlacedDevice &d : m_project.devices()) {
-        if (isOn(d.id) && !relaySpec(m_project, d))
+        if (isOn(d.id))
             ids.append(d.id);
     }
     for (const PlacedLoad &l : m_project.loads()) {
@@ -286,12 +302,8 @@ RelayState Simulation::relayState(QStringView deviceId) const
 double Simulation::relayVoltage(QStringView deviceId) const
 {
     const PlacedDevice *device = m_project.device(deviceId);
-    const DeviceType *type = device ? m_project.catalog().deviceType(device->type) : nullptr;
-    const DeviceVariant *variant = type ? type->variant(device->poles) : nullptr;
-    if (!variant || !type->voltageRelay || variant->contacts.isEmpty() || variant->links.isEmpty())
-        return 0;
-    return std::abs(voltage(terminalId(device->id, variant->contacts[0].top))
-                    - voltage(terminalId(device->id, variant->links[0].top)));
+    const auto inputs = device ? relayInputs(m_project, *device) : std::nullopt;
+    return inputs ? std::abs(voltage(inputs->first) - voltage(inputs->second)) : 0;
 }
 
 void Simulation::solve()
@@ -341,6 +353,11 @@ void Simulation::solveNetwork()
         for (const ContactSpec &c : closedContacts(d))
             branches.append({ node(terminalId(d.id, c.top)), node(terminalId(d.id, c.bottom)),
                               1 / ContactResistance });
+        // A relay powers itself from its inputs, so an unwired N in follows L in and reads no
+        // voltage, rather than floating at the supply N's 0 V.
+        if (const auto inputs = relayInputs(m_project, d))
+            branches.append(
+                    { node(inputs->first), node(inputs->second), 1 / RelayInputResistance });
     }
     for (const PlacedLoad &l : m_project.loads()) {
         const auto terminals = drawsFrom(m_project, l);

@@ -27,6 +27,8 @@ inline constexpr double FaultResistance = 0.001;  // Ω, short circuit L–N and
 inline constexpr double LeakageResistance = 1000; // Ω, L to earth: about a person (ADR 0007)
 inline constexpr double TouchVoltageLimit = 50;   // V (ПУЭ 1.7.53)
 inline constexpr double OverheatingFactor = 1.45; // × Iz (ADR 0008)
+// Ω, a voltage relay's own draw, about 2 W at 230 V
+inline constexpr double RelayInputResistance = 26450;
 inline constexpr int MaxTripRounds = 32;
 inline constexpr QStringView SupplyBreakerId = u"supply"; // the stairwell breaker
 
@@ -70,7 +72,8 @@ class Simulation : public QObject
     Q_OBJECT
 public:
     explicit Simulation(const Project &project, QObject *parent = nullptr);
-    // a device's handle is up, or a load is switched on; false if never switched on or tripped
+    // a device's handle is up, or a load is switched on; false if never switched on or tripped,
+    // and for a voltage relay, which has no handle
     [[nodiscard]] bool isOn(QStringView id) const;
     // the devices and non-socket loads that are on, in devices() then loads() order; never a relay
     [[nodiscard]] QStringList switchedOn() const;

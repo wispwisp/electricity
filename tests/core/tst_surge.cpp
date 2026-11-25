@@ -124,12 +124,15 @@ private slots:
     void nPassesThroughWithoutPower();
     void strongShortTripsTheBreakerNotTheRelay();
     void weakShortCutsTheRelayOffFirst();
+    void weakShortTimesLandInsideLongSteps();
     void cutOffEndsWhenPowerGoes();
     void relayOverloadHeatsWithoutTrip();
     void relayStateSurvivesRemoveAndUndo();
     void resetForgetsRelays();
     void relaysInSeriesWaitInTurn();
     void relayWiredUpsideDownNeverCloses();
+    void relayWithoutNInStaysDark_bypass();
+    void relayWithoutNInStaysDark_nOut();
 
 private:
     // every device and load that can be switched; the relay and the socket refuse
@@ -304,6 +307,39 @@ void TestSurge::weakShortCutsTheRelayOffFirst()
     QCOMPARE(m_simulation->relayState(u"d2"), RelayState::Closed);
 }
 
+// A step longer than a delay still switches the relay at the delay's exact moment.
+void TestSurge::weakShortTimesLandInsideLongSteps()
+{
+    shortBehindClosedRelay(15);
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+    const double start = m_simulation->elapsed();
+    const auto at = [start](const SimulationEvent &event, double seconds) {
+        if (std::abs(event.time - (start + seconds)) < 1e-9)
+            return true;
+        qWarning("%.12g s, expected %.12g s", event.time - start, seconds);
+        return false;
+    };
+
+    m_simulation->step(1);
+    const QList<SimulationEvent> cutOffs = events(occurred, SimulationEvent::Kind::CutOff);
+    QCOMPARE(cutOffs.size(), 1);
+    QVERIFY(at(cutOffs[0], 0.5));
+    QCOMPARE(m_simulation->relayState(u"d2"), RelayState::CutOff);
+
+    occurred.clear();
+    m_simulation->step(20);
+    QList<SimulationEvent> cleared = events(occurred, SimulationEvent::Kind::Cleared);
+    cleared.removeIf(
+            [](const SimulationEvent &e) { return e.ends != SimulationEvent::Kind::CutOff; });
+    QCOMPARE(cleared.size(), 1);
+    QVERIFY(at(cleared[0], 15.5));
+    // the short is still there, so the relay cuts off again 0.5 s after closing
+    const QList<SimulationEvent> again = events(occurred, SimulationEvent::Kind::CutOff);
+    QCOMPARE(again.size(), 1);
+    QVERIFY(at(again[0], 16));
+    QCOMPARE(m_simulation->tripCause(u"d3"), TripCause::None);
+}
+
 void TestSurge::cutOffEndsWhenPowerGoes()
 {
     shortBehindClosedRelay(15);
@@ -418,6 +454,44 @@ void TestSurge::relayWiredUpsideDownNeverCloses()
     m_simulation->step(60);
     QCOMPARE(m_simulation->relayState(u"d1"), RelayState::NoPower);
     QVERIFY(!m_simulation->isEnergized(lamp));
+}
+
+// N goes from d1 straight to the lamp, past the relay, whose N terminals stay unwired.
+void TestSurge::relayWithoutNInStaysDark_bypass()
+{
+    addDevice(*m_project, "breaker-2p-c40", 0, 0);
+    addDevice(*m_project, "voltage-relay-63", 0, 2);
+    const QString lamp = addLoad(*m_project, "ceiling-lamp", QPointF(0, 270));
+    addWire(*m_project, u"supply:L"_s, u"d1:1"_s, 0.3, 10);
+    addWire(*m_project, u"supply:N"_s, u"d1:3"_s, 0.3, 10);
+    addWire(*m_project, u"d1:2"_s, u"d2:1"_s, 0.3, 10);
+    addWire(*m_project, u"d2:2"_s, lamp + u":L"_s, 15, 1.5);
+    addWire(*m_project, u"d1:4"_s, lamp + u":N"_s, 15, 1.5);
+    switchEverythingOn();
+
+    m_simulation->step(60);
+    QCOMPARE(m_simulation->relayState(u"d2"), RelayState::NoPower);
+    QVERIFY(!m_simulation->isEnergized(lamp));
+}
+
+// The lamp's N comes from the relay's N out, while its N in stays unwired.
+void TestSurge::relayWithoutNInStaysDark_nOut()
+{
+    addDevice(*m_project, "breaker-2p-c40", 0, 0);
+    addDevice(*m_project, "voltage-relay-63", 0, 2);
+    const QString lamp = addLoad(*m_project, "ceiling-lamp", QPointF(0, 270));
+    addWire(*m_project, u"supply:L"_s, u"d1:1"_s, 0.3, 10);
+    addWire(*m_project, u"supply:N"_s, u"d1:3"_s, 0.3, 10);
+    addWire(*m_project, u"d1:2"_s, u"d2:1"_s, 0.3, 10);
+    addWire(*m_project, u"d2:2"_s, lamp + u":L"_s, 15, 1.5);
+    addWire(*m_project, u"d2:N2"_s, lamp + u":N"_s, 15, 1.5);
+    switchEverythingOn();
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+
+    m_simulation->step(60);
+    QCOMPARE(m_simulation->relayState(u"d2"), RelayState::NoPower);
+    QVERIFY(!m_simulation->isEnergized(lamp));
+    QCOMPARE(occurred.count(), 0);
 }
 
 QTEST_GUILESS_MAIN(TestSurge)

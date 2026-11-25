@@ -480,6 +480,7 @@ void TestProjectFile::relayIsNeverSavedOn()
     shown.replace(opened);
     QVERIFY(live.switchedOn().contains(u"d1"_s));
     QVERIFY(!live.switchedOn().contains(u"d2"_s));
+    QVERIFY(!live.isOn(u"d2"));
 }
 
 QTEST_APPLESS_MAIN(TestProjectFile)
