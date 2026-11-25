@@ -179,8 +179,8 @@ public:
     // dims the picture and shows the burn mark; repaints
     void setBurned(bool burned);
     [[nodiscard]] bool isBurned() const;
-    // item coordinates: top-right in the picture, clear of the button and the fault mark; empty
-    // unless burned
+    // item coordinates: centred in the picture, clear of the terminals, the button and the fault
+    // mark; empty unless burned
     [[nodiscard]] QRectF burnMarkRect() const;
 
     // what it paints: the picture, the caption band, the empty places, the cords and, for a

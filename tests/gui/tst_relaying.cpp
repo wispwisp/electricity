@@ -49,6 +49,7 @@ private slots:
     void replaceRepairs();
     void burnIsNotAnEdit();
     void burnSurvivesDeleteAndUndo();
+    void burnMarkKeepsTerminalsAndButtonClear();
 
 private:
     // Clicks the toolbar button of the action.
@@ -450,6 +451,33 @@ void TestRelaying::burnSurvivesDeleteAndUndo()
     QVERIFY(window->project().load(QStringLiteral("l1")));
     QVERIFY(window->simulation().isBurned(u"l1"));
     QVERIFY(loadItem(QStringLiteral("l1"))->isBurned());
+}
+
+void TestRelaying::burnMarkKeepsTerminalsAndButtonClear()
+{
+    Project &project = window->project();
+    addTutorialDevices(project);
+    addTutorialWires(project);
+    addTutorialLoads(project);
+    const Catalog &catalog = project.catalog();
+    for (const char *name : { "l1", "l2", "l7", "l8", "l10" }) {
+        const QString id = QString::fromLatin1(name);
+        LoadItem *item = loadItem(id);
+        QVERIFY2(item, name);
+        item->setFault(true, false);
+        item->setBurned(true);
+        const QRectF mark = item->burnMarkRect();
+        QVERIFY2(!mark.isEmpty(), name);
+        QVERIFY2(!mark.intersects(item->buttonRect()), name);
+        QVERIFY2(!mark.intersects(item->faultMarkRect()), name);
+        const LoadType *type = catalog.loadType(project.load(id)->type);
+        for (const TerminalSpec &terminal : type->terminals) {
+            const QRectF around(terminal.position - QPointF(3.6, 3.6), QSizeF(7.2, 7.2));
+            QVERIFY2(!mark.intersects(around), qPrintable(id + QLatin1Char(':') + terminal.name));
+        }
+        item->setBurned(false);
+        QVERIFY2(item->burnMarkRect().isEmpty(), name);
+    }
 }
 
 QTEST_MAIN(TestRelaying)

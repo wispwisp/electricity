@@ -68,8 +68,7 @@ const QPointF kSupplyBadgeCentre(49, 14);
 constexpr int kTripBadgePixelSize = 6;
 constexpr qreal kFaultMarkSize = 7;
 constexpr qreal kFaultMarkInset = 1; // from the picture's left and bottom edges
-constexpr qreal kBurnMarkSize = 16;
-constexpr qreal kBurnMarkInset = 1; // from the picture's top and right edges
+constexpr qreal kBurnMarkSize = 14;  // centred in the picture, clear of the terminals and marks
 constexpr qreal kBurnedOpacity = 0.3;
 constexpr int kDropDuration = 150;  // ms, a tripped handle dropping
 constexpr qreal kHeatRimWidth = 2;  // a device body's dark outline, which the glow covers
@@ -689,8 +688,8 @@ QRectF LoadItem::burnMarkRect() const
 {
     if (!m_burned)
         return {};
-    return { m_size.width() - kBurnMarkInset - kBurnMarkSize, kBurnMarkInset, kBurnMarkSize,
-             kBurnMarkSize };
+    return { (m_size.width() - kBurnMarkSize) / 2, (m_size.height() - kBurnMarkSize) / 2,
+             kBurnMarkSize, kBurnMarkSize };
 }
 
 QRectF LoadItem::boundingRect() const
