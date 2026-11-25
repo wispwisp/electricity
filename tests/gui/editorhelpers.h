@@ -39,6 +39,11 @@ void addTutorialWires(Project &project);
 // d4:2→l3:L, nbar:3→l3:N, pebar:3→l3:PE, l3→l4 L, N, PE, and d5:2→l5:L, nbar:4→l5:N,
 // pebar:4→l5:PE, l5→l6 L, N, PE, all 2.5.
 void addTutorialLoads(Project &project);
+// The tutorial devices at modules 0, 4, 6, 7, 8 (d1 QF1, d2 QD1, d3 QF2, d4 QF3, d5 QF4) and d6, a
+// 63 A voltage relay (KV1) at module 2 between QF1 and QD1. Wires, in this order: supply:L→d1:1,
+// supply:N→d1:3, d1:2→d6:1, d1:4→d6:N1, d6:2→d2:1, d6:N2→d2:N1 (10 mm²), d2:2→d3:1, d3:1→d4:1,
+// d4:1→d5:1 (6), d2:N2→nbar:1, supply:PE→pebar:1 (10). addTutorialLoads works after it.
+void addRelayTutorialPanel(Project &project);
 // The first scene item whose data(0) is id, or nullptr; and how many there are.
 QGraphicsItem *sceneItem(QGraphicsScene *scene, const QString &id);
 int countItems(QGraphicsScene *scene, const QString &id);

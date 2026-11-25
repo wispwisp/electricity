@@ -118,6 +118,8 @@ private:
     // Shows the simulation's switch settings and results: each device's handle up or down, each
     // load's button and glow, and the current labels where current flows.
     void syncLive();
+    // A voltage relay's display: the voltage it measures, coloured by its state.
+    void syncRelayDisplay(const QString &id, DeviceItem *item);
     // Shows the heat: each device's glow and each wire's halo. Lays out no labels, as it runs
     // after every step of simulated time.
     void syncHeat();

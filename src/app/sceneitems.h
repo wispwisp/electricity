@@ -66,6 +66,7 @@ public:
     // Room above a device for its designation; "QF10" fits over one 18-unit module.
     static constexpr qreal DesignationHeight = 9;
     static constexpr int DesignationPixelSize = 6;
+    enum class DisplayLook : std::uint8_t { Dark, Passing, Waiting, CutOff };
 
     DeviceItem(const Catalog &catalog, const QString &id);
     ~DeviceItem() override;
@@ -86,6 +87,12 @@ public:
     // Item coordinates: where a press switches the device, the handle's on and off positions
     // together, so that the second click of a double click still finds the handle it moved.
     [[nodiscard]] QRectF switchRect() const;
+    // The digits in the picture's "display" window of a voltage relay, green, amber or red by the
+    // look; a device without a display ignores it.
+    void setDisplay(const QString &text, DisplayLook look); // repaints
+    [[nodiscard]] QString displayText() const;
+    [[nodiscard]] DisplayLook displayLook() const;
+    [[nodiscard]] QRectF displayRect() const; // item coordinates; empty without a display
     // A chip on the body below the handle slot; "" hides it.
     void setCurrentText(const QString &text);
     [[nodiscard]] QString currentText() const;
@@ -112,11 +119,14 @@ private:
     QRectF m_label;  // the picture's "label" element
     QRectF m_handle; // the picture's "handle" element, drawn on (up)
     QRectF m_testButton;
+    QRectF m_display; // the picture's "display" element
     TextItem *m_designationItem;
     QVariantAnimation *m_drop;
     qreal m_travel = 1; // how far down the handle is, 0 on to 1 off
     QString m_rating;
     QString m_current;
+    QString m_displayText;
+    DisplayLook m_displayLook = DisplayLook::Dark;
     double m_heatLevel = 0;
     bool m_refused = false;
     bool m_on = false;

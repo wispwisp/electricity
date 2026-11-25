@@ -91,6 +91,10 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
     m_residualCaption = new QLabel(m_deviceBox);
     m_residual = namedLabel("residualValueLabel", m_deviceBox);
     m_deviceForm->addRow(m_residualCaption, m_residual);
+    m_relayLimitsCaption = new QLabel(m_deviceBox);
+    m_relayLimits = namedLabel("relayLimitsLabel", m_deviceBox);
+    m_relayLimits->setWordWrap(true);
+    m_deviceForm->addRow(m_relayLimitsCaption, m_relayLimits);
     layout->addWidget(m_deviceBox);
 
     m_loadBox = new QWidget(this);
@@ -240,6 +244,7 @@ void PropertiesPanel::retranslate()
     m_polesCaption->setText(tr("Poles"));
     m_curveCaption->setText(tr("Curve"));
     m_residualCaption->setText(tr("Residual current"));
+    m_relayLimitsCaption->setText(tr("Limits"));
     m_sizeCaption->setText(tr("Size, modules"));
     refresh();
 }
@@ -287,6 +292,15 @@ void PropertiesPanel::refresh()
         m_residual->setText(
                 QStringLiteral("%1 mA").arg(device->parameters["residualCurrent"].toInt()));
         m_deviceForm->setRowVisible(m_residual, hasResidual);
+        if (type->voltageRelay) {
+            const VoltageRelaySpec &spec = *type->voltageRelay;
+            m_relayLimits->setText(
+                    tr("Off above %1 V and below %2 V; back on %3 s after the voltage is normal")
+                            .arg(spec.upper)
+                            .arg(spec.lower)
+                            .arg(spec.reconnectDelay));
+        }
+        m_deviceForm->setRowVisible(m_relayLimits, type->voltageRelay.has_value());
     } else if (load) {
         m_loadId = load->id;
         const LoadType *loadType = m_project.catalog().loadType(load->type);

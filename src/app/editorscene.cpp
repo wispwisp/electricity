@@ -1006,6 +1006,7 @@ void EditorScene::syncLive()
         it.value()->setTripped(m_simulation->tripCause(it.key()) != TripCause::None);
         it.value()->setOn(m_simulation->isOn(it.key()));
         it.value()->setCurrentText(label(m_simulation->deviceCurrent(it.key())));
+        syncRelayDisplay(it.key(), it.value());
     }
     for (auto it = m_loads.cbegin(); it != m_loads.cend(); ++it) {
         it.value()->setOn(m_simulation->isOn(it.key()));
@@ -1018,6 +1019,33 @@ void EditorScene::syncLive()
     m_supplyMark->setVisible(m_simulation->tripCause(SupplyBreakerId) != TripCause::None);
     syncHeat();
     placeCurrentLabels();
+}
+
+void EditorScene::syncRelayDisplay(const QString &id, DeviceItem *item)
+{
+    const PlacedDevice *device = m_project.device(id);
+    const DeviceType *type = device ? m_project.catalog().deviceType(device->type) : nullptr;
+    if (!type || !type->voltageRelay)
+        return;
+    using Look = DeviceItem::DisplayLook;
+    Look look = Look::Dark;
+    switch (m_simulation->relayState(id)) {
+    case RelayState::NoPower:
+        break;
+    case RelayState::Waiting:
+        look = Look::Waiting;
+        break;
+    case RelayState::Closed:
+        look = Look::Passing;
+        break;
+    case RelayState::CutOff:
+        look = Look::CutOff;
+        break;
+    }
+    item->setDisplay(look == Look::Dark
+                             ? QString()
+                             : QString::number(std::lround(m_simulation->relayVoltage(id))),
+                     look);
 }
 
 void EditorScene::syncHeat()

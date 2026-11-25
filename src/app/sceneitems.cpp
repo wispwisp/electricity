@@ -55,6 +55,7 @@ constexpr qreal kCurrentLabelGap = 1; // kept around a wire's label
 constexpr qreal kCurrentLabelAside = 2;
 constexpr qreal kWireCoreReach = 1; // from a wire's centre line, about half its core
 // Below the slot of an off handle (36–62) and above the bottom terminals (78.4 and lower).
+constexpr int kDisplayPixelSize = 10; // the relay's digits, in a window 13 units high
 constexpr qreal kDeviceCurrentTop = 65;
 constexpr qreal kDeviceCurrentInset = 1; // keeps the body's outline beside the chip
 constexpr qreal kDeviceCurrentEdgeWidth = 0.5;
@@ -298,14 +299,16 @@ void DeviceItem::setDevice(const PlacedDevice &device, const QString &designatio
         m_path = path;
         QSvgRenderer &renderer = svgRenderer(m_path);
         m_size = renderer.viewBoxF().size();
+        // boundsOnElement gives the whole picture for a missing element
         const auto bounds = [&renderer](const QString &id) {
-            return renderer.transformForElement(id).mapRect(renderer.boundsOnElement(id));
+            return renderer.elementExists(id)
+                    ? renderer.transformForElement(id).mapRect(renderer.boundsOnElement(id))
+                    : QRectF();
         };
         m_label = bounds(QStringLiteral("label"));
         m_handle = bounds(QStringLiteral("handle"));
-        m_testButton = renderer.elementExists(QStringLiteral("test-button"))
-                ? bounds(QStringLiteral("test-button"))
-                : QRectF();
+        m_testButton = bounds(QStringLiteral("test-button"));
+        m_display = bounds(QStringLiteral("display"));
     }
     m_designationItem->setText(designation);
     placeDesignation();
@@ -386,7 +389,33 @@ QRectF DeviceItem::handleRect() const
 
 QRectF DeviceItem::switchRect() const
 {
+    if (m_handle.isEmpty())
+        return {};
     return m_handle.united(m_handle.translated(0, HandleTravel));
+}
+
+void DeviceItem::setDisplay(const QString &text, DisplayLook look)
+{
+    if (m_displayText != text || m_displayLook != look) {
+        m_displayText = text;
+        m_displayLook = look;
+        update();
+    }
+}
+
+QString DeviceItem::displayText() const
+{
+    return m_displayText;
+}
+
+DeviceItem::DisplayLook DeviceItem::displayLook() const
+{
+    return m_displayLook;
+}
+
+QRectF DeviceItem::displayRect() const
+{
+    return m_display;
 }
 
 void DeviceItem::setCurrentText(const QString &text)
@@ -469,6 +498,14 @@ void DeviceItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWid
     painter->setFont(pixelFont(kRatingPixelSize));
     painter->setPen(Qt::black); // printed on the white label
     painter->drawText(m_label, Qt::AlignCenter, m_rating);
+
+    if (!m_displayText.isEmpty() && !m_display.isEmpty()) {
+        static const QColor colors[] = { Qt::black, QColor(0x4c, 0xd9, 0x64),
+                                         QColor(0xff, 0xb3, 0x00), QColor(0xff, 0x45, 0x3a) };
+        painter->setPen(colors[static_cast<int>(m_displayLook)]);
+        drawFittedText(painter, m_display.adjusted(1, 0, -1, 0), pixelFont(kDisplayPixelSize),
+                       m_displayText);
+    }
 
     if (!m_current.isEmpty()) {
         const QRectF chip = currentRect();

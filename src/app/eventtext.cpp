@@ -132,26 +132,41 @@ QString eventText(const Project &project, const SimulationEvent &event)
     case Kind::Overheating:
         if (const Wire *wire = project.wire(event.id))
             return wireText(project, *wire, event);
-        if (const PlacedDevice *device = project.device(event.id))
+        if (const PlacedDevice *device = project.device(event.id)) {
+            if (project.catalog().deviceType(device->type)->voltageRelay)
+                return EventText::tr("%1 overloaded: %2 on %3, a voltage relay doesn't protect "
+                                     "against overload")
+                        .arg(project.designation(event.id), currentText(event.current),
+                             ratingText(*device));
             return EventText::tr("%1 overloaded: %2 on %3, an RCD doesn't protect against overload")
                     .arg(project.designation(event.id), currentText(event.current),
                          ratingText(*device));
+        }
         return {};
     case Kind::Dangerous:
         return dangerText(project, event);
     case Kind::Surge:
         return EventText::tr("Voltage surge: %1 V").arg(std::lround(event.voltage));
-    case Kind::Cleared:
     case Kind::CutOff:
+        if (!project.device(event.id))
+            return {};
+        return (event.voltage > event.limit ? EventText::tr("%1 switched off: %2 V, above %3 V")
+                                            : EventText::tr("%1 switched off: %2 V, below %3 V"))
+                .arg(project.designation(event.id))
+                .arg(std::lround(event.voltage))
+                .arg(std::lround(event.limit));
+    case Kind::Cleared:
     case Kind::BurnedOut:
         break;
     }
     return {};
 }
 
-QString clearedText(const Project &, const SimulationEvent &event)
+QString clearedText(const Project &project, const SimulationEvent &event)
 {
     if (event.ends == SimulationEvent::Kind::Surge)
         return EventText::tr("Voltage back to normal: %1 V").arg(std::lround(event.voltage));
+    if (event.ends == SimulationEvent::Kind::CutOff && event.voltage > 0)
+        return EventText::tr("%1 switched back on").arg(project.designation(event.id));
     return {};
 }

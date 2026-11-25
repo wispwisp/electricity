@@ -371,6 +371,13 @@ void TestProtecting::eventTextForEveryKind_data()
             << "Kettle: 230 mA through a person, no RCD turned it off";
     QTest::newRow("live case") << Kind::Dangerous << "l1" << TripCause::None << 0.0 << 229.6 << 0.0
                                << "Lamp 1: its case is live, 230 V";
+    QTest::newRow("relay cut off above") << Kind::CutOff << "d6" << TripCause::None << 0.0 << 352.0
+                                         << 250.0 << "KV1 switched off: 352 V, above 250 V";
+    QTest::newRow("relay cut off below") << Kind::CutOff << "d6" << TripCause::None << 0.0 << 108.0
+                                         << 170.0 << "KV1 switched off: 108 V, below 170 V";
+    QTest::newRow("relay overloaded")
+            << Kind::Overloaded << "d6" << TripCause::None << 70.0 << 0.0 << 63.0
+            << "KV1 overloaded: 70.0 A on 63 A, a voltage relay doesn't protect against overload";
     QTest::newRow("surge") << Kind::Surge << "supply" << TripCause::None << 0.0 << 350.0 << 0.0
                            << "Voltage surge: 350 V";
     QTest::newRow("cleared") << Kind::Cleared << "d2" << TripCause::None << 0.0 << 0.0 << 0.0 << "";
@@ -386,6 +393,11 @@ void TestProtecting::eventTextForEveryKind()
     QFETCH(double, limit);
     QFETCH(QString, text);
     SimulationEvent event;
+    if (id == QLatin1String("d6")) // a relay beside the tutorial panel, in the free modules
+        QVERIFY(!window->project()
+                         .addDevice(deviceFromPreset(preset(QStringLiteral("voltage-relay-63")), 0,
+                                                     10))
+                         .isEmpty());
     event.kind = kind;
     event.id = id.contains(QLatin1Char('>')) ? wireId(id) : id;
     QVERIFY(!event.id.isEmpty());

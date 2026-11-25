@@ -64,6 +64,8 @@ private:
     QLabel *m_curve;
     QLabel *m_residualCaption;
     QLabel *m_residual;
+    QLabel *m_relayLimitsCaption;
+    QLabel *m_relayLimits;
     // The load and the wire whose values refresh() last filled in. A typed value arrives when its
     // field loses the focus, which can happen around a click that selects something else, and a
     // selection change sends one still being typed first. So edits go to these rather than to the
