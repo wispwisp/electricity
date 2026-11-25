@@ -170,9 +170,16 @@ void TestCatalogArt::devicePicturesMatchCatalog()
             };
             QVERIFY2(r.viewBoxF() == QRectF(0, 0, 18 * variant.modules, 90),
                      where(QStringLiteral("viewBox")).constData());
-            for (const char *id : { "body", "handle", "label" })
+            // A voltage relay switches by itself: a display where a switch has its handle.
+            const bool relay = type.voltageRelay.has_value();
+            for (const char *id : { "body", relay ? "display" : "handle", "label" })
                 QVERIFY2(r.elementExists(QLatin1StringView(id)),
                          where(QLatin1StringView(id)).constData());
+            if (relay) {
+                for (const char *id : { "handle", "test-button" })
+                    QVERIFY2(!r.elementExists(QLatin1StringView(id)),
+                             where(QLatin1StringView(id)).constData());
+            }
             for (const TerminalSpec &terminal : variant.terminals) {
                 const QString id = QStringLiteral("terminal-") + terminal.name;
                 QVERIFY2(r.elementExists(id), where(id).constData());
@@ -294,8 +301,13 @@ void TestCatalogArt::switchedOffPicturesMoveOnlyTheHandle()
             QSvgRenderer &on = svgRenderer(path);
             QSvgRenderer &off = switchedOffRenderer(path);
             QVERIFY2(off.isValid(), qPrintable(path));
-            QCOMPARE(mappedBounds(off, handle), mappedBounds(on, handle).translated(0, 12.5));
-            QCOMPARE(mappedBounds(off, body), mappedBounds(on, body));
+            if (type.voltageRelay) {
+                // No handle: off looks the same as on.
+                QCOMPARE(rendered(off, 180).toImage(), rendered(on, 180).toImage());
+            } else {
+                QCOMPARE(mappedBounds(off, handle), mappedBounds(on, handle).translated(0, 12.5));
+                QCOMPARE(mappedBounds(off, body), mappedBounds(on, body));
+            }
             items << rendered(on, 180) << rendered(off, 180);
         }
     }

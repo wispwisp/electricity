@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "presets": [
     {"id": "breaker-2p-c40", "group": "Protection", "name": "Breaker 2P C40", "purpose": "apartment main", "type": "breaker", "poles": "2P", "parameters": {"curve": "C", "ratedCurrent": 40}, "wireSection": 10},
+    {"id": "voltage-relay-63", "group": "Protection", "name": "Voltage relay 63 A", "purpose": "protects appliances from surges", "type": "voltage-relay", "poles": "1P+N", "parameters": {"ratedCurrent": 63}},
     {"id": "rcd-2p-40-30", "group": "Protection", "name": "RCD 40 A 30 mA", "purpose": "leakage protection", "type": "rcd", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "A"}},
     {"id": "breaker-1p-c10", "group": "Protection", "name": "Breaker 1P C10", "purpose": "lighting", "type": "breaker", "poles": "1P", "parameters": {"curve": "C", "ratedCurrent": 10}, "wireSection": 1.5},
     {"id": "breaker-1p-c16", "group": "Protection", "name": "Breaker 1P C16", "purpose": "sockets", "type": "breaker", "poles": "1P", "parameters": {"curve": "C", "ratedCurrent": 16}, "wireSection": 2.5},

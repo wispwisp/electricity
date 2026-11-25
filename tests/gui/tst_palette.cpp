@@ -83,6 +83,7 @@ void TestPalette::showsProtectionPresetsWithTooltips()
     QVERIFY(group->isExpanded());
     const QList<std::pair<QString, QString>> expected{
         { "breaker-2p-c40", "Breaker 2P C40\napartment main" },
+        { "voltage-relay-63", "Voltage relay 63 A\nprotects appliances from surges" },
         { "rcd-2p-40-30", "RCD 40 A 30 mA\nleakage protection" },
         { "breaker-1p-c10", "Breaker 1P C10\nlighting" },
         { "breaker-1p-c16", "Breaker 1P C16\nsockets" },

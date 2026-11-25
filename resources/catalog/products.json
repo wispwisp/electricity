@@ -225,6 +225,100 @@
         {"model": "DS201 C25 A30", "article": "2CSR255180R1254", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "A"}},
         {"model": "DS201 C32 A30", "article": "2CSR255180R1324", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "A"}}
       ]
+    },
+    {
+      "brand": "EKF", "series": "MRVA", "type": "voltage-relay",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/rele-napryazheniya-i-toka-s-disp-2-mod-mrva-25a-ekf", "accessed": "2026-11-25"},
+      "products": [
+        {"model": "MRVA 25A", "article": "MRVA-25A-v2", "poles": "1P+N", "parameters": {"ratedCurrent": 25}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "MRVA", "type": "voltage-relay",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/rele-napryazheniya-i-toka-s-disp-2-mod-mrva-32a-ekf", "accessed": "2026-11-25"},
+      "products": [
+        {"model": "MRVA 32A", "article": "MRVA-32A-v2", "poles": "1P+N", "parameters": {"ratedCurrent": 32}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "MRVA", "type": "voltage-relay",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/rele-napryazheniya-i-toka-s-disp-2-mod-mrva-40a-ekf", "accessed": "2026-11-25"},
+      "products": [
+        {"model": "MRVA 40A", "article": "MRVA-40A-v2", "poles": "1P+N", "parameters": {"ratedCurrent": 40}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "MRVA", "type": "voltage-relay",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/rele-napryazheniya-i-toka-s-disp-2-mod-mrva-50a-ekf", "accessed": "2026-11-25"},
+      "products": [
+        {"model": "MRVA 50A", "article": "MRVA-50A-v2", "poles": "1P+N", "parameters": {"ratedCurrent": 50}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "MRVA", "type": "voltage-relay",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/rele-napryazheniya-i-toka-s-disp-2-mod-mrva-63a-ekf", "accessed": "2026-11-25"},
+      "products": [
+        {"model": "MRVA 63A", "article": "MRVA-63A-v2", "poles": "1P+N", "parameters": {"ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "Welrok", "series": "D2", "type": "voltage-relay",
+      "source": {"url": "https://welrok.com/relay/welrok-d2-63-tn", "accessed": "2026-11-25"},
+      "products": [
+        {"model": "D2-63 TN", "poles": "1P+N", "parameters": {"ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "DigiTOP", "series": "VP", "type": "voltage-relay",
+      "source": {"url": "https://digitop.ua/ru/catalog/rele-napryazheniya/rele-naprugy-2din/vp25a-m2r/", "accessed": "2026-11-25"},
+      "products": [
+        {"model": "VP-25A M2R", "poles": "1P+N", "parameters": {"ratedCurrent": 25}}
+      ]
+    },
+    {
+      "brand": "DigiTOP", "series": "VP", "type": "voltage-relay",
+      "source": {"url": "https://digitop.ua/ru/catalog/rele-napryazheniya/rele-naprugy-2din/vp32a-m2w/", "accessed": "2026-11-25"},
+      "products": [
+        {"model": "VP-32A M2W", "poles": "1P+N", "parameters": {"ratedCurrent": 32}}
+      ]
+    },
+    {
+      "brand": "DigiTOP", "series": "VP", "type": "voltage-relay",
+      "source": {"url": "https://digitop.ua/ru/catalog/rele-napryazheniya/rele-naprugy-2din/vp40a-m2r/", "accessed": "2026-11-25"},
+      "products": [
+        {"model": "VP-40A M2R", "poles": "1P+N", "parameters": {"ratedCurrent": 40}}
+      ]
+    },
+    {
+      "brand": "DigiTOP", "series": "VP", "type": "voltage-relay",
+      "source": {"url": "https://digitop.ua/ru/catalog/rele-napryazheniya/rele-naprugy-2din/vp50a-m2r/", "accessed": "2026-11-25"},
+      "products": [
+        {"model": "VP-50A M2R", "poles": "1P+N", "parameters": {"ratedCurrent": 50}}
+      ]
+    },
+    {
+      "brand": "DigiTOP", "series": "VP", "type": "voltage-relay",
+      "source": {"url": "https://digitop.ua/ru/catalog/rele-napryazheniya/rele-naprugy-2din/vp63a-m2r/", "accessed": "2026-11-25"},
+      "products": [
+        {"model": "VP-63A M2R", "poles": "1P+N", "parameters": {"ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "Chint", "series": "OUVR-1", "type": "voltage-relay",
+      "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/final-power-distribution/oupa/ouvr-1/catalog/OUVR-1-OUPA-Catalog.pdf", "accessed": "2026-11-25"},
+      "products": [
+        {"model": "OUVR-1 32A 1P+N", "article": "217446", "poles": "1P+N", "parameters": {"ratedCurrent": 32}},
+        {"model": "OUVR-1 40A 1P+N", "article": "217447", "poles": "1P+N", "parameters": {"ratedCurrent": 40}},
+        {"model": "OUVR-1 50A 1P+N", "article": "217448", "poles": "1P+N", "parameters": {"ratedCurrent": 50}},
+        {"model": "OUVR-1 63A 1P+N", "article": "217449", "poles": "1P+N", "parameters": {"ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Easy9", "type": "voltage-relay",
+      "source": {"url": "https://www.se.com/kz/ru/product/EZ9C1240/", "accessed": "2026-11-25"},
+      "products": [
+        {"model": "Easy9 1P+N 40A", "article": "EZ9C1240", "poles": "1P+N", "parameters": {"ratedCurrent": 40}}
+      ]
     }
   ]
 }

@@ -28,6 +28,8 @@ const std::map<QString, QStringList> kBrandDomains{
     { "Schneider Electric", { "se.com", "schneider-electric.com" } },
     { "ABB", { "abb.com" } },
     { "Chint", { "chint.com", "chintglobal.com" } },
+    { "Welrok", { "welrok.com" } },
+    { "DigiTOP", { "digitop.ua" } },
 };
 
 // moc mis-lexes "//" inside raw strings, hence the escaped slashes in the JSON URL.
@@ -259,6 +261,7 @@ private slots:
     void enclosureSizesMatchSpec();
     void loadStringsAreRegisteredForTranslation();
     void presetsMatchSpec();
+    void onlyElectronicsBurn();
     void catalogStringsAreRegisteredForTranslation();
     void productsHaveProvenance();
     void everyPresetHasAProduct();
@@ -687,7 +690,7 @@ void TestCatalog::deviceTypesMatchSpec()
     QStringList ids;
     for (const DeviceType &type : catalog.deviceTypes)
         ids << type.id;
-    QCOMPARE(ids, (QStringList{ "breaker", "rcd", "rcbo" }));
+    QCOMPARE(ids, (QStringList{ "breaker", "rcd", "rcbo", "voltage-relay" }));
 
     const auto numbers = [](std::initializer_list<int> values) {
         QJsonArray array;
@@ -707,6 +710,7 @@ void TestCatalog::deviceTypesMatchSpec()
     QCOMPARE(catalog.deviceType(u"breaker")->designation, QStringLiteral("QF"));
     QCOMPARE(catalog.deviceType(u"rcd")->designation, QStringLiteral("QD"));
     QCOMPARE(catalog.deviceType(u"rcbo")->designation, QStringLiteral("QFD"));
+    QCOMPARE(catalog.deviceType(u"voltage-relay")->designation, QStringLiteral("KV"));
 
     const DeviceType *breaker = catalog.deviceType(u"breaker");
     QCOMPARE(breaker->name, QStringLiteral("Circuit breaker"));
@@ -749,6 +753,16 @@ void TestCatalog::deviceTypesMatchSpec()
     QCOMPARE(c->modules, 2);
     QCOMPARE(c->picture, QStringLiteral("rcbo-1pn.svg"));
     QCOMPARE(c->terminals, withNeutral);
+
+    const DeviceType *relay = catalog.deviceType(u"voltage-relay");
+    QCOMPARE(relay->name, QStringLiteral("Voltage relay"));
+    QCOMPARE(relay->allowedValues,
+             (QJsonObject{ { "ratedCurrent", numbers({ 25, 32, 40, 50, 63 }) } }));
+    QCOMPARE(relay->variants.size(), 1);
+    const DeviceVariant *kv = relay->variant(u"1P+N");
+    QCOMPARE(kv->modules, 2);
+    QCOMPARE(kv->picture, QStringLiteral("voltage-relay-1pn.svg"));
+    QCOMPARE(kv->terminals, withNeutral);
 
     QCOMPARE(catalog.bars.size(), 2);
     QCOMPARE(catalog.bars.at(0).id, QStringLiteral("nbar"));
@@ -1023,6 +1037,16 @@ void TestCatalog::deviceContactsMatchSpec()
     QCOMPARE(contacts(u"breaker", u"2P"), (QList<ContactSpec>{ { "1", "2" }, { "3", "4" } }));
     QCOMPARE(contacts(u"rcd", u"2P"), (QList<ContactSpec>{ { "1", "2" }, { "N1", "N2" } }));
     QCOMPARE(contacts(u"rcbo", u"1P+N"), (QList<ContactSpec>{ { "1", "2" }, { "N1", "N2" } }));
+    QVERIFY(catalog.deviceType(u"voltage-relay"));
+    QCOMPARE(contacts(u"voltage-relay", u"1P+N"), (QList<ContactSpec>{ { "1", "2" } }));
+    for (const DeviceType &type : catalog.deviceTypes) {
+        for (const DeviceVariant &variant : type.variants) {
+            const QList<ContactSpec> links = type.id == u"voltage-relay"
+                    ? QList<ContactSpec>{ { "N1", "N2" } }
+                    : QList<ContactSpec>();
+            QCOMPARE(variant.links, links);
+        }
+    }
 }
 
 void TestCatalog::loadsProtection()
@@ -1074,6 +1098,15 @@ void TestCatalog::protectionMatchesSpec()
     QCOMPARE(rcd->timeConstant, 73.0);
     QVERIFY(!rcd->tripFactor);
     QVERIFY(rcd->curves.isEmpty());
+    const DeviceType *relay = catalog.deviceType(u"voltage-relay");
+    QVERIFY(relay);
+    if (!relay->protection)
+        QFAIL("no protection spec");
+    QCOMPARE(relay->protection->timeConstant, 73.0);
+    QVERIFY(!relay->protection->tripFactor);
+    QVERIFY(relay->protection->curves.isEmpty());
+    QCOMPARE(relay->voltageRelay,
+             std::optional(VoltageRelaySpec{ 250, 170, 245, 173, 0.5, 5, 15, 50 }));
     QCOMPARE(catalog.supply(u"supply-1p")->upstreamCurve, QStringLiteral("C"));
     QCOMPARE(catalog.supply(u"supply-1p")->upstreamRating, 50.0);
     QCOMPARE(catalog.wireTimeConstant, 120.0);
@@ -1146,9 +1179,11 @@ void TestCatalog::presetsMatchSpec()
         QJsonObject parameters;
         std::optional<double> wireSection;
     };
-    const std::array<Expected, 6> expected = { {
+    const std::array<Expected, 7> expected = { {
             { "breaker-2p-c40", "Breaker 2P C40", "apartment main", "breaker", "2P",
               params("C", 40), 10 },
+            { "voltage-relay-63", "Voltage relay 63 A", "protects appliances from surges",
+              "voltage-relay", "1P+N", params({}, 63), std::nullopt },
             { "rcd-2p-40-30", "RCD 40 A 30 mA", "leakage protection", "rcd", "2P",
               params({}, 40, 30, "A"), std::nullopt },
             { "breaker-1p-c10", "Breaker 1P C10", "lighting", "breaker", "1P", params("C", 10),
@@ -1159,8 +1194,8 @@ void TestCatalog::presetsMatchSpec()
             { "rcbo-c16-30", "RCBO C16 30 mA", "sockets, breaker and RCD in one", "rcbo", "1P+N",
               params("C", 16, 30, "A"), 2.5 },
     } };
-    QCOMPARE(catalog.presets.size(), 6);
-    for (int i = 0; i < 6; ++i) {
+    QCOMPARE(catalog.presets.size(), 7);
+    for (int i = 0; i < 7; ++i) {
         const Preset &p = catalog.presets.at(i);
         QCOMPARE(p.id, QString::fromLatin1(expected[i].id));
         QCOMPARE(p.group, QStringLiteral("Protection"));
@@ -1171,6 +1206,17 @@ void TestCatalog::presetsMatchSpec()
         QCOMPARE(p.parameters, expected[i].parameters);
         QCOMPARE(p.wireSection, expected[i].wireSection);
     }
+}
+
+void TestCatalog::onlyElectronicsBurn()
+{
+    QStringList burning;
+    for (const LoadType &load : embeddedCatalog().loads)
+        if (load.burnsOnSurge)
+            burning << load.id;
+    QCOMPARE(burning,
+             (QStringList{ "ceiling-lamp", "washing-machine", "refrigerator", "tv", "microwave",
+                           "air-conditioner" }));
 }
 
 void TestCatalog::catalogStringsAreRegisteredForTranslation()

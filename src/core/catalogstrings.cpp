@@ -12,14 +12,17 @@ QStringList catalogTranslationSources()
         QT_TRANSLATE_NOOP("Catalog", "Breaker 1P C16"),
         QT_TRANSLATE_NOOP("Catalog", "Breaker 1P C32"),
         QT_TRANSLATE_NOOP("Catalog", "RCBO C16 30 mA"),
+        QT_TRANSLATE_NOOP("Catalog", "Voltage relay 63 A"),
         QT_TRANSLATE_NOOP("Catalog", "apartment main"),
         QT_TRANSLATE_NOOP("Catalog", "leakage protection"),
         QT_TRANSLATE_NOOP("Catalog", "lighting"), QT_TRANSLATE_NOOP("Catalog", "sockets"),
         QT_TRANSLATE_NOOP("Catalog", "cooktop"),
         QT_TRANSLATE_NOOP("Catalog", "sockets, breaker and RCD in one"),
+        QT_TRANSLATE_NOOP("Catalog", "protects appliances from surges"),
         QT_TRANSLATE_NOOP("Catalog", "Circuit breaker"),
         QT_TRANSLATE_NOOP("Catalog", "Residual current device (RCD)"),
         QT_TRANSLATE_NOOP("Catalog", "Residual current circuit breaker (RCBO)"),
+        QT_TRANSLATE_NOOP("Catalog", "Voltage relay"),
         QT_TRANSLATE_NOOP(
                 "Catalog",
                 "Switches a line on and off. Turns it off by itself on overload or short circuit."),
@@ -47,6 +50,9 @@ QStringList catalogTranslationSources()
         QT_TRANSLATE_NOOP("Catalog",
                           "Breaker and RCD in one device: turns off on overload, short circuit and "
                           "current leakage."),
+        QT_TRANSLATE_NOOP("Catalog",
+                          "Turns the power off when the voltage is too high or too low, and back "
+                          "on by itself when it is normal again. Protects appliances from surges."),
         // NOLINTEND(bugprone-suspicious-missing-comma)
     };
 }
