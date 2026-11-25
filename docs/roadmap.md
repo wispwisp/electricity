@@ -23,6 +23,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F08 | Live simulation: supply, switching, currents | ☑ |
 | F09 | Protection and faults | ☑ |
 | F10 | Project files | ☑ |
+| F10a | Voltage relay | ☐ |
 | F11 | Tutorial: single-phase apartment panel | ☐ |
 | F12 | Properties and engineering details | ☐ |
 | F13 | Parts list | ☐ |
@@ -215,6 +216,39 @@ thermal threshold is 1.3·32 ≈ 41.6 A). Screenshots per case.
 back, assert model equality; modify and close → prompt shown. Fixture-based
 migration test scaffold for version 1.
 
+## F10a. Voltage relay
+
+Inserted before F11 on 2026-11-25, so that the tutorial has the relay in its
+panel from the start; later numbers are unchanged. Design:
+[docs/superpowers/specs/2026-11-25-f10a-voltage-relay-design.md](superpowers/specs/2026-11-25-f10a-voltage-relay-design.md).
+
+**Goal:** show that a voltage relay saves appliances from surges: a voltage
+surge button, appliances that burn out without protection, and the relay
+that cuts the power and switches it back on by itself
+([0008](adr/0008-simulation-engine.md),
+[0030](adr/0030-protection-faults-and-time.md)).
+
+- Simulation toolbar: the time controls move into it; supply voltage
+  readout; "Voltage surge" button (350 V for 10 s of simulated time).
+- Appliances burn out when on and above 300 V (lamp, TV, microwave, fridge,
+  washing machine, air conditioner; heaters survive); right-click → Replace.
+- Voltage relay KV (catalog type, 2 modules, 1P+N, 25–63 A, preset 63 A,
+  original SVG with a voltage display): opens at once above 250 V, after
+  0.5 s below 170 V, closes 5 s after power arrives and 15 s after the
+  voltage is normal; no handle; read-only limits in the properties panel.
+- Products from verified manufacturer pages (EKF, Welrok, DigiTOP, Chint,
+  Schneider candidates).
+- New ADR: relay, surge and burning as live simulation state; the tutorial
+  panel becomes QF1 → KV1 → QD1 → QF2–QF4 (refines
+  [0016](adr/0016-electrical-reference-data.md)).
+
+**Scenario test:** place the relay from the palette (KV1, properties show
+63 A); on the tutorial panel with KV1 wired in, switch everything on → KV1
+closes after 5 s; surge → KV1 cuts off and nothing burns; after the surge
+KV1 closes 15 s later; on the panel without KV1 a surge burns the lamps, TV,
+air conditioner and microwave while the kettle works; Replace the TV.
+Screenshots per step, ru and kk.
+
 ## F11. Tutorial: single-phase apartment panel
 
 **Goal:** first run opens the language chooser, then the tutorial that walks
@@ -223,6 +257,16 @@ step ([0017](adr/0017-tutorial-engine.md)).
 
 - Tutorial engine (steps JSON, conditions, allow filter, highlight overlay,
   setup fixtures), all 13 steps, texts translated to ru/kk/en.
+- The panel has the voltage relay KV1 between QF1 and QD1 (F10a's ADR), and
+  a step demonstrates the voltage surge; how it shows what the relay saved
+  is F11's design.
+- Step 8 (owner's choice, 2026-11-25): the learner places and wires the
+  lighting line by hand (two lamps, the second chained from the first); the
+  tutorial then fills in both socket lines with a short explanation, and the
+  learner plugs in the kettle, microwave, TV and air conditioner.
+- The tutorial ends with Save; F13 adds the parts-list step to step 13.
+- Allow filter: the surge button and the load menu's Replace also go
+  through the filter.
 - Help → Tutorial to restart; Skip.
 - Allow filter: since F05, edits enter from four places (palette drop and device move in `EditorScene`, delete in `MainWindow`, edits in `PropertiesPanel`); put one gate in front of all of them.
 - Allow filter: handle clicks and load buttons also go through the filter.
@@ -244,6 +288,7 @@ in the properties panel, palette and context menus
   upstream breaker, cos φ, fault resistance, designations editable, full
   catalog, event log dock, currents table. All edits undoable and affect
   the simulation.
+- Voltage relay limits and delays editable per device (they become device parameters, so a file version step per [0031](adr/0031-project-files.md)), and a supply voltage control (F10a).
 - Earth fault is in everyone's load menu since F09; move it behind engineering details if wanted ([0014](adr/0014-progressive-disclosure.md)). Wire τ (120 s, [0030](adr/0030-protection-faults-and-time.md)) editable; it must stay ≥ the breakers' τ, or say what a shorter one means.
 
 **Scenario test:** with the setting off, assert advanced fields hidden;
@@ -281,14 +326,12 @@ inspect screenshots.
 
 ## F16. Catalog extension
 
-**Goal:** more devices and presets used in Kazakhstan: voltage relay (with a
-supply voltage control in engineer details to demonstrate it), switch-
+**Goal:** more devices and presets used in Kazakhstan: switch-
 disconnector, comb busbar, B/D curves, RCD type AC/A and 100 mA, more
-loads, more products. New SVGs.
+loads, more products. New SVGs. (The voltage relay moved to F10a.)
 
-**Scenario test:** place a voltage relay, raise supply voltage above its
-limit → relay opens and loads de-energize; lower → it recloses after its
-delay.
+**Scenario test:** a B16 trips on a short at a lower current than a C16
+would; a 50 mA leakage trips a 30 mA RCD and not a 100 mA one.
 
 ## F17. Three-phase panels
 
