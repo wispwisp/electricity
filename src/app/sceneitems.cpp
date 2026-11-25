@@ -16,6 +16,7 @@
 #include <QVariantAnimation>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <tuple>
@@ -502,9 +503,10 @@ void DeviceItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWid
     painter->drawText(m_label, Qt::AlignCenter, m_rating);
 
     if (!m_displayText.isEmpty() && !m_display.isEmpty()) {
-        static const QColor colors[] = { Qt::black, QColor(0x4c, 0xd9, 0x64),
-                                         QColor(0xff, 0xb3, 0x00), QColor(0xff, 0x45, 0x3a) };
-        painter->setPen(colors[static_cast<int>(m_displayLook)]);
+        static const std::array<QColor, 4> colors
+                = { Qt::black, QColor(0x4c, 0xd9, 0x64), QColor(0xff, 0xb3, 0x00),
+                    QColor(0xff, 0x45, 0x3a) };
+        painter->setPen(colors.at(static_cast<std::size_t>(m_displayLook)));
         drawFittedText(painter, m_display.adjusted(1, 0, -1, 0), pixelFont(kDisplayPixelSize),
                        m_displayText);
     }

@@ -201,6 +201,8 @@ std::optional<VoltageRelaySpec> parseVoltageRelay(const QJsonObject &o, const QS
     spec.powerUpDelay = ro.value("powerUpDelay").toDouble();
     spec.reconnectDelay = ro.value("reconnectDelay").toDouble();
     spec.noPower = ro.value("noPower").toDouble();
+    // The negation also rejects NaN, which De Morgan's form would let through.
+    // NOLINTNEXTLINE(readability-simplify-boolean-expr)
     if (!(0 < spec.noPower && spec.noPower < spec.lower && spec.lower < spec.lowerRecover
           && spec.lowerRecover < spec.upperRecover && spec.upperRecover < spec.upper))
         errors << u"%1: voltage relay needs 0 < noPower < lower < lowerRecover < upperRecover "
