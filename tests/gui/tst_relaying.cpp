@@ -50,8 +50,16 @@ private slots:
     void burnIsNotAnEdit();
     void burnSurvivesDeleteAndUndo();
     void burnMarkKeepsTerminalsAndButtonClear();
+    void roadmapScenarioPlacesTheRelay();
+    void roadmapScenarioRelayCutsTheSurge();
+    void roadmapScenarioSurgeBurnsAndReplaceRepairs();
+    void scenarioInRussianAndKazakh();
 
 private:
+    void chooseLanguage(const char *actionName);
+    // Replaces the window with a fresh one, as at the start of a test.
+    void restartWindow();
+
     // Clicks the toolbar button of the action.
     void clickToolButton(const char *name);
     [[nodiscard]] QString supplyText() const;
@@ -478,6 +486,139 @@ void TestRelaying::burnMarkKeepsTerminalsAndButtonClear()
         item->setBurned(false);
         QVERIFY2(item->burnMarkRect().isEmpty(), name);
     }
+}
+
+void TestRelaying::chooseLanguage(const char *actionName)
+{
+    auto *languageMenu = named<QMenu>("languageMenu");
+    clickMenuBarItem(*window, languageMenu);
+    clickMenuItem(languageMenu, named<QAction>(actionName));
+}
+
+void TestRelaying::restartWindow()
+{
+    window.reset();
+    init();
+}
+
+void TestRelaying::roadmapScenarioPlacesTheRelay()
+{
+    auto *palette = named<PaletteWidget>("paletteTree");
+    QVERIFY(palette);
+    dropPreset(canvas, palette, "breaker-2p-c40",
+               viewportPoint(canvas, scene->slotRect(0, 0, 2).center()));
+    dropPreset(canvas, palette, "rcd-2p-40-30",
+               viewportPoint(canvas, scene->slotRect(0, 4, 2).center()));
+    dropPreset(canvas, palette, "voltage-relay-63",
+               viewportPoint(canvas, scene->slotRect(0, 2, 2).center()));
+    Project &project = window->project();
+    const PlacedDevice *relay = project.device(QStringLiteral("d3"));
+    QVERIFY(relay);
+    QCOMPARE(project.designation(relay->id), QStringLiteral("KV1"));
+    QCOMPARE(named<QComboBox>("ratingCombo")->currentText(), QStringLiteral("63 A"));
+    QTest::qWait(50);
+    QVERIFY(saveScreenshot(*window, "f10a", "scenario-1"));
+}
+
+void TestRelaying::roadmapScenarioRelayCutsTheSurge()
+{
+    useRelayPanel();
+    addTutorialLoads(window->project());
+    clickToolButton("pauseAction");
+    Simulation &simulation = window->simulation();
+    for (const char *name : { "d1", "d2", "d3", "d4", "d5" })
+        clickHandle(QString::fromLatin1(name));
+    for (const char *name : { "l1", "l2", "l7", "l8", "l9", "l10" }) {
+        const QString id = QString::fromLatin1(name);
+        QTest::mouseClick(canvas->viewport(), Qt::LeftButton, {},
+                          onLoad(id, loadItem(id)->buttonRect()));
+    }
+    const DeviceItem *relay = deviceItem(QStringLiteral("d6"));
+    clickToolButton("speed10Action");
+    QTRY_COMPARE_WITH_TIMEOUT(relay->displayLook(), DeviceItem::DisplayLook::Passing, 5000);
+    for (const char *name : { "l1", "l2" })
+        QVERIFY2(loadItem(QString::fromLatin1(name))->isRunning(), name);
+    const int shown = relay->displayText().toInt();
+    QVERIFY2(shown >= 220 && shown <= 240, qPrintable(relay->displayText()));
+    QVERIFY(saveScreenshot(*window, "f10a", "scenario-2"));
+
+    clickToolButton("pauseAction");
+    clickToolButton("surgeAction");
+    QCOMPARE(relay->displayLook(), DeviceItem::DisplayLook::CutOff);
+    for (const char *name : { "l1", "l2", "l7", "l8", "l9", "l10" }) {
+        const QString id = QString::fromLatin1(name);
+        QVERIFY2(!simulation.isBurned(id), name);
+        QVERIFY2(!loadItem(id)->isRunning(), name);
+    }
+    QVERIFY2(window->statusBar()->currentMessage().startsWith(QStringLiteral("KV1 switched off")),
+             qPrintable(window->statusBar()->currentMessage()));
+    QVERIFY(saveScreenshot(*window, "f10a", "scenario-3"));
+
+    clickToolButton("speed60Action");
+    QTRY_VERIFY_WITH_TIMEOUT(!simulation.isSurging(), 5000);
+    QTRY_COMPARE_WITH_TIMEOUT(relay->displayLook(), DeviceItem::DisplayLook::Passing, 5000);
+    QTRY_VERIFY_WITH_TIMEOUT(loadItem(QStringLiteral("l1"))->isRunning(), 5000);
+    QVERIFY(loadItem(QStringLiteral("l2"))->isRunning());
+    QVERIFY(saveScreenshot(*window, "f10a", "scenario-4"));
+}
+
+void TestRelaying::roadmapScenarioSurgeBurnsAndReplaceRepairs()
+{
+    burnElectronics();
+    const Simulation &simulation = window->simulation();
+    for (const char *name : { "l1", "l2", "l7", "l8", "l10" })
+        QVERIFY2(simulation.isBurned(QString::fromLatin1(name)), name);
+    QVERIFY(simulation.isEnergized(u"l9"));
+    QVERIFY(loadItem(QStringLiteral("l9"))->isRunning());
+    QMenu *menu = openLoadMenu(QStringLiteral("l7"));
+    QVERIFY(menu && menu->isVisible());
+    chooseReplace(menu, -20);
+    QVERIFY(simulation.isBurned(u"l7")); // the surge is still on
+    window->simulation().step(10);
+    QVERIFY(!simulation.isSurging());
+    menu = openLoadMenu(QStringLiteral("l7"));
+    QVERIFY(menu && menu->isVisible());
+    chooseReplace(menu, 20);
+    QVERIFY(!simulation.isBurned(u"l7"));
+    QVERIFY(loadItem(QStringLiteral("l7"))->isRunning());
+    canvas->setTransform(QTransform::fromScale(1.6, 1.6));
+    canvas->centerOn(QPointF(110, 300));
+    QVERIFY(saveScreenshot(*window, "f10a", "scenario-5"));
+}
+
+void TestRelaying::scenarioInRussianAndKazakh()
+{
+    struct Language
+    {
+        const char *action;
+        const char *code;
+    };
+    for (const Language &language :
+         { Language{ "languageAction_ru", "ru" }, Language{ "languageAction_kk", "kk" } }) {
+        restartWindow();
+        chooseLanguage(language.action);
+        burnElectronics();
+        canvas->setTransform(QTransform::fromScale(1.6, 1.6));
+        canvas->centerOn(QPointF(110, 300));
+        QVERIFY(saveScreenshot(
+                *window, "f10a",
+                QStringLiteral("scenario-%1-burned").arg(language.code).toLatin1().constData()));
+
+        restartWindow();
+        chooseLanguage(language.action);
+        useRelayPanel();
+        clickToolButton("pauseAction");
+        QTest::mouseClick(
+                canvas->viewport(), Qt::LeftButton, {},
+                onRect(QStringLiteral("d6"), deviceItem(QStringLiteral("d6"))->boundingRect()));
+        QCOMPARE(scene->selectedDeviceId(), QStringLiteral("d6"));
+        clickToolButton("surgeAction");
+        QTest::qWait(50);
+        QVERIFY(saveScreenshot(
+                *window, "f10a",
+                QStringLiteral("scenario-%1-relay").arg(language.code).toLatin1().constData()));
+    }
+    chooseLanguage("languageAction_en");
 }
 
 QTEST_MAIN(TestRelaying)
