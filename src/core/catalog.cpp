@@ -185,6 +185,31 @@ std::optional<ProtectionSpec> parseProtection(const QJsonObject &o, const Device
     return spec;
 }
 
+// Reads a device type's optional "voltageRelay" object.
+std::optional<VoltageRelaySpec> parseVoltageRelay(const QJsonObject &o, const QString &where,
+                                                  QStringList &errors)
+{
+    if (!o.contains("voltageRelay"))
+        return std::nullopt;
+    const QJsonObject ro = o.value("voltageRelay").toObject();
+    VoltageRelaySpec spec;
+    spec.upper = ro.value("upper").toDouble();
+    spec.lower = ro.value("lower").toDouble();
+    spec.upperRecover = ro.value("upperRecover").toDouble();
+    spec.lowerRecover = ro.value("lowerRecover").toDouble();
+    spec.lowDelay = ro.value("lowDelay").toDouble();
+    spec.powerUpDelay = ro.value("powerUpDelay").toDouble();
+    spec.reconnectDelay = ro.value("reconnectDelay").toDouble();
+    spec.noPower = ro.value("noPower").toDouble();
+    if (!(0 < spec.noPower && spec.noPower < spec.lower && spec.lower < spec.lowerRecover
+          && spec.lowerRecover < spec.upperRecover && spec.upperRecover < spec.upper))
+        errors << u"%1: voltage relay needs 0 < noPower < lower < lowerRecover < upperRecover "
+                  "< upper"_s.arg(where);
+    if (spec.lowDelay <= 0 || spec.powerUpDelay <= 0 || spec.reconnectDelay <= 0)
+        errors << u"%1: voltage relay delays must be positive"_s.arg(where);
+    return spec;
+}
+
 void loadWires(const QJsonObject &root, Catalog &catalog, QStringList &errors)
 {
     if (!root.contains("wires"))
@@ -224,6 +249,7 @@ void loadDevices(const QJsonObject &root, Catalog &catalog, QStringList &errors)
         requireText(type.name, u"name"_s, where, errors);
         requireText(type.designation, u"designation"_s, where, errors);
         type.protection = parseProtection(o, type, where, errors);
+        type.voltageRelay = parseVoltageRelay(o, where, errors);
         for (const auto &vv : o.value("variants").toArray()) {
             const QJsonObject vo = vv.toObject();
             DeviceVariant variant;
@@ -244,36 +270,46 @@ void loadDevices(const QJsonObject &root, Catalog &catalog, QStringList &errors)
                 variant.terminals << terminal;
             }
             QSet<QString> contacted;
-            for (const auto &contactValue : vo.value("contacts").toArray()) {
-                const QJsonArray pair = contactValue.toArray();
-                if (pair.size() != 2 || !pair.at(0).isString() || !pair.at(1).isString()) {
-                    errors << u"%1 %2: a contact joins two terminals"_s.arg(where, variant.poles);
-                    continue;
-                }
-                const ContactSpec contact{ pair.at(0).toString(), pair.at(1).toString() };
-                bool valid = true;
-                for (const QString &name : { contact.top, contact.bottom }) {
-                    if (!names.contains(name)) {
-                        errors << u"%1 %2: contact terminal %3 unknown"_s.arg(where, variant.poles,
-                                                                              name);
-                        valid = false;
+            // Contacts and links are pairs of terminals; a terminal is in only one of them.
+            const auto readPairs = [&](const QString &key, const QString &noun,
+                                       QList<ContactSpec> &into) {
+                for (const auto &pairValue : vo.value(key).toArray()) {
+                    const QJsonArray pair = pairValue.toArray();
+                    if (pair.size() != 2 || !pair.at(0).isString() || !pair.at(1).isString()) {
+                        errors << u"%1 %2: a %3 joins two terminals"_s.arg(where, variant.poles,
+                                                                           noun);
+                        continue;
                     }
+                    const ContactSpec contact{ pair.at(0).toString(), pair.at(1).toString() };
+                    bool valid = true;
+                    for (const QString &name : { contact.top, contact.bottom }) {
+                        if (!names.contains(name)) {
+                            errors << u"%1 %2: %3 terminal %4 unknown"_s.arg(where, variant.poles,
+                                                                             noun, name);
+                            valid = false;
+                        }
+                    }
+                    if (!valid)
+                        continue;
+                    if (contact.top == contact.bottom) {
+                        errors << u"%1 %2: %3 joins %4 to itself"_s.arg(where, variant.poles, noun,
+                                                                        contact.top);
+                        continue;
+                    }
+                    for (const QString &name : { contact.top, contact.bottom }) {
+                        if (contacted.contains(name))
+                            errors << u"%1 %2: terminal %3 is in two contacts"_s.arg(
+                                    where, variant.poles, name);
+                        contacted.insert(name);
+                    }
+                    into << contact;
                 }
-                if (!valid)
-                    continue;
-                if (contact.top == contact.bottom) {
-                    errors << u"%1 %2: contact joins %3 to itself"_s.arg(where, variant.poles,
-                                                                         contact.top);
-                    continue;
-                }
-                for (const QString &name : { contact.top, contact.bottom }) {
-                    if (contacted.contains(name))
-                        errors << u"%1 %2: terminal %3 is in two contacts"_s.arg(
-                                where, variant.poles, name);
-                    contacted.insert(name);
-                }
-                variant.contacts << contact;
-            }
+            };
+            readPairs(u"contacts"_s, u"contact"_s, variant.contacts);
+            readPairs(u"links"_s, u"link"_s, variant.links);
+            if (type.voltageRelay && variant.contacts.isEmpty())
+                errors << u"%1 %2: a voltage relay switches at least one contact"_s.arg(
+                        where, variant.poles);
             type.variants << variant;
         }
         catalog.deviceTypes << type;
@@ -442,6 +478,7 @@ void loadLoads(const QJsonObject &root, Catalog &catalog, QStringList &errors)
         load.power = o.value("power").toInt();
         load.plugsIn = o.value("plugsIn").toBool();
         load.light = o.value("light").toBool();
+        load.burnsOnSurge = o.value("burnsOnSurge").toBool();
         for (const auto &pv : o.value("places").toArray()) {
             const QJsonObject po = pv.toObject();
             load.places << QPointF(po.value("x").toDouble(), po.value("y").toDouble());

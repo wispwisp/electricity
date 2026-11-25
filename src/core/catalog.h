@@ -37,6 +37,7 @@ struct DeviceVariant
     QString picture;
     QList<TerminalSpec> terminals;
     QList<ContactSpec> contacts; // in catalog order
+    QList<ContactSpec> links;    // always joined, whatever the switch (a relay's N)
 };
 
 struct InstantTripBand
@@ -54,13 +55,27 @@ struct ProtectionSpec
     friend bool operator==(const ProtectionSpec &, const ProtectionSpec &) = default;
 };
 
+struct VoltageRelaySpec
+{
+    double upper = 0;          // V: opens at once above
+    double lower = 0;          // V: opens below, after lowDelay
+    double upperRecover = 0;   // V: normal again at or below
+    double lowerRecover = 0;   // V: normal again at or above
+    double lowDelay = 0;       // s
+    double powerUpDelay = 0;   // s, from power arriving to closing
+    double reconnectDelay = 0; // s, from the voltage being normal again to closing
+    double noPower = 0;        // V: below it the relay has no power
+    friend bool operator==(const VoltageRelaySpec &, const VoltageRelaySpec &) = default;
+};
+
 struct DeviceType
 {
     QString id, name, description;
     QString designation;       // reference designation prefix, e.g. "QF"
     QJsonObject allowedValues; // parameter name -> array of allowed values
     QList<DeviceVariant> variants;
-    std::optional<ProtectionSpec> protection; // none: never trips, never heats
+    std::optional<ProtectionSpec> protection;     // none: never trips, never heats
+    std::optional<VoltageRelaySpec> voltageRelay; // none: not a voltage relay
     [[nodiscard]] const DeviceVariant *variant(QStringView poles) const; // nullptr if absent
 };
 
@@ -104,6 +119,7 @@ struct LoadType
     int power = 0;                 // default W; 0 for the socket
     bool plugsIn = false;          // a plug-in appliance: no terminals, goes into a socket
     bool light = false;            // glows warm when it runs (the ceiling lamp)
+    bool burnsOnSurge = false;     // burns when on and above BurnVoltage
     QList<TerminalSpec> terminals; // wired loads: L, N, PE with matching roles
     QList<QPointF> places;         // the socket's two plug places; empty for other loads
 };

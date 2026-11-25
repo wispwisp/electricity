@@ -73,7 +73,7 @@ CatalogSources fixture()
         "schemaVersion": 1,
         "loads": [
             {"id": "lamp", "name": "Ceiling lamp", "description": "A lamp.", "caption": "Lamp",
-             "picture": "lamp.svg", "width": 36, "height": 36, "power": 10,
+             "picture": "lamp.svg", "width": 36, "height": 36, "power": 10, "burnsOnSurge": true,
              "terminals": [{"name": "L", "x": 9, "y": 4.5, "role": "L"},
                            {"name": "N", "x": 18, "y": 4.5, "role": "N"},
                            {"name": "PE", "x": 27, "y": 4.5, "role": "PE"}]},
@@ -205,6 +205,33 @@ QByteArray withContacts(const QByteArray &json, const QJsonArray &contacts)
     });
 }
 
+QJsonObject goodRelay()
+{
+    return QJsonObject{ { "upper", 250 },         { "lower", 170 },    { "upperRecover", 245 },
+                        { "lowerRecover", 173 },  { "lowDelay", 0.5 }, { "powerUpDelay", 5 },
+                        { "reconnectDelay", 15 }, { "noPower", 50 } };
+}
+
+// Makes the fixture's breaker a voltage relay with terminals 1, 2, N1, N2.
+QByteArray withRelay(const QByteArray &json, const QJsonObject &relay,
+                     const QJsonArray &contacts = QJsonArray{ QJsonArray{ "1", "2" } },
+                     const QJsonArray &links = QJsonArray{ QJsonArray{ "N1", "N2" } })
+{
+    return patchedFirst(json, u"deviceTypes"_s, [&](QJsonObject &type) {
+        type["voltageRelay"] = relay;
+        QJsonArray variants = type.value("variants").toArray();
+        QJsonObject variant = variants.at(0).toObject();
+        QJsonArray terminals = variant.value("terminals").toArray();
+        terminals.append(QJsonObject{ { "name", "N1" }, { "x", 18 }, { "y", 8 } });
+        terminals.append(QJsonObject{ { "name", "N2" }, { "x", 18 }, { "y", 82 } });
+        variant["terminals"] = terminals;
+        variant["contacts"] = contacts;
+        variant["links"] = links;
+        variants.replace(0, variant);
+        type["variants"] = variants;
+    });
+}
+
 } // namespace
 
 class TestCatalog : public QObject
@@ -213,6 +240,7 @@ class TestCatalog : public QObject
 private slots:
     void loadsValidCatalog();
     void loadsDeviceContacts();
+    void loadsVoltageRelayAndLinks();
     void rejectsInvalidCatalog_data();
     void rejectsInvalidCatalog();
     void embeddedCatalogLoadsWithoutErrors();
@@ -277,6 +305,24 @@ void TestCatalog::loadsDeviceContacts()
     QVERIFY2(load.errors.isEmpty(), qPrintable(load.errors.join(u'\n')));
     QCOMPARE(load.catalog.deviceType(u"breaker")->variant(u"1P")->contacts,
              (QList<ContactSpec>{ { "1", "2" } }));
+}
+
+void TestCatalog::loadsVoltageRelayAndLinks()
+{
+    const CatalogLoad plain = loadCatalog(fixture());
+    QVERIFY2(plain.errors.isEmpty(), qPrintable(plain.errors.join(u'\n')));
+    QVERIFY(!plain.catalog.deviceType(u"breaker")->voltageRelay);
+    QVERIFY(plain.catalog.deviceType(u"breaker")->variant(u"1P")->links.isEmpty());
+
+    CatalogSources sources = fixture();
+    sources.devices = withRelay(sources.devices, goodRelay());
+    const CatalogLoad load = loadCatalog(sources);
+    QVERIFY2(load.errors.isEmpty(), qPrintable(load.errors.join(u'\n')));
+    const DeviceType *relay = load.catalog.deviceType(u"breaker");
+    QCOMPARE(relay->voltageRelay,
+             std::optional(VoltageRelaySpec{ 250, 170, 245, 173, 0.5, 5, 15, 50 }));
+    QCOMPARE(relay->variant(u"1P")->contacts, (QList<ContactSpec>{ { "1", "2" } }));
+    QCOMPARE(relay->variant(u"1P")->links, (QList<ContactSpec>{ { "N1", "N2" } }));
 }
 
 void TestCatalog::rejectsInvalidCatalog_data()
@@ -346,6 +392,36 @@ void TestCatalog::rejectsInvalidCatalog_data()
                         s.devices, QJsonArray{ QJsonArray{ "1", "2" }, QJsonArray{ "2", "1" } });
             },
             u"device type breaker 1P: terminal 2 is in two contacts"_s);
+    row(
+            "voltage relay order",
+            [](CatalogSources &s) {
+                s.devices = withRelay(s.devices, withField(goodRelay(), u"lower"_s, 260));
+            },
+            u"voltage relay needs 0 < noPower < lower < lowerRecover < upperRecover < upper"_s);
+    row(
+            "voltage relay delay",
+            [](CatalogSources &s) {
+                s.devices = withRelay(s.devices, withField(goodRelay(), u"powerUpDelay"_s, 0));
+            },
+            u"voltage relay delays must be positive"_s);
+    row(
+            "link unknown terminal",
+            [](CatalogSources &s) {
+                s.devices = withRelay(s.devices, goodRelay(), QJsonArray{ QJsonArray{ "1", "2" } },
+                                      QJsonArray{ QJsonArray{ "N1", "X9" } });
+            },
+            u"link terminal X9 unknown"_s);
+    row(
+            "terminal in contact and link",
+            [](CatalogSources &s) {
+                s.devices = withRelay(s.devices, goodRelay(), QJsonArray{ QJsonArray{ "1", "2" } },
+                                      QJsonArray{ QJsonArray{ "1", "N2" } });
+            },
+            u"terminal 1 is in two contacts"_s);
+    row(
+            "voltage relay without contact",
+            [](CatalogSources &s) { s.devices = withRelay(s.devices, goodRelay(), QJsonArray{}); },
+            u"a voltage relay switches at least one contact"_s);
     row(
             "protection time constant",
             [](CatalogSources &s) {
@@ -774,6 +850,8 @@ void TestCatalog::loadsValidLoads()
     QCOMPARE(socket->terminals.at(1).role, std::optional(Conductor::N));
     QCOMPARE(socket->terminals.at(2).role, std::optional(Conductor::PE));
     QCOMPARE(catalog.loadType(u"lamp")->caption, QStringLiteral("Lamp"));
+    QVERIFY(catalog.loadType(u"lamp")->burnsOnSurge);
+    QVERIFY(!kettle->burnsOnSurge);
     QCOMPARE(catalog.enclosures.at(0).size, QSizeF(280, 244));
 }
 
