@@ -91,10 +91,12 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
     m_residualCaption = new QLabel(m_deviceBox);
     m_residual = namedLabel("residualValueLabel", m_deviceBox);
     m_deviceForm->addRow(m_residualCaption, m_residual);
+    // Wrapped, so below the form, as in the load box.
     m_relayLimitsCaption = new QLabel(m_deviceBox);
     m_relayLimits = namedLabel("relayLimitsLabel", m_deviceBox);
     m_relayLimits->setWordWrap(true);
-    m_deviceForm->addRow(m_relayLimitsCaption, m_relayLimits);
+    deviceLayout->addWidget(m_relayLimitsCaption);
+    deviceLayout->addWidget(m_relayLimits);
     layout->addWidget(m_deviceBox);
 
     m_loadBox = new QWidget(this);
@@ -300,7 +302,8 @@ void PropertiesPanel::refresh()
                             .arg(spec.lower)
                             .arg(spec.reconnectDelay));
         }
-        m_deviceForm->setRowVisible(m_relayLimits, type->voltageRelay.has_value());
+        m_relayLimitsCaption->setVisible(type->voltageRelay.has_value());
+        m_relayLimits->setVisible(type->voltageRelay.has_value());
     } else if (load) {
         m_loadId = load->id;
         const LoadType *loadType = m_project.catalog().loadType(load->type);

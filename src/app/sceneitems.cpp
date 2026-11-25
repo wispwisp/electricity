@@ -54,9 +54,9 @@ constexpr qreal kCurrentChipRadius = 1;
 constexpr qreal kCurrentLabelGap = 1; // kept around a wire's label
 // From a wire's centre line to a label beside it, clear of the widest wire with its edge.
 constexpr qreal kCurrentLabelAside = 2;
-constexpr qreal kWireCoreReach = 1; // from a wire's centre line, about half its core
-// Below the slot of an off handle (36–62) and above the bottom terminals (78.4 and lower).
+constexpr qreal kWireCoreReach = 1;   // from a wire's centre line, about half its core
 constexpr int kDisplayPixelSize = 10; // the relay's digits, in a window 13 units high
+// Below the slot of an off handle (36–62) and above the bottom terminals (78.4 and lower).
 constexpr qreal kDeviceCurrentTop = 65;
 constexpr qreal kDeviceCurrentInset = 1; // keeps the body's outline beside the chip
 constexpr qreal kDeviceCurrentEdgeWidth = 0.5;
@@ -723,10 +723,11 @@ void LoadItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidge
     if (m_running)
         drawGlow(painter, picture, m_light ? Theme::lampGlowColor() : Theme::liveColor(),
                  kGlowMargin);
+    painter->save();
     if (m_burned)
-        painter->setOpacity(kBurnedOpacity);
+        painter->setOpacity(painter->opacity() * kBurnedOpacity);
     svgRenderer(m_path).render(painter, picture);
-    painter->setOpacity(1);
+    painter->restore();
     if (m_burned)
         svgRenderer(QStringLiteral(":/svg/ui/burned.svg")).render(painter, burnMarkRect());
 

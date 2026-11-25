@@ -426,6 +426,13 @@ void TestCatalog::rejectsInvalidCatalog_data()
             [](CatalogSources &s) { s.devices = withRelay(s.devices, goodRelay(), QJsonArray{}); },
             u"a voltage relay switches at least one contact"_s);
     row(
+            "voltage relay without link",
+            [](CatalogSources &s) {
+                s.devices = withRelay(s.devices, goodRelay(), QJsonArray{ QJsonArray{ "1", "2" } },
+                                      QJsonArray{});
+            },
+            u"device type breaker 1P: a voltage relay needs a link for its N"_s);
+    row(
             "protection time constant",
             [](CatalogSources &s) {
                 s.devices = withProtection(s.devices,

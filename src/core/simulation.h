@@ -118,6 +118,9 @@ public:
     [[nodiscard]] bool isOverloaded(QStringView deviceId) const; // an RCD above In²
     // NoPower unless it's a voltage relay of the project
     [[nodiscard]] RelayState relayState(QStringView deviceId) const;
+    // Waiting, or cut off with its back-on delay running; false unless it's a voltage relay of the
+    // project
+    [[nodiscard]] bool relayWaits(QStringView deviceId) const;
     // V from its L in (the top of its first contact) to its N in (the top of its first link), at
     // the latest solve; 0 unless it's a voltage relay of the project
     [[nodiscard]] double relayVoltage(QStringView deviceId) const;

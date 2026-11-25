@@ -19,8 +19,10 @@
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
+#include <QImage>
 #include <QLabel>
 #include <QMenu>
+#include <QPainter>
 #include <QPalette>
 #include <QRegularExpression>
 #include <QStatusBar>
@@ -50,6 +52,7 @@ private slots:
     void burnIsNotAnEdit();
     void burnSurvivesDeleteAndUndo();
     void burnMarkKeepsTerminalsAndButtonClear();
+    void buttonFollowsTheLoadsOpacity();
     void roadmapScenarioPlacesTheRelay();
     void roadmapScenarioRelayCutsTheSurge();
     void roadmapScenarioSurgeBurnsAndReplaceRepairs();
@@ -62,6 +65,8 @@ private:
 
     // Clicks the toolbar button of the action.
     void clickToolButton(const char *name);
+    // Verifies that the relay's limits text is as tall as its lines need at its width.
+    void checkLimitsShowWhole();
     [[nodiscard]] QString supplyText() const;
     [[nodiscard]] DeviceItem *deviceItem(const QString &id) const;
     // The viewport point over the middle of the rect of the device's item.
@@ -79,6 +84,9 @@ private:
     // Clicks Replace in the open menu, dx off the middle of its row: a second click on the same
     // spot so soon would count as a double click, which a menu ignores.
     void chooseReplace(QMenu *menu, int dx);
+    // 0..255: the alpha of the load's on/off button, between its symbol and its ring, with the
+    // scene rendered onto a transparent image
+    [[nodiscard]] int buttonAlpha(const LoadItem *item) const;
     template<typename T>
     T *named(const char *name) const
     {
@@ -123,6 +131,17 @@ void TestRelaying::clickToolButton(const char *name)
     QWidget *button = named<QToolBar>("simulationToolBar")->widgetForAction(action);
     QVERIFY2(button, name);
     QTest::mouseClick(button, Qt::LeftButton);
+}
+
+void TestRelaying::checkLimitsShowWhole()
+{
+    const auto *limits = named<QLabel>("relayLimitsLabel");
+    const int needed = limits->heightForWidth(limits->width());
+    QVERIFY2(limits->height() >= needed,
+             qPrintable(QStringLiteral("%1 high at width %2, needs %3")
+                                .arg(limits->height())
+                                .arg(limits->width())
+                                .arg(needed)));
 }
 
 QString TestRelaying::supplyText() const
@@ -251,7 +270,7 @@ void TestRelaying::relayFromPalette()
     QVERIFY(named<QLabel>("relayLimitsLabel")->isVisibleTo(window.get()));
     QVERIFY(!named<QLabel>("curveValueLabel")->isVisibleTo(window.get()));
     QVERIFY(!named<QLabel>("residualValueLabel")->isVisibleTo(window.get()));
-    QTest::qWait(50); // the wrapped label's height settles after the event loop runs
+    checkLimitsShowWhole();
     QVERIFY(saveScreenshot(*window, "f10a", "properties"));
 
     chooseComboItem(rating, QStringLiteral("40 A"));
@@ -306,6 +325,14 @@ void TestRelaying::displayFollowsTheRelay()
     canvas->setTransform(QTransform::fromScale(2, 2)); // close enough to read the digits
     canvas->centerOn(deviceItem(QStringLiteral("d6"))->sceneBoundingRect().center());
     QVERIFY(saveScreenshot(*window, "f10a", "relay-cut-off"));
+
+    simulation.step(10); // the surge ends, so the back-on delay starts
+    QVERIFY(!simulation.isSurging());
+    QCOMPARE(simulation.relayState(u"d6"), RelayState::CutOff);
+    QCOMPARE(item->displayLook(), DeviceItem::DisplayLook::Waiting);
+    const int normal = item->displayText().toInt();
+    QVERIFY2(normal >= 220 && normal <= 240, qPrintable(item->displayText()));
+    QVERIFY(saveScreenshot(*window, "f10a", "relay-back-on-delay"));
 
     clickToolButton("speed60Action");
     QTRY_VERIFY_WITH_TIMEOUT(window->statusBar()->currentMessage()
@@ -488,6 +515,37 @@ void TestRelaying::burnMarkKeepsTerminalsAndButtonClear()
     }
 }
 
+int TestRelaying::buttonAlpha(const LoadItem *item) const
+{
+    constexpr int scale = 4;
+    const QRectF button = item->buttonRect();
+    QImage image((button.size() * scale).toSize(), QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    QPainter painter(&image);
+    scene->render(&painter, QRectF(image.rect()), item->mapRectToScene(button));
+    painter.end();
+    const QPointF face = button.center() - button.topLeft() + QPointF(0, 3);
+    return qAlpha(image.pixel((face * scale).toPoint()));
+}
+
+// The burned look dims only the picture, and the button keeps the item's own opacity.
+void TestRelaying::buttonFollowsTheLoadsOpacity()
+{
+    auto *palette = named<PaletteWidget>("paletteTree");
+    QVERIFY(palette);
+    dragLoadOver(canvas, palette, "ceiling-lamp", viewportPoint(canvas, QPointF(18, 288)));
+    const LoadItem *preview = loadItem(QStringLiteral("loadPreview"));
+    QVERIFY(preview);
+    QCOMPARE(preview->opacity(), 0.6);
+    const int previewAlpha = buttonAlpha(preview);
+    QVERIFY2(previewAlpha < 255, qPrintable(QString::number(previewAlpha)));
+    leaveDrag(canvas);
+
+    burnElectronics();
+    QVERIFY(loadItem(QStringLiteral("l1"))->isBurned());
+    QCOMPARE(buttonAlpha(loadItem(QStringLiteral("l1"))), 255);
+}
+
 void TestRelaying::chooseLanguage(const char *actionName)
 {
     auto *languageMenu = named<QMenu>("languageMenu");
@@ -516,7 +574,7 @@ void TestRelaying::roadmapScenarioPlacesTheRelay()
     QVERIFY(relay);
     QCOMPARE(project.designation(relay->id), QStringLiteral("KV1"));
     QCOMPARE(named<QComboBox>("ratingCombo")->currentText(), QStringLiteral("63 A"));
-    QTest::qWait(50);
+    checkLimitsShowWhole();
     QVERIFY(saveScreenshot(*window, "f10a", "scenario-1"));
 }
 
@@ -613,7 +671,7 @@ void TestRelaying::scenarioInRussianAndKazakh()
                 onRect(QStringLiteral("d6"), deviceItem(QStringLiteral("d6"))->boundingRect()));
         QCOMPARE(scene->selectedDeviceId(), QStringLiteral("d6"));
         clickToolButton("surgeAction");
-        QTest::qWait(50);
+        checkLimitsShowWhole();
         QVERIFY(saveScreenshot(
                 *window, "f10a",
                 QStringLiteral("scenario-%1-relay").arg(language.code).toLatin1().constData()));

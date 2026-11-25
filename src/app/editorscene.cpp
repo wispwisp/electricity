@@ -1049,7 +1049,7 @@ void EditorScene::syncRelayDisplay(const QString &id, DeviceItem *item)
         look = Look::Passing;
         break;
     case RelayState::CutOff:
-        look = Look::CutOff;
+        look = m_simulation->relayWaits(id) ? Look::Waiting : Look::CutOff;
         break;
     }
     item->setDisplay(look == Look::Dark

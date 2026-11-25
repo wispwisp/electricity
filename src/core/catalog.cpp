@@ -312,6 +312,9 @@ void loadDevices(const QJsonObject &root, Catalog &catalog, QStringList &errors)
             if (type.voltageRelay && variant.contacts.isEmpty())
                 errors << u"%1 %2: a voltage relay switches at least one contact"_s.arg(
                         where, variant.poles);
+            if (type.voltageRelay && variant.links.isEmpty())
+                errors << u"%1 %2: a voltage relay needs a link for its N"_s.arg(where,
+                                                                                 variant.poles);
             type.variants << variant;
         }
         catalog.deviceTypes << type;

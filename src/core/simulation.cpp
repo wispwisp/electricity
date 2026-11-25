@@ -305,6 +305,16 @@ RelayState Simulation::relayState(QStringView deviceId) const
                                                    : RelayState::NoPower;
 }
 
+bool Simulation::relayWaits(QStringView deviceId) const
+{
+    const PlacedDevice *device = m_project.device(deviceId);
+    if (!device || !relaySpec(m_project, *device))
+        return false;
+    const VoltageRelay relay = m_relays.value(device->id);
+    return relay.state() == RelayState::Waiting
+            || (relay.state() == RelayState::CutOff && std::isfinite(relay.timeLeft()));
+}
+
 double Simulation::relayVoltage(QStringView deviceId) const
 {
     const PlacedDevice *device = m_project.device(deviceId);

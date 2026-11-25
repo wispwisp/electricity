@@ -20,9 +20,18 @@ This refines 0008, 0014, 0016 and 0030.
 - A variant may list `links`: pairs of terminals always joined, whatever the
   switch (a relay's N passes straight through). Links share the contacts'
   checks, and a terminal is in one contact or link only. A relay has no
-  handle and no switch setting; it switches at least one contact.
+  handle and no switch setting; it switches at least one contact and has a
+  link for its N.
 - `VoltageRelay` is a pure state machine in the core: voltage in, whether the
   contact is closed out, with its timers. It knows nothing of the wiring.
+- A relay draws its own power, about 2 W: a branch of RelayInputResistance
+  (26450 Ω) between its L in and N in. So an unwired N in follows L in, the
+  input reads about 0 V and the relay stays without power; a floating N in
+  would otherwise sit at 0 V and power a relay that has no N.
+- The relay's display shows its measured voltage in whole volts, coloured by
+  state: green passing power, amber waiting (the power-up delay, and the
+  back-on delay while it is cut off), red cut off with no delay running (the
+  voltage is still out of limits). It is dark without power.
 - Relay state, the surge and burned appliances are live state in `Simulation`,
   kept by id, not undoable and not saved, like switch settings, trips and
   faults (0029, 0030). New and Open clear them.
@@ -73,3 +82,5 @@ This refines 0008, 0014, 0016 and 0030.
 - Every load type in the catalog must say whether it burns.
 - Load currents rise in a surge (fixed resistances), so a surge without a
   relay may also trip breakers.
+- A powered relay's own draw (about 9 mA) shows as "0.01 A" current labels on
+  the wires and devices that feed it.

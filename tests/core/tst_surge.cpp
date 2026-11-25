@@ -136,9 +136,11 @@ private slots:
     void surgeLastsTenSeconds();
     void relayCutsOffAndSavesWhatIsBehindIt();
     void oneLongStepRunsSurgeAndReconnect();
+    void relayWaitsThroughItsDelays();
     void withoutRelayElectronicsBurn();
     void faultOnBurnedLoadStillActs();
     void switchedOffAppliancesDontBurn();
+    void unpluggedAppliancesDontBurnAndMovingDoesntRepair();
     void switchingOnDuringASurge();
     void replaceRepairs();
     void burnSurvivesRemoveAndUndo();
@@ -613,6 +615,30 @@ void TestSurge::oneLongStepRunsSurgeAndReconnect()
     QCOMPARE(m_simulation->tripCause(SupplyBreakerId), TripCause::None);
 }
 
+void TestSurge::relayWaitsThroughItsDelays()
+{
+    relayCircuit(*m_project);
+    QVERIFY(!m_simulation->relayWaits(u"d2")); // no power
+    switchEverythingOn();
+    QCOMPARE(m_simulation->relayState(u"d2"), RelayState::Waiting);
+    QVERIFY(m_simulation->relayWaits(u"d2"));
+    m_simulation->step(5);
+    QCOMPARE(m_simulation->relayState(u"d2"), RelayState::Closed);
+    QVERIFY(!m_simulation->relayWaits(u"d2"));
+
+    QVERIFY(m_simulation->startSurge());
+    QCOMPARE(m_simulation->relayState(u"d2"), RelayState::CutOff);
+    QVERIFY(!m_simulation->relayWaits(u"d2"));
+    m_simulation->step(10);
+    QVERIFY(!m_simulation->isSurging());
+    QCOMPARE(m_simulation->relayState(u"d2"), RelayState::CutOff);
+    QVERIFY(m_simulation->relayWaits(u"d2"));
+    m_simulation->step(15);
+    QCOMPARE(m_simulation->relayState(u"d2"), RelayState::Closed);
+    QVERIFY(!m_simulation->relayWaits(u"d2"));
+    QVERIFY(!m_simulation->relayWaits(u"d1"));
+}
+
 void TestSurge::withoutRelayElectronicsBurn()
 {
     poweredRelayCircuit(false);
@@ -649,6 +675,40 @@ void TestSurge::switchedOffAppliancesDontBurn()
     QVERIFY(m_simulation->startSurge());
     QVERIFY(m_simulation->isBurned(u"l1"));
     QVERIFY(!m_simulation->isBurned(u"l4"));
+}
+
+void TestSurge::unpluggedAppliancesDontBurnAndMovingDoesntRepair()
+{
+    poweredRelayCircuit(false);
+    const PlacedLoad tv = *m_project->load(u"l4");
+    PlacedLoad unplugged = tv;
+    unplugged.socket.clear();
+    unplugged.place = 0;
+    unplugged.position = QPointF(200, 400);
+    QVERIFY(m_project->updateLoad(unplugged));
+    QVERIFY(m_simulation->isOn(u"l4"));
+
+    QVERIFY(m_simulation->startSurge());
+    QVERIFY(m_simulation->isBurned(u"l1"));
+    QVERIFY(!m_simulation->isBurned(u"l4"));
+    m_simulation->step(10);
+    QVERIFY(!m_simulation->isSurging());
+
+    // the burned lamp moved, and the TV burned, unplugged and plugged in again
+    PlacedLoad lamp = *m_project->load(u"l1");
+    lamp.position = QPointF(200, 270);
+    QVERIFY(m_project->updateLoad(lamp));
+    QVERIFY(m_simulation->isBurned(u"l1"));
+    QVERIFY(!m_simulation->isEnergized(u"l1"));
+    QVERIFY(m_project->updateLoad(tv));
+    QVERIFY(m_simulation->startSurge());
+    QVERIFY(m_simulation->isBurned(u"l4"));
+    m_simulation->step(10);
+    QVERIFY(m_project->updateLoad(unplugged));
+    QVERIFY(m_simulation->isBurned(u"l4"));
+    QVERIFY(m_project->updateLoad(tv));
+    QVERIFY(m_simulation->isBurned(u"l4"));
+    QVERIFY(!m_simulation->isEnergized(u"l4"));
 }
 
 void TestSurge::switchingOnDuringASurge()
