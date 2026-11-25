@@ -43,6 +43,8 @@ private:
     void retranslateUi();
     void onEvent(const SimulationEvent &event);
     void showIdleText();
+    // The supply readout and the surge button follow the simulation.
+    void updateSupply();
     // False if the user cancelled, or chose Save and it did not happen.
     bool maybeSave();
     void newProject();
@@ -82,8 +84,11 @@ private:
     QAction *m_redoAction = nullptr;
     QAction *m_wireAction = nullptr;
     QComboBox *m_wireSectionCombo = nullptr;
+    QToolBar *m_simulationToolBar = nullptr;
     QLabel *m_timeLabel = nullptr;
     QAction *m_pauseAction = nullptr;
+    QLabel *m_supplyLabel = nullptr;
+    QAction *m_surgeAction = nullptr;
     QTimer *m_simulationTimer = nullptr;
     int m_speed = 0; // simulated seconds per second
     QAction *m_deleteAction = nullptr;

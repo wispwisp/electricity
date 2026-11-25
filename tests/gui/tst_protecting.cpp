@@ -251,7 +251,10 @@ void TestProtecting::clickToolButton(const char *name)
 {
     auto *action = named<QAction>(name);
     QVERIFY2(action, name);
-    QWidget *button = named<QToolBar>("editToolBar")->widgetForAction(action);
+    // The wire button stays on the edit toolbar, the time controls moved to the simulation one.
+    QWidget *button = named<QToolBar>("simulationToolBar")->widgetForAction(action);
+    if (!button)
+        button = named<QToolBar>("editToolBar")->widgetForAction(action);
     QVERIFY2(button, name);
     QTest::mouseClick(button, Qt::LeftButton);
     QVERIFY2(action->isChecked(), name);
@@ -368,6 +371,8 @@ void TestProtecting::eventTextForEveryKind_data()
             << "Kettle: 230 mA through a person, no RCD turned it off";
     QTest::newRow("live case") << Kind::Dangerous << "l1" << TripCause::None << 0.0 << 229.6 << 0.0
                                << "Lamp 1: its case is live, 230 V";
+    QTest::newRow("surge") << Kind::Surge << "supply" << TripCause::None << 0.0 << 350.0 << 0.0
+                           << "Voltage surge: 350 V";
     QTest::newRow("cleared") << Kind::Cleared << "d2" << TripCause::None << 0.0 << 0.0 << 0.0 << "";
 }
 

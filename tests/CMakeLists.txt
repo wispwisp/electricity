@@ -73,6 +73,7 @@ add_gui_test(tst_loading gui/tst_loading.cpp)
 add_gui_test(tst_simulating gui/tst_simulating.cpp)
 add_gui_test(tst_protecting gui/tst_protecting.cpp)
 add_gui_test(tst_files gui/tst_files.cpp)
+add_gui_test(tst_relaying gui/tst_relaying.cpp)
 
 # Strings must be extracted before scanning: the fixture .ts has no unfinished entries,
 # only the fixture source has a new one.

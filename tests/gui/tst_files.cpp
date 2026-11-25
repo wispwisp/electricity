@@ -345,7 +345,8 @@ void TestFiles::clickPause()
 {
     auto *action = named<QAction>("pauseAction");
     QVERIFY(action);
-    QTest::mouseClick(named<QToolBar>("editToolBar")->widgetForAction(action), Qt::LeftButton);
+    QTest::mouseClick(named<QToolBar>("simulationToolBar")->widgetForAction(action),
+                      Qt::LeftButton);
     QVERIFY(action->isChecked());
 }
 

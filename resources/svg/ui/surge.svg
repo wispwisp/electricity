@@ -1,0 +1,7 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Surge icon: a lightning bolt, in the accent blue of the other toolbar icons. -->
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny"
+     width="24" height="24" viewBox="0 0 24 24">
+  <path d="M14 2 L5.5 13.5 H11 L9.5 22 L18.5 10 H13 Z" fill="#2a82da" stroke="#2a82da"
+        stroke-width="1" stroke-linejoin="round"/>
+</svg>

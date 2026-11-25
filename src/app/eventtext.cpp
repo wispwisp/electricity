@@ -139,11 +139,19 @@ QString eventText(const Project &project, const SimulationEvent &event)
         return {};
     case Kind::Dangerous:
         return dangerText(project, event);
+    case Kind::Surge:
+        return EventText::tr("Voltage surge: %1 V").arg(std::lround(event.voltage));
     case Kind::Cleared:
     case Kind::CutOff:
-    case Kind::Surge:
     case Kind::BurnedOut:
         break;
     }
+    return {};
+}
+
+QString clearedText(const Project &, const SimulationEvent &event)
+{
+    if (event.ends == SimulationEvent::Kind::Surge)
+        return EventText::tr("Voltage back to normal: %1 V").arg(std::lround(event.voltage));
     return {};
 }

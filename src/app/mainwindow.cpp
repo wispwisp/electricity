@@ -40,6 +40,7 @@
 #include <QToolButton>
 #include <QUndoStack>
 
+#include <cmath>
 #include <ranges>
 #include <utility>
 
@@ -256,10 +257,12 @@ MainWindow::MainWindow(QWidget *parent)
     qobject_cast<QToolButton *>(m_editToolBar->widgetForAction(m_wireAction))
             ->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     m_editToolBar->addWidget(m_wireSectionCombo);
-    m_editToolBar->addSeparator();
+    m_simulationToolBar = addToolBar(QString());
+    m_simulationToolBar->setObjectName(QStringLiteral("simulationToolBar"));
+    m_simulationToolBar->setMovable(false);
     m_timeLabel = new QLabel(this);
     m_timeLabel->setObjectName(QStringLiteral("timeLabel"));
-    m_editToolBar->addWidget(m_timeLabel);
+    m_simulationToolBar->addWidget(m_timeLabel);
     m_simulationTimer = new QTimer(this);
     m_simulationTimer->setObjectName(QStringLiteral("simulationTimer"));
     m_simulationTimer->setInterval(kTickInterval);
@@ -267,7 +270,7 @@ MainWindow::MainWindow(QWidget *parent)
             [this] { simulation().step(kTickInterval / 1000.0 * m_speed); });
     auto *speedGroup = new QActionGroup(this);
     const auto addSpeedAction = [&](const QString &name, int speed) {
-        auto *action = m_editToolBar->addAction(QString());
+        auto *action = m_simulationToolBar->addAction(QString());
         action->setObjectName(name);
         action->setCheckable(true);
         speedGroup->addAction(action);
@@ -289,6 +292,22 @@ MainWindow::MainWindow(QWidget *parent)
         action->setText(QStringLiteral("×%1").arg(speed)); // not translated
         action->setChecked(speed == kStartSpeed);
     }
+    m_simulationToolBar->addSeparator();
+    m_supplyLabel = new QLabel(this);
+    m_supplyLabel->setObjectName(QStringLiteral("supplyVoltageLabel"));
+    m_supplyLabel->setForegroundRole(QPalette::WindowText); // a toolbar would draw it as ButtonText
+    m_simulationToolBar->addWidget(m_supplyLabel);
+    m_surgeAction = m_simulationToolBar->addAction(QString());
+    m_surgeAction->setObjectName(QStringLiteral("surgeAction"));
+    m_surgeAction->setIcon(svgIcon(QStringLiteral(":/svg/ui/surge.svg"), 24));
+    m_surgeAction->setCheckable(true);
+    qobject_cast<QToolButton *>(m_simulationToolBar->widgetForAction(m_surgeAction))
+            ->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    connect(m_surgeAction, &QAction::triggered, this, [this] {
+        simulation().startSurge();
+        updateSupply();
+    });
+    connect(&simulation(), &Simulation::solved, this, &MainWindow::updateSupply);
 
     m_settingsMenu = menuBar()->addMenu(QString());
     m_settingsMenu->setObjectName(QStringLiteral("settingsMenu"));
@@ -405,8 +424,13 @@ void MainWindow::retranslateUi()
         const double section = m_wireSectionCombo->itemData(i).toDouble();
         m_wireSectionCombo->setItemText(i, sectionChoiceText(m_project->catalog(), section));
     }
+    m_simulationToolBar->setWindowTitle(tr("Simulation"));
     m_timeLabel->setText(tr("Time"));
     m_pauseAction->setText(tr("Pause"));
+    m_surgeAction->setText(tr("Voltage surge"));
+    m_surgeAction->setToolTip(
+            tr("Raises the supply to 350 V for 10 s, as when the neutral breaks in the building."));
+    updateSupply();
     m_deleteAction->setText(tr("Delete"));
     m_viewMenu->setTitle(tr("View"));
     m_fitAction->setText(tr("Fit to window"));
@@ -432,6 +456,23 @@ void MainWindow::onEvent(const SimulationEvent &event)
     if (event.kind != SimulationEvent::Kind::Cleared)
         m_conditions.append(event);
     showIdleText();
+    if (event.kind == SimulationEvent::Kind::Cleared) {
+        const QString text = clearedText(*m_project, event);
+        if (!text.isEmpty())
+            statusBar()->showMessage(text, kHintTimeout);
+    }
+}
+
+void MainWindow::updateSupply()
+{
+    m_supplyLabel->setText(tr("Supply %1 V").arg(std::lround(simulation().supplyVoltage())));
+    QPalette palette = m_supplyLabel->palette();
+    if (simulation().isSurging())
+        palette.setColor(QPalette::WindowText, Qt::red);
+    else
+        palette = QPalette();
+    m_supplyLabel->setPalette(palette);
+    m_surgeAction->setChecked(simulation().isSurging());
 }
 
 // The newest condition whose object still exists, else "Ready".
@@ -521,6 +562,7 @@ void MainWindow::takeOver(const Project &source, const QStringList &on, const QS
     m_undoStack->clear();
     setFilePath(path);
     showIdleText();
+    updateSupply();
 }
 
 bool MainWindow::save()
