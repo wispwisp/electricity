@@ -176,6 +176,12 @@ public:
     // item coordinates; empty without a fault
     [[nodiscard]] QRectF faultMarkRect() const;
     [[nodiscard]] bool isDangerous() const;
+    // dims the picture and shows the burn mark; repaints
+    void setBurned(bool burned);
+    [[nodiscard]] bool isBurned() const;
+    // item coordinates: top-right in the picture, clear of the button and the fault mark; empty
+    // unless burned
+    [[nodiscard]] QRectF burnMarkRect() const;
 
     // what it paints: the picture, the caption band, the empty places, the cords and, for a
     // switchable load, the glow
@@ -204,6 +210,7 @@ private:
     bool m_running = false;
     bool m_faulted = false;
     bool m_dangerous = false;
+    bool m_burned = false;
 };
 
 // A wire's current: light text on a dark chip, the same in both themes, centred on its position.

@@ -201,6 +201,7 @@ private:
     QAction *m_leakageAction;
     QAction *m_earthFaultAction;
     QAction *m_removeFaultAction;
+    QAction *m_replaceAction;
     QString m_menuLoadId; // the load whose menu is open, the fault actions' target
     QMenu *m_contextMenu = nullptr;
     QPoint m_pressScreenPos;

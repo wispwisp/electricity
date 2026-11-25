@@ -44,6 +44,11 @@ private slots:
     void relayFromPalette();
     void relayHasNoHandle();
     void displayFollowsTheRelay();
+    void surgeBurnsUnprotectedElectronics();
+    void menuOffersReplaceOnlyWhenBurned();
+    void replaceRepairs();
+    void burnIsNotAnEdit();
+    void burnSurvivesDeleteAndUndo();
 
 private:
     // Clicks the toolbar button of the action.
@@ -54,6 +59,17 @@ private:
     [[nodiscard]] QPoint onRect(const QString &id, const QRectF &rect) const;
     void clickHandle(const QString &id);
     void useRelayPanel();
+    [[nodiscard]] LoadItem *loadItem(const QString &id) const;
+    [[nodiscard]] QPoint onLoad(const QString &id, const QRectF &rect) const;
+    // The plain tutorial panel, zoomed out, paused, with QF1 to QF4 and the lamps, the TV, the
+    // air conditioner, the kettle and the microwave switched on by clicks.
+    void useTutorialPanel();
+    // useTutorialPanel() and a surge: the electronics burn.
+    void burnElectronics();
+    QMenu *openLoadMenu(const QString &id);
+    // Clicks Replace in the open menu, dx off the middle of its row: a second click on the same
+    // spot so soon would count as a double click, which a menu ignores.
+    void chooseReplace(QMenu *menu, int dx);
     template<typename T>
     T *named(const char *name) const
     {
@@ -287,6 +303,153 @@ void TestRelaying::displayFollowsTheRelay()
                                              == QStringLiteral("KV1 switched back on")
                                      && item->displayLook() == DeviceItem::DisplayLook::Passing,
                              5000);
+}
+
+LoadItem *TestRelaying::loadItem(const QString &id) const
+{
+    return dynamic_cast<LoadItem *>(sceneItem(scene, id));
+}
+
+QPoint TestRelaying::onLoad(const QString &id, const QRectF &rect) const
+{
+    return viewportPoint(canvas, loadItem(id)->mapToScene(rect.center()));
+}
+
+void TestRelaying::useTutorialPanel()
+{
+    Project &project = window->project();
+    addTutorialDevices(project);
+    addTutorialWires(project);
+    addTutorialLoads(project);
+    canvas->setTransform(QTransform::fromScale(0.6, 0.6));
+    canvas->centerOn(QPointF(140, 300));
+    clickToolButton("pauseAction");
+    const Simulation &simulation = window->simulation();
+    for (const char *name : { "d1", "d2", "d3", "d4", "d5" }) {
+        const QString id = QString::fromLatin1(name);
+        clickHandle(id);
+        QVERIFY2(simulation.isOn(id), name);
+    }
+    for (const char *name : { "l1", "l2", "l7", "l8", "l9", "l10" }) {
+        const QString id = QString::fromLatin1(name);
+        QTest::mouseClick(canvas->viewport(), Qt::LeftButton, {},
+                          onLoad(id, loadItem(id)->buttonRect()));
+        QVERIFY2(simulation.isOn(id), name);
+        QVERIFY2(simulation.isEnergized(id), name);
+    }
+}
+
+void TestRelaying::burnElectronics()
+{
+    useTutorialPanel();
+    clickToolButton("surgeAction");
+}
+
+QMenu *TestRelaying::openLoadMenu(const QString &id)
+{
+    QTest::mouseClick(canvas->viewport(), Qt::RightButton, {},
+                      onLoad(id, loadItem(id)->shape().boundingRect()));
+    auto *menu = named<QMenu>("deviceContextMenu");
+    if (menu)
+        static_cast<void>(QTest::qWaitFor([menu] { return menu->isVisible(); }));
+    return menu;
+}
+
+void TestRelaying::chooseReplace(QMenu *menu, int dx)
+{
+    const QPoint point
+            = menu->actionGeometry(named<QAction>("replaceAction")).center() + QPoint(dx, 0);
+    QTest::mouseMove(menu, point);
+    QTest::mouseClick(menu, Qt::LeftButton, {}, point);
+    QCoreApplication::processEvents();
+}
+
+void TestRelaying::surgeBurnsUnprotectedElectronics()
+{
+    burnElectronics();
+    const Simulation &simulation = window->simulation();
+    for (const char *name : { "l1", "l2", "l7", "l8", "l10" }) {
+        const QString id = QString::fromLatin1(name);
+        QVERIFY2(simulation.isBurned(id), name);
+        QVERIFY2(loadItem(id)->isBurned(), name);
+        QVERIFY2(!loadItem(id)->isRunning(), name);
+        QVERIFY2(!loadItem(id)->burnMarkRect().isEmpty(), name);
+    }
+    QVERIFY(!simulation.isBurned(u"l9"));
+    QVERIFY(simulation.isEnergized(u"l9"));
+    QVERIFY(loadItem(QStringLiteral("l9"))->isRunning());
+    QVERIFY(!loadItem(QStringLiteral("l9"))->isBurned());
+    QVERIFY(loadItem(QStringLiteral("l9"))->burnMarkRect().isEmpty());
+    QVERIFY2(QRegularExpression(QStringLiteral("burned out at \\d+ V$"))
+                     .match(window->statusBar()->currentMessage())
+                     .hasMatch(),
+             qPrintable(window->statusBar()->currentMessage()));
+    canvas->setTransform(QTransform::fromScale(1.6, 1.6)); // close enough to see the marks
+    canvas->centerOn(QPointF(110, 300));
+    QVERIFY(saveScreenshot(*window, "f10a", "burned"));
+}
+
+void TestRelaying::menuOffersReplaceOnlyWhenBurned()
+{
+    burnElectronics();
+    QMenu *menu = openLoadMenu(QStringLiteral("l9"));
+    QVERIFY(menu && menu->isVisible());
+    auto *replace = named<QAction>("replaceAction");
+    QVERIFY(replace);
+    QVERIFY(!menu->actions().contains(replace));
+    menu->close();
+
+    menu = openLoadMenu(QStringLiteral("l7"));
+    QVERIFY(menu && menu->isVisible());
+    QCOMPARE(menu->actions().first(), replace);
+    QVERIFY(menu->actions().at(1)->isSeparator());
+    QCOMPARE(replace->text(), QStringLiteral("Replace"));
+}
+
+void TestRelaying::replaceRepairs()
+{
+    burnElectronics();
+    Simulation &simulation = window->simulation();
+    QMenu *menu = openLoadMenu(QStringLiteral("l7"));
+    QVERIFY(menu && menu->isVisible());
+    chooseReplace(menu, -20);
+    QVERIFY(simulation.isBurned(u"l7")); // the surge is still on
+    QVERIFY(loadItem(QStringLiteral("l7"))->isBurned());
+
+    simulation.step(10);
+    QVERIFY(!simulation.isSurging());
+    QVERIFY(simulation.isBurned(u"l7"));
+    menu = openLoadMenu(QStringLiteral("l7"));
+    QVERIFY(menu && menu->isVisible());
+    chooseReplace(menu, 20);
+    QVERIFY(!simulation.isBurned(u"l7"));
+    QVERIFY(simulation.isEnergized(u"l7"));
+    QVERIFY(!loadItem(QStringLiteral("l7"))->isBurned());
+    QVERIFY(loadItem(QStringLiteral("l7"))->isRunning());
+}
+
+void TestRelaying::burnIsNotAnEdit()
+{
+    burnElectronics();
+    QVERIFY(window->simulation().isBurned(u"l7"));
+    QCOMPARE(window->undoStack().count(), 0);
+    QVERIFY(!window->isWindowModified());
+}
+
+void TestRelaying::burnSurvivesDeleteAndUndo()
+{
+    burnElectronics();
+    QTest::mouseClick(
+            canvas->viewport(), Qt::LeftButton, {},
+            onLoad(QStringLiteral("l1"), loadItem(QStringLiteral("l1"))->shape().boundingRect()));
+    QVERIFY(loadItem(QStringLiteral("l1"))->isSelected());
+    canvas->setFocus();
+    QTest::keyClick(canvas, Qt::Key_Delete);
+    QVERIFY(!window->project().load(QStringLiteral("l1")));
+    window->undoStack().undo();
+    QVERIFY(window->project().load(QStringLiteral("l1")));
+    QVERIFY(window->simulation().isBurned(u"l1"));
+    QVERIFY(loadItem(QStringLiteral("l1"))->isBurned());
 }
 
 QTEST_MAIN(TestRelaying)

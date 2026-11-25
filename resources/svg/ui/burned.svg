@@ -1,0 +1,13 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Burn mark: a charred blot with a small flame; a light rim keeps it legible on dark pictures. -->
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny"
+     width="24" height="24" viewBox="0 0 24 24">
+  <!-- Scorch -->
+  <path d="M12 4 L16 6 L21 9 L20 14 L22 18 L16 21 L11 20 L5 21 L2 16 L4 11 L3 7 L8 5 Z"
+        fill="#1c1a19" stroke="#e6e8eb" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Flame -->
+  <path d="M12 6 C14 9 17 11 17 15 C17 18 14.5 20 12 20 C9.5 20 7 18 7 15 C7 12.5 8.5 11.5 9.5 9.5
+           C10.5 11 11 11 11 11 C11 9 11.5 7.5 12 6 Z" fill="#f08a1c"/>
+  <path d="M12 12 C13.2 13.5 14.5 14.5 14.5 16.2 C14.5 17.8 13.3 18.8 12 18.8 C10.7 18.8 9.5 17.8 9.5
+           16.2 C9.5 14.8 11 14 12 12 Z" fill="#ffd54a"/>
+</svg>

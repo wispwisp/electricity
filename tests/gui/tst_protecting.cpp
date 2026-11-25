@@ -380,6 +380,8 @@ void TestProtecting::eventTextForEveryKind_data()
             << "KV1 overloaded: 70.0 A on 63 A, a voltage relay doesn't protect against overload";
     QTest::newRow("surge") << Kind::Surge << "supply" << TripCause::None << 0.0 << 350.0 << 0.0
                            << "Voltage surge: 350 V";
+    QTest::newRow("burned out") << Kind::BurnedOut << "l7" << TripCause::None << 0.0 << 348.0 << 0.0
+                                << "TV burned out at 348 V";
     QTest::newRow("cleared") << Kind::Cleared << "d2" << TripCause::None << 0.0 << 0.0 << 0.0 << "";
 }
 

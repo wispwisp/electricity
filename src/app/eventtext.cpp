@@ -155,8 +155,13 @@ QString eventText(const Project &project, const SimulationEvent &event)
                 .arg(project.designation(event.id))
                 .arg(std::lround(event.voltage))
                 .arg(std::lround(event.limit));
-    case Kind::Cleared:
     case Kind::BurnedOut:
+        if (const PlacedLoad *load = project.load(event.id))
+            return EventText::tr("%1 burned out at %2 V")
+                    .arg(loadName(project, *load))
+                    .arg(std::lround(event.voltage));
+        return {};
+    case Kind::Cleared:
         break;
     }
     return {};

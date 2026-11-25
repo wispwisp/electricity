@@ -152,6 +152,10 @@ EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *paren
     m_removeFaultAction->setObjectName(QStringLiteral("removeFaultAction"));
     connect(m_removeFaultAction, &QAction::triggered, this,
             [this] { m_simulation->setFault(m_menuLoadId, Fault::None); });
+    m_replaceAction = new QAction(this);
+    m_replaceAction->setObjectName(QStringLiteral("replaceAction"));
+    connect(m_replaceAction, &QAction::triggered, this,
+            [this] { m_simulation->replace(m_menuLoadId); });
     syncEnclosure();
     syncDevices();
     retranslate();
@@ -299,6 +303,7 @@ void EditorScene::retranslate()
     m_leakageAction->setText(tr("Leakage"));
     m_earthFaultAction->setText(tr("Earth fault"));
     m_removeFaultAction->setText(tr("Remove fault"));
+    m_replaceAction->setText(tr("Replace"));
     syncLoads(); // also updates the scene rect for the text's width
     syncLive();
 }
@@ -364,6 +369,10 @@ void EditorScene::mousePressEvent(QGraphicsSceneMouseEvent *event)
             m_menuLoadId.clear();
             if (m_loads.contains(id)) {
                 m_menuLoadId = id;
+                if (m_simulation->isBurned(id)) {
+                    m_contextMenu->addAction(m_replaceAction);
+                    m_contextMenu->addSeparator();
+                }
                 const Fault fault = m_simulation->fault(id);
                 m_shortCircuitAction->setChecked(fault == Fault::ShortCircuit);
                 m_leakageAction->setChecked(fault == Fault::Leakage);
@@ -1013,6 +1022,7 @@ void EditorScene::syncLive()
         it.value()->setRunning(m_simulation->isEnergized(it.key()));
         it.value()->setFault(m_simulation->fault(it.key()) != Fault::None,
                              m_simulation->isDangerous(it.key()));
+        it.value()->setBurned(m_simulation->isBurned(it.key()));
     }
     for (auto it = m_wires.cbegin(); it != m_wires.cend(); ++it)
         it.value()->setCurrentText(label(m_simulation->wireCurrent(it.key())));

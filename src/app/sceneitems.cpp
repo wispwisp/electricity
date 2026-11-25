@@ -68,9 +68,12 @@ const QPointF kSupplyBadgeCentre(49, 14);
 constexpr int kTripBadgePixelSize = 6;
 constexpr qreal kFaultMarkSize = 7;
 constexpr qreal kFaultMarkInset = 1; // from the picture's left and bottom edges
-constexpr int kDropDuration = 150;   // ms, a tripped handle dropping
-constexpr qreal kHeatRimWidth = 2;   // a device body's dark outline, which the glow covers
-constexpr qreal kHeatGlowReach = 3;  // a device's glow above and below its body
+constexpr qreal kBurnMarkSize = 16;
+constexpr qreal kBurnMarkInset = 1; // from the picture's top and right edges
+constexpr qreal kBurnedOpacity = 0.3;
+constexpr int kDropDuration = 150;  // ms, a tripped handle dropping
+constexpr qreal kHeatRimWidth = 2;  // a device body's dark outline, which the glow covers
+constexpr qreal kHeatGlowReach = 3; // a device's glow above and below its body
 const QColor kWireCurrentTextColor(0xe6, 0xe8, 0xeb);
 const QColor kWireCurrentChipColor(0x1c, 0x1e, 0x21, 220);
 
@@ -671,6 +674,25 @@ bool LoadItem::isDangerous() const
     return m_dangerous;
 }
 
+void LoadItem::setBurned(bool burned)
+{
+    if (std::exchange(m_burned, burned) != burned)
+        update();
+}
+
+bool LoadItem::isBurned() const
+{
+    return m_burned;
+}
+
+QRectF LoadItem::burnMarkRect() const
+{
+    if (!m_burned)
+        return {};
+    return { m_size.width() - kBurnMarkInset - kBurnMarkSize, kBurnMarkInset, kBurnMarkSize,
+             kBurnMarkSize };
+}
+
 QRectF LoadItem::boundingRect() const
 {
     QRectF rect = QRectF(QPointF(0, 0), m_size) | m_band;
@@ -700,7 +722,12 @@ void LoadItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidge
     if (m_running)
         drawGlow(painter, picture, m_light ? Theme::lampGlowColor() : Theme::liveColor(),
                  kGlowMargin);
+    if (m_burned)
+        painter->setOpacity(kBurnedOpacity);
     svgRenderer(m_path).render(painter, picture);
+    painter->setOpacity(1);
+    if (m_burned)
+        svgRenderer(QStringLiteral(":/svg/ui/burned.svg")).render(painter, burnMarkRect());
 
     if (!m_shownCaption.isEmpty()) {
         painter->save();
