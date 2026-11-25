@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <optional>
 #include <utility>
 
@@ -63,6 +64,13 @@ std::optional<double> residualLimit(const PlacedDevice &device)
     return milliamperes.toDouble() / 1000;
 }
 
+// The voltage relay settings of the device's type; nullptr if it isn't a voltage relay.
+const VoltageRelaySpec *relaySpec(const Project &project, const PlacedDevice &device)
+{
+    const DeviceType *type = project.catalog().deviceType(device.type);
+    return type && type->voltageRelay ? &*type->voltageRelay : nullptr;
+}
+
 // A section without an ampacity stays Normal.
 WireHeat wireHeatFor(double heat, double ampacity)
 {
@@ -91,8 +99,9 @@ bool Simulation::isOn(QStringView id) const
 QStringList Simulation::switchedOn() const
 {
     QStringList ids;
+    // a relay has no switch, though reset() may store an "on" for it from a file
     for (const PlacedDevice &d : m_project.devices()) {
-        if (isOn(d.id))
+        if (isOn(d.id) && !relaySpec(m_project, d))
             ids.append(d.id);
     }
     for (const PlacedLoad &l : m_project.loads()) {
@@ -110,6 +119,7 @@ void Simulation::reset(const QStringList &on)
     m_heat.clear();
     m_wireHeat.clear();
     m_overloaded.clear();
+    m_relays.clear();
     m_dangerous.clear();
     m_events.clear();
     m_elapsed = 0;
@@ -119,9 +129,10 @@ void Simulation::reset(const QStringList &on)
 
 bool Simulation::setOn(const QString &id, bool on)
 {
+    const PlacedDevice *device = m_project.device(id);
     const PlacedLoad *load = m_project.load(id);
     const LoadType *type = load ? m_project.catalog().loadType(load->type) : nullptr;
-    if (!m_project.device(id) && !(type && type->places.isEmpty()))
+    if (device ? relaySpec(m_project, *device) != nullptr : !(type && type->places.isEmpty()))
         return false;
     const bool wasTripped = clearTrip(id);
     const bool changes = wasTripped || isOn(id) != on;
@@ -219,24 +230,25 @@ double Simulation::elapsed() const
 
 void Simulation::step(double seconds)
 {
-    // Currents only change in a solve, and a solve only follows a trip, so heat runs exactly from
-    // one thermal trip to the next (ADR 0030).
-    bool tripped = false;
+    // Currents only change in a solve, and a solve only follows a trip or a relay switching, so
+    // heat runs exactly from one such moment to the next (ADR 0030, 0032).
+    bool solved = false;
     while (seconds > 0) {
-        double moment = seconds;
+        double moment = std::min(seconds, earliestRelayDelay());
         QList<SimulationEvent> due = earliestThermalTrips(moment);
         advance(moment);
         seconds -= moment;
-        if (due.isEmpty())
+        const bool switched = advanceRelays(moment);
+        if (due.isEmpty() && !switched)
             continue;
         for (SimulationEvent &event : due) {
             event.time = m_elapsed;
             trip(event);
         }
         solve();
-        tripped = true;
+        solved = true;
     }
-    if (!tripped)
+    if (!solved)
         emit heated();
     emitEvents();
 }
@@ -264,11 +276,33 @@ bool Simulation::isOverloaded(QStringView deviceId) const
     return m_overloaded.contains(deviceId.toString());
 }
 
+RelayState Simulation::relayState(QStringView deviceId) const
+{
+    const PlacedDevice *device = m_project.device(deviceId);
+    return device && relaySpec(m_project, *device) ? m_relays.value(device->id).state()
+                                                   : RelayState::NoPower;
+}
+
+double Simulation::relayVoltage(QStringView deviceId) const
+{
+    const PlacedDevice *device = m_project.device(deviceId);
+    const DeviceType *type = device ? m_project.catalog().deviceType(device->type) : nullptr;
+    const DeviceVariant *variant = type ? type->variant(device->poles) : nullptr;
+    if (!variant || !type->voltageRelay || variant->contacts.isEmpty() || variant->links.isEmpty())
+        return 0;
+    return std::abs(voltage(terminalId(device->id, variant->contacts[0].top))
+                    - voltage(terminalId(device->id, variant->links[0].top)));
+}
+
 void Simulation::solve()
 {
+    // Instant trips go first, so a relay never sees what a breaker clears at once (ADR 0032).
     solveNetwork();
-    for (int round = 0; round < MaxTripRounds && tripInstantly(); ++round)
+    for (int round = 0; round < MaxTripRounds; ++round) {
+        if (!(tripInstantly() || seeRelays() || burnLoads()))
+            break;
         solveNetwork();
+    }
     storeResults();
     emit solved();
     emitEvents();
@@ -402,6 +436,90 @@ bool Simulation::tripInstantly()
     for (const SimulationEvent &t : std::as_const(trips))
         trip(t);
     return !trips.isEmpty();
+}
+
+bool Simulation::seeRelays()
+{
+    bool opened = false;
+    for (const PlacedDevice &d : m_project.devices()) {
+        const VoltageRelaySpec *spec = relaySpec(m_project, d);
+        if (!spec)
+            continue;
+        auto relay = m_relays.find(d.id);
+        if (relay == m_relays.end())
+            relay = m_relays.insert(d.id, VoltageRelay(*spec));
+        const RelayState before = relay->state();
+        const RelayChange change = relay->see(relayVoltage(d.id));
+        if (before == RelayState::Closed && relay->state() != RelayState::Closed)
+            opened = true;
+        relayEvent(d.id, *spec, *relay, before, change);
+    }
+    return opened;
+}
+
+bool Simulation::burnLoads()
+{
+    return false;
+}
+
+bool Simulation::advanceRelays(double seconds)
+{
+    bool switched = false;
+    for (const PlacedDevice &d : m_project.devices()) {
+        const VoltageRelaySpec *spec = relaySpec(m_project, d);
+        const auto relay = m_relays.find(d.id);
+        if (!spec || relay == m_relays.end())
+            continue;
+        const RelayState before = relay->state();
+        const RelayChange change = relay->advance(seconds);
+        if (change == RelayChange::None)
+            continue;
+        switched = true;
+        relayEvent(d.id, *spec, *relay, before, change);
+    }
+    return switched;
+}
+
+double Simulation::earliestRelayDelay() const
+{
+    double earliest = std::numeric_limits<double>::infinity();
+    for (const PlacedDevice &d : m_project.devices()) {
+        const auto relay = m_relays.constFind(d.id);
+        if (relay != m_relays.cend() && relaySpec(m_project, d))
+            earliest = std::min(earliest, relay->timeLeft());
+    }
+    return earliest;
+}
+
+void Simulation::relayEvent(const QString &id, const VoltageRelaySpec &spec,
+                            const VoltageRelay &relay, RelayState before, RelayChange change)
+{
+    using Kind = SimulationEvent::Kind;
+    switch (change) {
+    case RelayChange::CutOffAbove:
+    case RelayChange::CutOffBelow:
+        m_events.append({ .kind = Kind::CutOff,
+                          .id = id,
+                          .voltage = relay.voltage(),
+                          .limit = change == RelayChange::CutOffAbove ? spec.upper : spec.lower,
+                          .time = m_elapsed });
+        break;
+    case RelayChange::Reclosed:
+        m_events.append({ .kind = Kind::Cleared,
+                          .ends = Kind::CutOff,
+                          .id = id,
+                          .voltage = relay.voltage(),
+                          .time = m_elapsed });
+        break;
+    case RelayChange::LostPower:
+        if (before == RelayState::CutOff)
+            m_events.append(
+                    { .kind = Kind::Cleared, .ends = Kind::CutOff, .id = id, .time = m_elapsed });
+        break;
+    case RelayChange::None:
+    case RelayChange::Closed:
+        break;
+    }
 }
 
 void Simulation::trip(const SimulationEvent &event)
@@ -609,7 +727,11 @@ QList<ContactSpec> Simulation::closedContacts(const PlacedDevice &device) const
 {
     const DeviceType *type = m_project.catalog().deviceType(device.type);
     const DeviceVariant *variant = type ? type->variant(device.poles) : nullptr;
-    return variant && isOn(device.id) ? variant->contacts : QList<ContactSpec>();
+    if (!variant)
+        return {};
+    const bool closed = type->voltageRelay ? m_relays.value(device.id).state() == RelayState::Closed
+                                           : isOn(device.id);
+    return closed ? variant->contacts + variant->links : variant->links;
 }
 
 Complex Simulation::voltage(const QString &terminal) const

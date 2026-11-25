@@ -2,6 +2,7 @@
 #include "core/catalog.h"
 #include "core/project.h"
 #include "core/projectfile.h"
+#include "core/simulation.h"
 
 #include <QFile>
 #include <QJsonArray>
@@ -107,6 +108,7 @@ private slots:
     void saveFailureKeepsExistingFile();
     void openMissingFileIsNotPanelFile();
     void opensVersion1Fixture();
+    void relayIsNeverSavedOn();
 };
 
 // The appliance comes before its socket in loads().
@@ -430,6 +432,54 @@ void TestProjectFile::opensVersion1Fixture()
     QCOMPARE(wires[0].section, 10.0);
     QCOMPARE(wires[0].conductor, Conductor::L);
     QCOMPARE(wires[0].length, 0.3);
+}
+
+// The relay has no switch: it is never saved on, and an "on" in a file doesn't switch it.
+void TestProjectFile::relayIsNeverSavedOn()
+{
+    Project source(embeddedCatalog());
+    QCOMPARE(source.addDevice(preset("breaker-2p-c40", 0, 0)), u"d1"_s);
+    QCOMPARE(source.addDevice(preset("voltage-relay-63", 0, 2)), u"d2"_s);
+    QCOMPARE(source.addLoad(load("ceiling-lamp", { 0, 270 })), u"l1"_s);
+    const std::array<std::array<const char *, 2>, 6> wires{ { { "supply:L", "d1:1" },
+                                                              { "supply:N", "d1:3" },
+                                                              { "d1:2", "d2:1" },
+                                                              { "d1:4", "d2:N1" },
+                                                              { "d2:2", "l1:L" },
+                                                              { "d2:N2", "l1:N" } } };
+    for (const auto &[from, to] : wires) {
+        Wire w;
+        w.from = QString::fromLatin1(from);
+        w.to = QString::fromLatin1(to);
+        w.conductor = source.conductorFor(w.from, w.to);
+        w.length = 1;
+        QVERIFY(!source.addWire(w).isEmpty());
+    }
+    Simulation simulation(source);
+    for (const QString &id : { u"d1"_s, u"d2"_s, u"l1"_s })
+        simulation.setOn(id, true);
+
+    const QByteArray data = writeProject(source, simulation.switchedOn());
+    const QJsonArray devices = QJsonDocument::fromJson(data).object()["devices"].toArray();
+    QVERIFY(devices[0].toObject()["on"].toBool());
+    QVERIFY(!devices[1].toObject().contains(u"on"_s));
+    Project reopened(embeddedCatalog());
+    QCOMPARE(readProject(data, reopened).status, OpenResult::Status::Opened);
+    compareModels(source, reopened);
+
+    QJsonObject root = QJsonDocument::fromJson(data).object();
+    setField(root, u"devices"_s, 1, u"on"_s, true);
+    Project opened(embeddedCatalog());
+    const OpenResult r = readProject(QJsonDocument(root).toJson(), opened);
+    QCOMPARE(r.status, OpenResult::Status::Opened);
+    QVERIFY(r.on.contains(u"d2"_s));
+
+    Project shown(embeddedCatalog());
+    Simulation live(shown);
+    live.reset(r.on);
+    shown.replace(opened);
+    QVERIFY(live.switchedOn().contains(u"d1"_s));
+    QVERIFY(!live.switchedOn().contains(u"d2"_s));
 }
 
 QTEST_APPLESS_MAIN(TestProjectFile)

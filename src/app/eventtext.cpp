@@ -140,6 +140,9 @@ QString eventText(const Project &project, const SimulationEvent &event)
     case Kind::Dangerous:
         return dangerText(project, event);
     case Kind::Cleared:
+    case Kind::CutOff:
+    case Kind::Surge:
+    case Kind::BurnedOut:
         break;
     }
     return {};
