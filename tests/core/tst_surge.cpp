@@ -133,10 +133,23 @@ private slots:
     void relayWiredUpsideDownNeverCloses();
     void relayWithoutNInStaysDark_bypass();
     void relayWithoutNInStaysDark_nOut();
+    void surgeLastsTenSeconds();
+    void relayCutsOffAndSavesWhatIsBehindIt();
+    void oneLongStepRunsSurgeAndReconnect();
+    void withoutRelayElectronicsBurn();
+    void faultOnBurnedLoadStillActs();
+    void switchedOffAppliancesDontBurn();
+    void switchingOnDuringASurge();
+    void replaceRepairs();
+    void burnSurvivesRemoveAndUndo();
+    void pauseHoldsTheSurge();
+    void resetEndsSurgeAndBurns();
 
 private:
     // every device and load that can be switched; the relay and the socket refuse
     void switchEverythingOn();
+    // relayCircuit with everything on and the relay, if there is one, closed
+    void poweredRelayCircuit(bool withRelay = true);
     // relayCircuit with everything on, the relay closed and a short circuit on l1, whose wires
     // are this long
     void shortBehindClosedRelay(double length);
@@ -165,6 +178,16 @@ void TestSurge::switchEverythingOn()
         m_simulation->setOn(d.id, true);
     for (const PlacedLoad &l : m_project->loads())
         m_simulation->setOn(l.id, true);
+}
+
+void TestSurge::poweredRelayCircuit(bool withRelay)
+{
+    relayCircuit(*m_project, withRelay);
+    switchEverythingOn();
+    if (!withRelay)
+        return;
+    m_simulation->step(5);
+    QCOMPARE(m_simulation->relayState(u"d2"), RelayState::Closed);
 }
 
 void TestSurge::shortBehindClosedRelay(double length)
@@ -492,6 +515,259 @@ void TestSurge::relayWithoutNInStaysDark_nOut()
     QCOMPARE(m_simulation->relayState(u"d2"), RelayState::NoPower);
     QVERIFY(!m_simulation->isEnergized(lamp));
     QCOMPARE(occurred.count(), 0);
+}
+
+void TestSurge::surgeLastsTenSeconds()
+{
+    poweredRelayCircuit();
+    QVERIFY(!m_simulation->isSurging());
+    QCOMPARE(m_simulation->supplyVoltage(), 230.0);
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+    const double start = m_simulation->elapsed();
+
+    QVERIFY(m_simulation->startSurge());
+    QVERIFY(m_simulation->isSurging());
+    QCOMPARE(m_simulation->supplyVoltage(), 350.0);
+    QVERIFY(!occurred.isEmpty());
+    const auto surge = occurred.first().at(0).value<SimulationEvent>();
+    QCOMPARE(surge.kind, SimulationEvent::Kind::Surge);
+    QCOMPARE(surge.id, u"supply"_s);
+    QCOMPARE(surge.voltage, 350.0);
+    QCOMPARE(surge.time, start);
+    QCOMPARE(events(occurred, SimulationEvent::Kind::Surge).size(), 1);
+
+    occurred.clear();
+    QSignalSpy solved(m_simulation.get(), &Simulation::solved);
+    QVERIFY(!m_simulation->startSurge());
+    QCOMPARE(occurred.count(), 0);
+    QCOMPARE(solved.count(), 0);
+    QVERIFY(m_simulation->isSurging());
+
+    m_simulation->step(9.999);
+    QVERIFY(m_simulation->isSurging());
+    QCOMPARE(m_simulation->supplyVoltage(), 350.0);
+    m_simulation->step(0.001);
+    QVERIFY(!m_simulation->isSurging());
+    QCOMPARE(m_simulation->supplyVoltage(), 230.0);
+    const QList<SimulationEvent> cleared = events(occurred, SimulationEvent::Kind::Cleared);
+    QCOMPARE(cleared.size(), 1);
+    QCOMPARE(cleared[0].ends, SimulationEvent::Kind::Surge);
+    QCOMPARE(cleared[0].id, u"supply"_s);
+    QCOMPARE(cleared[0].voltage, 230.0);
+    QVERIFY(std::abs(cleared[0].time - (start + 10)) < 1e-9);
+}
+
+void TestSurge::relayCutsOffAndSavesWhatIsBehindIt()
+{
+    poweredRelayCircuit();
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+
+    QVERIFY(m_simulation->startSurge());
+    const QList<SimulationEvent> cutOffs = events(occurred, SimulationEvent::Kind::CutOff);
+    QCOMPARE(cutOffs.size(), 1);
+    QCOMPARE(cutOffs[0].id, u"d2"_s);
+    QCOMPARE(cutOffs[0].limit, 250.0);
+    QVERIFY2(cutOffs[0].voltage > 330, qPrintable(QString::number(cutOffs[0].voltage)));
+    QCOMPARE(m_simulation->relayState(u"d2"), RelayState::CutOff);
+    QVERIFY(!m_simulation->isBurned(u"l1"));
+    QVERIFY(!m_simulation->isBurned(u"l4"));
+    QVERIFY(!m_simulation->isBurned(u"l5"));
+
+    QVERIFY(m_simulation->isBurned(u"l2"));
+    const QList<SimulationEvent> burns = events(occurred, SimulationEvent::Kind::BurnedOut);
+    QCOMPARE(burns.size(), 1);
+    QCOMPARE(burns[0].id, u"l2"_s);
+    QVERIFY2(burns[0].voltage > 300, qPrintable(QString::number(burns[0].voltage)));
+    // a burned load draws nothing, though its terminals still have the voltage
+    QCOMPARE(m_simulation->loadCurrent(u"l2"), 0.0);
+    QVERIFY(!m_simulation->isEnergized(u"l2"));
+    QVERIFY(m_simulation->loadVoltage(u"l2") > 300);
+    for (const QString &wire : m_project->cableWires(u"d1:2"_s, u"l2:L"_s))
+        QVERIFY(m_simulation->wireCurrent(wire) < 1e-6);
+}
+
+void TestSurge::oneLongStepRunsSurgeAndReconnect()
+{
+    poweredRelayCircuit();
+    const double start = m_simulation->elapsed();
+    const auto at = [start](const SimulationEvent &event, double seconds) {
+        if (std::abs(event.time - (start + seconds)) < 1e-9)
+            return true;
+        qWarning("%.12g s, expected %.12g s", event.time - start, seconds);
+        return false;
+    };
+    QVERIFY(m_simulation->startSurge());
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+
+    m_simulation->step(30);
+    const QList<SimulationEvent> cleared = events(occurred, SimulationEvent::Kind::Cleared);
+    QCOMPARE(cleared.size(), 2);
+    QCOMPARE(cleared[0].ends, SimulationEvent::Kind::Surge);
+    QVERIFY(at(cleared[0], 10));
+    QCOMPARE(cleared[1].ends, SimulationEvent::Kind::CutOff);
+    QCOMPARE(cleared[1].id, u"d2"_s);
+    QVERIFY(cleared[1].voltage > 0);
+    QVERIFY(at(cleared[1], 25));
+    QCOMPARE(m_simulation->relayState(u"d2"), RelayState::Closed);
+    QVERIFY(m_simulation->isEnergized(u"l4"));
+    QCOMPARE(m_simulation->tripCause(SupplyBreakerId), TripCause::None);
+}
+
+void TestSurge::withoutRelayElectronicsBurn()
+{
+    poweredRelayCircuit(false);
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+
+    QVERIFY(m_simulation->startSurge());
+    QVERIFY(m_simulation->isBurned(u"l1"));
+    QVERIFY(m_simulation->isBurned(u"l2"));
+    QVERIFY(m_simulation->isBurned(u"l4"));
+    QCOMPARE(events(occurred, SimulationEvent::Kind::BurnedOut).size(), 3);
+    QVERIFY(!m_simulation->isBurned(u"l5"));
+    QVERIFY(m_simulation->isEnergized(u"l5"));
+    // the kettle is still 2000 W at 230 V, so it draws more at the higher voltage
+    const double volts = m_simulation->loadVoltage(u"l5");
+    QVERIFY2(volts > 330, qPrintable(QString::number(volts)));
+    QVERIFY(near(m_simulation->loadCurrent(u"l5"), volts * 2000 / (230.0 * 230.0)));
+}
+
+void TestSurge::faultOnBurnedLoadStillActs()
+{
+    poweredRelayCircuit();
+    QVERIFY(m_simulation->startSurge());
+    QVERIFY(m_simulation->isBurned(u"l2"));
+
+    QVERIFY(m_simulation->setFault(u"l2"_s, Fault::Leakage));
+    QVERIFY(m_simulation->isDangerous(u"l2")); // no RCD before it
+}
+
+void TestSurge::switchedOffAppliancesDontBurn()
+{
+    poweredRelayCircuit(false);
+    QVERIFY(m_simulation->setOn(u"l4"_s, false));
+
+    QVERIFY(m_simulation->startSurge());
+    QVERIFY(m_simulation->isBurned(u"l1"));
+    QVERIFY(!m_simulation->isBurned(u"l4"));
+}
+
+void TestSurge::switchingOnDuringASurge()
+{
+    poweredRelayCircuit();
+    QVERIFY(m_simulation->setOn(u"d1"_s, false));
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+
+    QVERIFY(m_simulation->startSurge());
+    QVERIFY(events(occurred, SimulationEvent::Kind::BurnedOut).isEmpty());
+    for (const char16_t *load : { u"l1", u"l2", u"l4" })
+        QVERIFY(!m_simulation->isBurned(load));
+    QCOMPARE(m_simulation->relayState(u"d2"), RelayState::NoPower);
+
+    occurred.clear();
+    QVERIFY(m_simulation->setOn(u"d1"_s, true));
+    QCOMPARE(m_simulation->relayState(u"d2"), RelayState::CutOff);
+    const QList<SimulationEvent> cutOffs = events(occurred, SimulationEvent::Kind::CutOff);
+    QCOMPARE(cutOffs.size(), 1);
+    QCOMPARE(cutOffs[0].limit, 250.0);
+    QVERIFY(m_simulation->isBurned(u"l2"));
+    QVERIFY(!m_simulation->isBurned(u"l1"));
+    QVERIFY(!m_simulation->isBurned(u"l4"));
+}
+
+void TestSurge::replaceRepairs()
+{
+    poweredRelayCircuit();
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+    const auto repairs = [&occurred] {
+        QList<SimulationEvent> cleared = events(occurred, SimulationEvent::Kind::Cleared);
+        cleared.removeIf([](const SimulationEvent &e) {
+            return e.ends != SimulationEvent::Kind::BurnedOut || e.id != u"l2";
+        });
+        return cleared.size();
+    };
+    QVERIFY(m_simulation->startSurge());
+    QVERIFY(m_simulation->isBurned(u"l2"));
+
+    // still on in the surge, so it burns again
+    QVERIFY(m_simulation->replace(u"l2"_s));
+    QVERIFY(m_simulation->isBurned(u"l2"));
+    QCOMPARE(repairs(), 1);
+    const QList<SimulationEvent> burns = events(occurred, SimulationEvent::Kind::BurnedOut);
+    QCOMPARE(burns.size(), 2);
+    QCOMPARE(burns[1].id, u"l2"_s);
+
+    m_simulation->step(10);
+    QVERIFY(!m_simulation->isSurging());
+    QVERIFY(m_simulation->isBurned(u"l2"));
+    QVERIFY(m_simulation->replace(u"l2"_s));
+    QVERIFY(!m_simulation->isBurned(u"l2"));
+    QVERIFY(m_simulation->isEnergized(u"l2"));
+    QCOMPARE(repairs(), 2);
+    QCOMPARE(events(occurred, SimulationEvent::Kind::BurnedOut).size(), 2);
+
+    QVERIFY(!m_simulation->replace(u"l1"_s));
+}
+
+void TestSurge::burnSurvivesRemoveAndUndo()
+{
+    poweredRelayCircuit();
+    QVERIFY(m_simulation->startSurge());
+    QVERIFY(m_simulation->isBurned(u"l2"));
+    m_simulation->step(10); // past the surge, so nothing could burn it again
+    QVERIFY(!m_simulation->isSurging());
+    const PlacedLoad lamp = *m_project->load(u"l2");
+    QList<Wire> wires;
+    for (const Wire &w : m_project->wires()) {
+        if (terminalObject(w.from) == u"l2" || terminalObject(w.to) == u"l2")
+            wires << w;
+    }
+    QCOMPARE(wires.size(), 2);
+
+    QVERIFY(m_project->removeLoad(u"l2"));
+    QCOMPARE(m_project->addLoad(lamp), u"l2"_s);
+    for (const Wire &w : std::as_const(wires))
+        QCOMPARE(m_project->addWire(w), w.id);
+    QVERIFY(m_simulation->isBurned(u"l2"));
+    QVERIFY(m_simulation->isOn(u"l2"));
+    QVERIFY(!m_simulation->isEnergized(u"l2"));
+}
+
+void TestSurge::pauseHoldsTheSurge()
+{
+    poweredRelayCircuit();
+    const double start = m_simulation->elapsed();
+
+    QVERIFY(m_simulation->startSurge());
+    QCOMPARE(m_simulation->relayState(u"d2"), RelayState::CutOff);
+    QVERIFY(m_simulation->isBurned(u"l2"));
+    // a solve without a step doesn't run the surge's time
+    QVERIFY(m_simulation->setOn(u"l5"_s, false));
+    QVERIFY(m_simulation->isSurging());
+    QCOMPARE(m_simulation->supplyVoltage(), 350.0);
+    QCOMPARE(m_simulation->elapsed(), start);
+}
+
+void TestSurge::resetEndsSurgeAndBurns()
+{
+    poweredRelayCircuit();
+    QVERIFY(m_simulation->startSurge());
+    QVERIFY(m_simulation->isBurned(u"l2"));
+    const QStringList on = m_simulation->switchedOn();
+    Project copy(embeddedCatalog());
+    copy.replace(*m_project);
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+
+    m_simulation->reset(on);
+    QVERIFY(!m_simulation->isSurging());
+    QCOMPARE(m_simulation->supplyVoltage(), 230.0);
+    QVERIFY(!m_simulation->isBurned(u"l2"));
+    QCOMPARE(occurred.count(), 0);
+
+    m_project->replace(copy);
+    QVERIFY(!m_simulation->isBurned(u"l2"));
+    QVERIFY(m_simulation->isEnergized(u"l2"));
+    QVERIFY(m_simulation->loadVoltage(u"l2") < 231);
+    QVERIFY(events(occurred, SimulationEvent::Kind::BurnedOut).isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TestSurge)

@@ -14,6 +14,8 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
+constexpr double Epsilon = 1e-9; // s: a surge with this much left has ended
+
 // All holes of a bar are one conductor, so they share one key; any other terminal is its own.
 QString conductorKey(const QString &terminal)
 {
@@ -136,6 +138,8 @@ void Simulation::reset(const QStringList &on)
     m_wireHeat.clear();
     m_overloaded.clear();
     m_relays.clear();
+    m_burned.clear();
+    m_surgeLeft.reset();
     m_dangerous.clear();
     m_events.clear();
     m_elapsed = 0;
@@ -246,16 +250,18 @@ double Simulation::elapsed() const
 
 void Simulation::step(double seconds)
 {
-    // Currents only change in a solve, and a solve only follows a trip or a relay switching, so
-    // heat runs exactly from one such moment to the next (ADR 0030, 0032).
+    // Currents only change in a solve, and a solve only follows a trip, a relay switching or the
+    // surge's end, so heat runs exactly from one such moment to the next (ADR 0030, 0032).
     bool solved = false;
     while (seconds > 0) {
-        double moment = std::min(seconds, earliestRelayDelay());
+        double moment = std::min({ seconds, earliestRelayDelay(),
+                                   m_surgeLeft.value_or(std::numeric_limits<double>::infinity()) });
         QList<SimulationEvent> due = earliestThermalTrips(moment);
         advance(moment);
         seconds -= moment;
         const bool switched = advanceRelays(moment);
-        if (due.isEmpty() && !switched)
+        const bool surgeEnded = advanceSurge(moment);
+        if (due.isEmpty() && !switched && !surgeEnded)
             continue;
         for (SimulationEvent &event : due) {
             event.time = m_elapsed;
@@ -306,9 +312,50 @@ double Simulation::relayVoltage(QStringView deviceId) const
     return inputs ? std::abs(voltage(inputs->first) - voltage(inputs->second)) : 0;
 }
 
+bool Simulation::startSurge()
+{
+    if (isSurging())
+        return false;
+    m_surgeLeft = SurgeDuration;
+    m_events.append({ .kind = SimulationEvent::Kind::Surge,
+                      .id = SupplyBreakerId.toString(),
+                      .voltage = SurgeVoltage,
+                      .time = m_elapsed });
+    solve();
+    return true;
+}
+
+bool Simulation::isSurging() const
+{
+    return m_surgeLeft.has_value();
+}
+
+double Simulation::supplyVoltage() const
+{
+    return isSurging() ? SurgeVoltage : SupplyVoltage;
+}
+
+bool Simulation::isBurned(QStringView loadId) const
+{
+    return m_burned.contains(loadId.toString());
+}
+
+bool Simulation::replace(const QString &loadId)
+{
+    if (!m_burned.remove(loadId))
+        return false;
+    m_events.append({ .kind = SimulationEvent::Kind::Cleared,
+                      .ends = SimulationEvent::Kind::BurnedOut,
+                      .id = loadId,
+                      .time = m_elapsed });
+    solve();
+    return true;
+}
+
 void Simulation::solve()
 {
-    // Instant trips go first, so a relay never sees what a breaker clears at once (ADR 0032).
+    // Instant trips go first, so a relay never sees what a breaker clears at once, and loads burn
+    // last, once every relay that opens has opened (ADR 0032).
     solveNetwork();
     for (int round = 0; round < MaxTripRounds; ++round) {
         if (!(tripInstantly() || seeRelays() || burnLoads()))
@@ -340,7 +387,7 @@ void Simulation::solveNetwork()
             // disconnects it
             if (!m_trips.contains(SupplyBreakerId)) {
                 branches.append({ n, ReferenceNode, 1 / SupplyImpedance });
-                injected[n] = SupplyVoltage / SupplyImpedance;
+                injected[n] = supplyVoltage() / SupplyImpedance;
             }
         } else {
             // N and PE are bonded to the reference at the source (TN-C-S)
@@ -361,7 +408,7 @@ void Simulation::solveNetwork()
     }
     for (const PlacedLoad &l : m_project.loads()) {
         const auto terminals = drawsFrom(m_project, l);
-        if (terminals && isOn(l.id))
+        if (terminals && runs(l.id))
             branches.append({ node(terminals->first), node(terminals->second), admittance(l) });
     }
     for (const PlacedLoad &l : m_project.loads()) {
@@ -476,7 +523,27 @@ bool Simulation::seeRelays()
 
 bool Simulation::burnLoads()
 {
-    return false;
+    bool burned = false;
+    for (const PlacedLoad &l : m_project.loads()) {
+        const auto terminals = drawsFrom(m_project, l);
+        if (!terminals || !runs(l.id) || !m_project.catalog().loadType(l.type)->burnsOnSurge)
+            continue;
+        const double volts = std::abs(voltage(terminals->first) - voltage(terminals->second));
+        if (volts <= BurnVoltage)
+            continue;
+        m_burned.insert(l.id);
+        m_events.append({ .kind = SimulationEvent::Kind::BurnedOut,
+                          .id = l.id,
+                          .voltage = volts,
+                          .time = m_elapsed });
+        burned = true;
+    }
+    return burned;
+}
+
+bool Simulation::runs(const QString &loadId) const
+{
+    return isOn(loadId) && !m_burned.contains(loadId);
 }
 
 bool Simulation::advanceRelays(double seconds)
@@ -506,6 +573,22 @@ double Simulation::earliestRelayDelay() const
             earliest = std::min(earliest, relay->timeLeft());
     }
     return earliest;
+}
+
+bool Simulation::advanceSurge(double seconds)
+{
+    if (!m_surgeLeft)
+        return false;
+    *m_surgeLeft -= seconds;
+    if (*m_surgeLeft > Epsilon)
+        return false;
+    m_surgeLeft.reset();
+    m_events.append({ .kind = SimulationEvent::Kind::Cleared,
+                      .ends = SimulationEvent::Kind::Surge,
+                      .id = SupplyBreakerId.toString(),
+                      .voltage = SupplyVoltage,
+                      .time = m_elapsed });
+    return true;
 }
 
 void Simulation::relayEvent(const QString &id, const VoltageRelaySpec &spec,
@@ -579,7 +662,7 @@ void Simulation::storeResults()
             continue;
         LoadResult result;
         result.voltage = across(terminals->first, terminals->second);
-        if (isOn(l.id)) {
+        if (runs(l.id)) {
             result.current = result.voltage * admittance(l);
             result.energized = result.voltage > 0.5 * SupplyVoltage;
         }
@@ -775,7 +858,7 @@ double Simulation::supplyBreakerCurrent() const
     for (const TerminalSpec &t : m_project.supply().terminals) {
         if (t.role == Conductor::L)
             largest = std::max(largest,
-                               std::abs(SupplyVoltage - voltage(terminalId(u"supply"_s, t.name)))
+                               std::abs(supplyVoltage() - voltage(terminalId(u"supply"_s, t.name)))
                                        / SupplyImpedance);
     }
     return largest;

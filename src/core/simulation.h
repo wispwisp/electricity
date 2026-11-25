@@ -13,6 +13,7 @@
 #include <QStringList>
 
 #include <cstdint>
+#include <optional>
 
 class Project;
 struct ContactSpec;
@@ -29,6 +30,9 @@ inline constexpr double TouchVoltageLimit = 50;   // V (ПУЭ 1.7.53)
 inline constexpr double OverheatingFactor = 1.45; // × Iz (ADR 0008)
 // Ω, a voltage relay's own draw, about 2 W at 230 V
 inline constexpr double RelayInputResistance = 26450;
+inline constexpr double SurgeVoltage = 350; // V, the supply's source during a surge
+inline constexpr double SurgeDuration = 10; // simulated s
+inline constexpr double BurnVoltage = 300;  // V across an appliance that burns
 inline constexpr int MaxTripRounds = 32;
 inline constexpr QStringView SupplyBreakerId = u"supply"; // the stairwell breaker
 
@@ -49,24 +53,25 @@ struct SimulationEvent
         BurnedOut
     };
     Kind kind = Kind::Tripped;
-    // Cleared: the condition it ends, Tripped, Overloaded (a wire's or an RCD's heat), Dangerous
-    // or CutOff
+    // Cleared: the condition it ends, Tripped, Overloaded (a wire's or an RCD's heat), Dangerous,
+    // CutOff, Surge or BurnedOut
     Kind ends = Kind::Tripped;
     QString id;                        // a device, SupplyBreakerId, a wire or a load
     TripCause cause = TripCause::None; // Tripped
     double current = 0; // A: at the trip (residual for Leakage), in the wire or RCD, or through
                         // the person (Dangerous leakage)
     // V: touch voltage (Dangerous); the relay's input (CutOff; Cleared CutOff: as it closes again,
-    // 0 if it lost power)
+    // 0 if it lost power); the supply's (Surge, Cleared Surge); across the load (BurnedOut)
     double voltage = 0;
     double limit = 0; // A: In, IΔn or the wire's ampacity; V: the relay limit crossed (CutOff)
     double time = 0;  // s, elapsed() when it happened
 };
 
-// The live circuit of a project: on/off settings, trips, faults, heat and voltage relays by object
-// id and the latest solve (ADR 0008, 0029, 0030, 0032). Solves at once, after every
-// Project::changed() and after every setting that changes; instant trips and relays opening happen
-// inside the solve. Heat, thermal trips and relay delays move only with step().
+// The live circuit of a project: on/off settings, trips, faults, heat, voltage relays and burned
+// loads by object id, the surge and the latest solve (ADR 0008, 0029, 0030, 0032). Solves at once,
+// after every Project::changed() and after every setting that changes; instant trips, relays
+// opening and loads burning happen inside the solve. Heat, thermal trips, relay delays and the
+// surge's end move only with step().
 class Simulation : public QObject
 {
     Q_OBJECT
@@ -104,7 +109,7 @@ public:
     [[nodiscard]] bool isDangerous(QStringView loadId) const;    // touchVoltage > TouchVoltageLimit
     [[nodiscard]] double elapsed() const;                        // simulated s
     // advances simulated time by seconds (> 0): heat and cooling, each thermal trip and the end of
-    // each relay delay at its exact moment
+    // each relay delay and of the surge at its exact moment
     void step(double seconds);
     [[nodiscard]] WireHeat wireHeat(QStringView wireId) const; // as of the latest step
     // 0..1: a breaker's or RCBO's heat on its way from In² to its trip point; an RCD's 1 while
@@ -116,6 +121,12 @@ public:
     // V from its L in (the top of its first contact) to its N in (the top of its first link), at
     // the latest solve; 0 unless it's a voltage relay of the project
     [[nodiscard]] double relayVoltage(QStringView deviceId) const;
+    bool startSurge(); // false (nothing changes) during a surge
+    [[nodiscard]] bool isSurging() const;
+    [[nodiscard]] double supplyVoltage() const; // SurgeVoltage during a surge, else SupplyVoltage
+    // it draws nothing until replaced, though loadVoltage still reads and its fault still acts
+    [[nodiscard]] bool isBurned(QStringView loadId) const;
+    bool replace(const QString &loadId); // repairs a burned load and solves; false if not burned
 
 signals:
     void solved(); // after every solve
@@ -139,12 +150,16 @@ private:
     bool tripInstantly();
     // shows every relay of the project its voltage; true if one opened
     bool seeRelays();
-    // burns the loads the latest network solve burns; false if none (Task 5)
+    // burns the loads the latest network solve burns; false if none
     bool burnLoads();
+    // a load that is on and not burned, so it has a branch where it draws from terminals
+    [[nodiscard]] bool runs(const QString &loadId) const;
     // runs the delays of the project's relays; true if one switched
     bool advanceRelays(double seconds);
     // s until the first delay of the project's relays ends; infinity if none runs
     [[nodiscard]] double earliestRelayDelay() const;
+    // runs the surge's time; true if it ended
+    bool advanceSurge(double seconds);
     // the event of a relay's change, if it has one; before is its state before the change
     void relayEvent(const QString &id, const VoltageRelaySpec &spec, const VoltageRelay &relay,
                     RelayState before, RelayChange change);
@@ -175,6 +190,8 @@ private:
     QHash<QString, Fault> m_faults;
     QHash<QString, double> m_heat; // A², of devices, wires and the stairwell breaker
     QHash<QString, WireHeat> m_wireHeat;
+    QSet<QString> m_burned;            // loads
+    std::optional<double> m_surgeLeft; // simulated s until the surge ends; none without one
     QHash<QString, VoltageRelay> m_relays;
     QSet<QString> m_overloaded;  // RCDs
     double m_elapsed = 0;        // simulated s
