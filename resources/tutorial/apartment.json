@@ -185,7 +185,7 @@
       "id": "bypass",
       "title": "Bypassed relay",
       "text": "When a relay “keeps switching off”, some electricians bypass it with one wire. Do the same: run a 10 mm² wire from QF1 straight to QD1, then press Voltage surge. Above 300 V the lamps, the TV, the air conditioner and the microwave burn out. The kettle is a plain heater and survives.",
-      "result": "The surge burned the lamps, the TV, the air conditioner and the microwave; only the kettle still works.",
+      "result": "The surge burned the lamps, the TV, the air conditioner and the microwave but not the kettle: never bypass a relay in a real panel.",
       "actions": [
         {"do": "wire", "from": "QF1:2", "to": "QD1:1", "section": 10},
         {"do": "surge"},

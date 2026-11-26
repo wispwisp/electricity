@@ -1453,8 +1453,8 @@ Do you want to delete it anyway?</source>
     </message>
     <message>
         <location filename="../src/core/tutorialstrings.cpp" line="125"/>
-        <source>The surge burned the lamps, the TV, the air conditioner and the microwave; only the kettle still works.</source>
-        <translation>Секіріс шамдарды, теледидарды, кондиционерді және микротолқынды пешті күйдірді; тек шәйнек қана жұмыс істеп тұр.</translation>
+        <source>The surge burned the lamps, the TV, the air conditioner and the microwave but not the kettle: never bypass a relay in a real panel.</source>
+        <translation>Секіріс шамдарды, теледидарды, кондиционерді және микротолқынды пешті күйдірді, тек шәйнек аман қалды: нағыз қалқанда релені ешқашан айналып өтпеңіз.</translation>
     </message>
     <message>
         <location filename="../src/core/tutorialstrings.cpp" line="128"/>

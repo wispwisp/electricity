@@ -124,7 +124,7 @@ QStringList tutorialTranslationSources()
                           "and the microwave burn out. The kettle is a plain heater and survives."),
         QT_TRANSLATE_NOOP("Tutorial",
                           "The surge burned the lamps, the TV, the air conditioner and the "
-                          "microwave; only the kettle still works."),
+                          "microwave but not the kettle: never bypass a relay in a real panel."),
         QT_TRANSLATE_NOOP("Tutorial", "Repair"),
         QT_TRANSLATE_NOOP(
                 "Tutorial",
