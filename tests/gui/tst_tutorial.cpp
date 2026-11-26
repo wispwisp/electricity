@@ -170,6 +170,9 @@ private slots:
     void lastWireLeavesNoToolHint();
     void nextCancelsAWireInProgress();
     void sameRingsLeaveThePanAlone();
+    void plugKeepsTheSocketPlacesInView();
+    void surgeKeepsTheLoadsInView();
+    void ringsKeepTheirWidthZoomedOut();
     void fitAfterTheTutorialFitsThePanel();
     void roadmapScenarioWalksTheTutorial();
     void scenarioInKazakhAndEnglish();
@@ -212,6 +215,11 @@ private:
     [[nodiscard]] bool ringedAt(const QRect &rect) const;
     // Whether the one scene ring, stroke included, lies fully inside the canvas viewport.
     [[nodiscard]] bool sceneRingInView() const;
+    // Whether the scene rect, which mustn't be empty, lies fully inside the canvas viewport.
+    [[nodiscard]] bool inView(const QRectF &sceneRect) const;
+    // Every load of the apartment that a surge burns or spares lies fully inside the canvas
+    // viewport.
+    void checkLoadsInView();
     void chooseLanguage(const QString &code);
     // Clicks the canvas over the scene point, which must be in view: a learner acts on what they
     // see.
@@ -453,6 +461,19 @@ bool TestTutorial::sceneRingInView() const
     return ring && countItems(scene, QStringLiteral("tutorialRing")) == 1
             && canvas->viewport()->rect().contains(
                     canvas->mapFromScene(ring->sceneBoundingRect()).boundingRect());
+}
+
+bool TestTutorial::inView(const QRectF &sceneRect) const
+{
+    return !sceneRect.isEmpty()
+            && canvas->viewport()->rect().contains(canvas->mapFromScene(sceneRect).boundingRect());
+}
+
+void TestTutorial::checkLoadsInView()
+{
+    for (const char *load : { "ceiling-lamp#1", "ceiling-lamp#2", "tv#1", "air-conditioner#1",
+                              "kettle#1", "microwave#1" })
+        QVERIFY2(inView(scene->itemSceneRect(id(QString::fromLatin1(load)))), load);
 }
 
 void TestTutorial::chooseLanguage(const QString &code)
@@ -1379,6 +1400,89 @@ void TestTutorial::sameRingsLeaveThePanAlone()
     QCOMPARE(scrolled(), panned);
 }
 
+// Resumed at step 10 without zooming or scrolling: the socket to plug into is in view with its plug
+// places, where the appliance will hang.
+void TestTutorial::plugKeepsTheSocketPlacesInView()
+{
+    QVERIFY(start(9));
+    QCOMPARE(tutorial().nextAction()->kind, TutorialAction::Kind::Plug);
+    const PlacedLoad *socket = window->project().load(id(QStringLiteral("socket#1")));
+    QVERIFY(socket);
+    QVERIFY(inView(window->project().loadOutline(*socket)));
+    QVERIFY(sceneRingInView());
+}
+
+// Resumed at steps 15 and 17 without zooming or scrolling: from the moment the surge is next until
+// the step is done, every load is in view, so that what burns and what survives are seen.
+void TestTutorial::surgeKeepsTheLoadsInView()
+{
+    QWidget *surgeButton = toolButton("simulationToolBar", "surgeAction");
+    QVERIFY(start(14));
+    wireOnRings();
+    QCOMPARE(tutorial().nextAction()->kind, TutorialAction::Kind::Surge);
+    checkLoadsInView();
+    if (QTest::currentTestFailed())
+        return;
+    clickRingedWidget(surgeButton);
+    QTRY_VERIFY(tutorial().isStepDone());
+    checkLoadsInView();
+    if (QTest::currentTestFailed())
+        return;
+    // Step 16 in the view the surge left: the bypass's two ends are ringed.
+    click("tutorialNextButton");
+    QCOMPARE(tutorial().step(), 15);
+    QCOMPARE(countItems(scene, QStringLiteral("tutorialRing")), 2);
+    ringScreenshots(QStringLiteral("delete"));
+
+    QVERIFY(start(16));
+    clickToolButton("simulationToolBar", "speed60Action");
+    QTRY_VERIFY_WITH_TIMEOUT(tutorial().nextAction()->kind == TutorialAction::Kind::Surge, 20000);
+    checkLoadsInView();
+    if (QTest::currentTestFailed())
+        return;
+    clickRingedWidget(surgeButton);
+    checkLoadsInView();
+    if (QTest::currentTestFailed())
+        return;
+    QTRY_VERIFY_WITH_TIMEOUT(tutorial().isStepDone(), 20000);
+    checkLoadsInView();
+}
+
+// The view zooms out to show the whole panel for the surge; a scene ring keeps its width in pixels
+// at any zoom, so that it doesn't thin out to a hairline.
+void TestTutorial::ringsKeepTheirWidthZoomedOut()
+{
+    QVERIFY(start(15));
+    const QList<QRectF> rings = controller->ringTargets().scene;
+    QCOMPARE(rings.size(), 2);
+    // The rows just above the first ringed terminal, in the middle of it, painted in the ring's
+    // colour or close to it.
+    const auto amberRows = [&] {
+        const QPointF top(rings[0].center().x(), rings[0].top());
+        const QPoint at = canvas->viewport()->mapTo(window.get(), viewportPoint(canvas, top));
+        const QImage image = window->grab().toImage();
+        const QColor amber = Theme::ringColor();
+        int count = 0;
+        for (int y = at.y() - 16; y < at.y(); ++y) {
+            const QColor c = image.pixelColor(at.x(), y);
+            if (qAbs(c.red() - amber.red()) + qAbs(c.green() - amber.green())
+                        + qAbs(c.blue() - amber.blue())
+                < 90)
+                ++count;
+        }
+        return count;
+    };
+    const int shown = amberRows();
+    QVERIFY2(shown >= 2, qPrintable(QString::number(shown)));
+    const qreal zoom = canvas->transform().m11();
+    for (int notch = 0; notch < 9; ++notch)
+        wheel(canvas->viewport(), viewportPoint(canvas, rings[0].center()), -120);
+    QVERIFY(canvas->transform().m11() < zoom / 3);
+    QVERIFY(inView(rings[0]));
+    QVERIFY2(amberRows() >= shown - 1, qPrintable(QString::number(amberRows())));
+    ringScreenshots(QStringLiteral("zoomed-out"));
+}
+
 // A ring that is gone no longer counts in the fit: the lamp's empty spot below the panel stays out
 // of view.
 void TestTutorial::fitAfterTheTutorialFitsThePanel()
@@ -1498,6 +1602,9 @@ void TestTutorial::roadmapScenarioWalksTheTutorial()
         // 10 Socket lines: the tutorial has placed and wired the sockets; the learner plugs in.
         [&] {
             QCOMPARE(project.wires().size(), 29);
+            const PlacedLoad *socket1 = project.load(id(QStringLiteral("socket#1")));
+            QVERIFY(socket1);
+            QVERIFY2(inView(project.loadOutline(*socket1)), "the TV's socket with its plug places");
             dropOnRing();
             dropOnRing();
             QVERIFY(project.load(id(QStringLiteral("socket#3"))));
@@ -1570,11 +1677,13 @@ void TestTutorial::roadmapScenarioWalksTheTutorial()
         [&] {
             wireOnRings();
             QVERIFY(hasWire(QStringLiteral("QF1:2"), QStringLiteral("QD1:1"), 10));
+            checkLoadsInView();
             clickRingedWidget(surgeButton);
             QVERIFY(simulation.isSurging());
             for (const char *load : electronics)
                 QTRY_VERIFY2(simulation.isBurned(id(QString::fromLatin1(load))), load);
             QVERIFY(!simulation.isBurned(id(QStringLiteral("kettle#1"))));
+            checkLoadsInView();
         },
         // 16 Repair
         [&] {
@@ -1588,9 +1697,12 @@ void TestTutorial::roadmapScenarioWalksTheTutorial()
         [&] {
             QTRY_VERIFY_WITH_TIMEOUT(tutorial().nextAction()->kind == TutorialAction::Kind::Surge,
                                      20000);
+            checkLoadsInView();
             clickRingedWidget(surgeButton);
             QCOMPARE(simulation.relayState(id(QStringLiteral("KV1"))), RelayState::CutOff);
+            checkLoadsInView();
             QTRY_VERIFY_WITH_TIMEOUT(tutorial().isStepDone(), 20000);
+            checkLoadsInView();
             QVERIFY(!simulation.isSurging());
             QCOMPARE(simulation.relayState(id(QStringLiteral("KV1"))), RelayState::Closed);
             for (const char *load : loads)

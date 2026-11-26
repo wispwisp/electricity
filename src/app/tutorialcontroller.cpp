@@ -101,6 +101,9 @@ RingTargets TutorialController::ringTargets() const
     using Kind = TutorialAction::Kind;
     const TutorialAction *action = m_tutorial->nextAction();
     RingTargets targets;
+    // From the surge on, the whole panel stays in view: what burns and what is spared is seen.
+    if (surgeShown())
+        targets.view = m_parts.scene.panelRect();
     if (!action) {
         targets.widgets = { m_parts.panel.nextButton() };
         return targets;
@@ -120,10 +123,15 @@ RingTargets TutorialController::ringTargets() const
         targets.scene = { m_tutorial->spotArea(*action) };
         targets.paletteId = action->loadType;
         break;
-    case Kind::Plug:
-        targets.scene = { scene.itemSceneRect(m_tutorial->objectId(action->target)) };
+    case Kind::Plug: {
+        const QString socket = m_tutorial->objectId(action->target);
+        targets.scene = { scene.itemSceneRect(socket) };
         targets.paletteId = action->loadType;
+        // with its plug places, where the appliance will hang
+        if (const PlacedLoad *load = m_parts.project.load(socket))
+            targets.view = m_parts.project.loadOutline(*load);
         break;
+    }
     case Kind::Wire:
         if (!scene.isWireMode())
             targets.widgets = { &m_parts.wireButton };
@@ -162,6 +170,18 @@ QRectF TutorialController::terminalRing(const QString &terminal) const
              QSizeF(kTerminalRingSize, kTerminalRingSize) };
 }
 
+bool TutorialController::surgeShown() const
+{
+    const TutorialAction *next = m_tutorial->nextAction();
+    for (const TutorialAction &action : m_tutorial->steps().at(m_tutorial->step()).actions) {
+        if (action.kind == TutorialAction::Kind::Surge)
+            return true;
+        if (&action == next)
+            return false;
+    }
+    return false;
+}
+
 // New scene targets are brought into view; the same ones again aren't, so that a learner who pans
 // away isn't pulled back.
 void TutorialController::layRings()
@@ -169,15 +189,16 @@ void TutorialController::layRings()
     const RingTargets targets = ringTargets();
     qDeleteAll(m_rings);
     m_rings.clear();
-    QRectF area;
+    QRectF area = targets.view;
     for (const QRectF &rect : targets.scene) {
         auto *ring = new RingItem(rect);
         m_parts.scene.addItem(ring);
         m_rings << ring;
         area |= ring->sceneBoundingRect();
     }
-    if (targets.scene != m_ringRects) {
+    if (targets.scene != m_ringRects || targets.view != m_viewRect) {
         m_ringRects = targets.scene;
+        m_viewRect = targets.view;
         keepInView(area);
     }
     m_overlay->setRings(targets.widgets, &m_parts.palette, targets.paletteId);

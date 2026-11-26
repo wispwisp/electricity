@@ -12,6 +12,7 @@
 #include <QGraphicsScene>
 #include <QPainter>
 #include <QPainterPathStroker>
+#include <QStyleOptionGraphicsItem>
 #include <QSvgRenderer>
 #include <QVariantAnimation>
 
@@ -77,11 +78,14 @@ constexpr qreal kHeatGlowReach = 3; // a device's glow above and below its body
 const QColor kWireCurrentTextColor(0xe6, 0xe8, 0xeb);
 const QColor kWireCurrentChipColor(0x1c, 0x1e, 0x21, 220);
 
-// The tutorial's ring.
-constexpr qreal kRingGap = 1;         // between the marked rect and the ring
-constexpr qreal kRingWidth = 1.5;     // the amber
-constexpr qreal kRingEdgeWidth = 0.5; // the dark edge on each side of it
-constexpr qreal kRingRadius = 3;
+// The tutorial's ring, in pixels: its look at the first fit of the panel.
+constexpr qreal kRingGap = 2;       // between the marked rect and the ring
+constexpr qreal kRingWidth = 3;     // the amber
+constexpr qreal kRingEdgeWidth = 1; // the dark edge on each side of it
+constexpr qreal kRingRadius = 6;
+// The canvas's least zoom: down to it the ring keeps its size in pixels, below it shrinks with the
+// scene, so that it never paints outside its bounding rect.
+constexpr qreal kRingLeastZoom = 0.5;
 
 // Grows with the section like a conductor's diameter, from 1.8 at 1.5 mm² to 3.2 at 16 mm², so
 // that with its edge the thickest wire is 4 wide and wires on neighbouring 4.5-unit lanes keep
@@ -803,7 +807,7 @@ RingItem::RingItem(const QRectF &rect)
 
 QRectF RingItem::boundingRect() const
 {
-    const qreal reach = kRingGap + kRingWidth + 2 * kRingEdgeWidth;
+    const qreal reach = (kRingGap + kRingWidth + 2 * kRingEdgeWidth) / kRingLeastZoom;
     return m_rect.adjusted(-reach, -reach, reach, reach);
 }
 
@@ -812,16 +816,22 @@ QPainterPath RingItem::shape() const
     return {};
 }
 
+// Cosmetic: the same size in pixels at any zoom the canvas allows, so that a view zoomed out to
+// show the whole panel doesn't thin the ring to a hairline.
 void RingItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
 {
-    const qreal middle = kRingGap + kRingEdgeWidth + kRingWidth / 2;
+    const qreal zoom
+            = QStyleOptionGraphicsItem::levelOfDetailFromTransform(painter->worldTransform());
+    const qreal pixel = 1 / std::max(zoom, kRingLeastZoom); // in scene units
+    const qreal middle = (kRingGap + kRingEdgeWidth + kRingWidth / 2) * pixel;
     const QRectF ring = m_rect.adjusted(-middle, -middle, middle, middle);
+    const qreal radius = kRingRadius * pixel;
     painter->setRenderHint(QPainter::Antialiasing);
     painter->setBrush(Qt::NoBrush);
-    painter->setPen(QPen(Theme::ringEdgeColor(), kRingWidth + 2 * kRingEdgeWidth));
-    painter->drawRoundedRect(ring, kRingRadius, kRingRadius);
-    painter->setPen(QPen(Theme::ringColor(), kRingWidth));
-    painter->drawRoundedRect(ring, kRingRadius, kRingRadius);
+    painter->setPen(QPen(Theme::ringEdgeColor(), (kRingWidth + 2 * kRingEdgeWidth) * pixel));
+    painter->drawRoundedRect(ring, radius, radius);
+    painter->setPen(QPen(Theme::ringColor(), kRingWidth * pixel));
+    painter->drawRoundedRect(ring, radius, radius);
 }
 
 CurrentLabelItem::CurrentLabelItem()

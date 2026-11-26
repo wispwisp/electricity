@@ -43,6 +43,7 @@ struct RingTargets
     QList<QRectF> scene; // scene rects
     QList<QWidget *> widgets;
     QString paletteId; // "" if none
+    QRectF view;       // scene rect kept in view without a ring; empty if none
 };
 
 // Runs the embedded tutorial in the window: shows its steps on the panel, answers Back and Next,
@@ -76,6 +77,8 @@ private:
     void wireToolSwitched(bool on);
     // Replaces the rings with those of ringTargets().
     void layRings();
+    // Whether the step has a surge at or before its next action: its result is being shown.
+    [[nodiscard]] bool surgeShown() const;
     // CanvasView::keepInView on the scene's canvas.
     void keepInView(const QRectF &area);
     // The next wire's end: a square around the terminal.
@@ -85,6 +88,7 @@ private:
     Tutorial *m_tutorial;
     QList<RingItem *> m_rings;
     QList<QRectF> m_ringRects;         // the scene targets the rings were laid for
+    QRectF m_viewRect;                 // and the view they kept
     QPointer<EditorScene> m_ringScene; // null once the scene, and the rings with it, are gone
     QPointer<RingOverlay> m_overlay;
 };
