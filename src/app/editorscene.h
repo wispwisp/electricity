@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <optional>
 
+class ActionGate;
 class DeviceItem;
 class LoadItem;
 class PictureItem;
@@ -27,6 +28,7 @@ struct LoadType;
 struct PlacedDevice;
 struct PlacedLoad;
 struct RouteEnd;
+struct UserAction;
 
 struct RailSlot
 {
@@ -87,6 +89,8 @@ public:
     // the current labels on devices and wires; shown by default
     void setCurrentsShown(bool shown);
     [[nodiscard]] bool currentsShown() const;
+    // Asked before every change the user tries here; nullptr lets everything through.
+    void setActionGate(ActionGate *gate);
 
 signals:
     void hint(const QString &text);
@@ -146,6 +150,11 @@ private:
     [[nodiscard]] LoadPlacement loadTarget(PlacedLoad &load, QPointF cursor) const;
     // The same; false, with a hint, if the load can't go there.
     bool placeLoadAt(PlacedLoad &load, QPointF cursor);
+    // True if it fits; false, with a hint saying why not, otherwise.
+    bool loadFits(LoadPlacement placement);
+    // loadTarget() for a drop, then the gate, asked with a hint or silently, which may move a load
+    // that isn't plugged in; the moved load is checked again. nullopt if the gate refuses.
+    std::optional<LoadPlacement> dropTarget(PlacedLoad &load, QPointF cursor, bool silently);
     // Shows the load where a drop at cursor would put it, tinted if it can't go there.
     void previewLoad(const LoadType &type, QPointF cursor);
     // A left press on a device or a load may become a move; on a device's handle, if it doesn't,
@@ -176,6 +185,10 @@ private:
     void updateWireOverlays();
     [[nodiscard]] bool isTerminalFull(const QString &terminalId) const;
     [[nodiscard]] QString fullTerminalHint(const QString &terminalId) const;
+    // The gate's answer; "" without a gate.
+    [[nodiscard]] QString refusal(UserAction &action) const;
+    // Whether the gate lets the action through; a refusal shows as a hint.
+    bool allows(UserAction action);
 
     Project &m_project;
     QUndoStack &m_undoStack;
@@ -190,6 +203,7 @@ private:
     QHash<QString, WireItem *> m_wires;
     Simulation *m_simulation = nullptr;
     bool m_currentsShown = true;
+    ActionGate *m_gate = nullptr;
     DeviceItem *m_preview = nullptr;   // while a preset is dragged over the scene
     LoadItem *m_loadPreview = nullptr; // while a load is dragged over the scene
     QString m_movingId;                // the device or load under a left press, "" if none

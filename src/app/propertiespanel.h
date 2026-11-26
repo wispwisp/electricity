@@ -5,6 +5,7 @@
 
 #include <functional>
 
+class ActionGate;
 class EditorScene;
 class QComboBox;
 class QDoubleSpinBox;
@@ -15,6 +16,7 @@ class QUndoStack;
 class Project;
 struct PlacedDevice;
 struct PlacedLoad;
+struct UserAction;
 
 // Shows and edits the selected device (rating, poles), load (power), wire (section, and the length
 // of a cable to a load) or the enclosure (size); edits go through the undo stack, and one that
@@ -27,6 +29,8 @@ public:
                     QWidget *parent = nullptr);
     // Sends a value still being typed in Power or Length to its object, as Enter would.
     void sendTypedValues();
+    // Asked before every edit; nullptr lets everything through.
+    void setActionGate(ActionGate *gate);
 
 signals:
     void hint(const QString &text);
@@ -43,6 +47,8 @@ private:
     void changeSection(int index);
     void changePower(int power);
     void changeLength(double length);
+    // Whether the gate lets the edit through; a refusal shows as a hint.
+    bool allows(UserAction action);
     [[nodiscard]] QString terminalText(const QString &terminalId) const;
     // the caption with its number, "Lamp 1", or a plug-in appliance's name
     [[nodiscard]] QString loadName(const PlacedLoad &load) const;
@@ -50,6 +56,7 @@ private:
     Project &m_project;
     QUndoStack &m_undoStack;
     EditorScene &m_scene;
+    ActionGate *m_gate = nullptr;
     QLabel *m_hint;
     QWidget *m_deviceBox;
     QLabel *m_designation;

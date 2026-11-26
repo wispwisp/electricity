@@ -7,6 +7,7 @@
 #include <QMainWindow>
 #include <QSize>
 
+class ActionGate;
 class EditorScene;
 class Project;
 class PropertiesPanel;
@@ -18,6 +19,7 @@ class QMenu;
 class QTimer;
 class QToolBar;
 class QUndoStack;
+struct UserAction;
 
 // True when the screen is too small for the default window size plus its frame.
 bool startsMaximized(const QSize &availableScreenSize);
@@ -33,6 +35,9 @@ public:
     Simulation &simulation(); // the scene's
     // The current file; "" while untitled.
     [[nodiscard]] QString filePath() const;
+    // Asked before every change the user tries, here, in the scene and in the properties panel;
+    // nullptr lets everything through.
+    void setActionGate(ActionGate *gate);
 
 protected:
     bool event(QEvent *event) override;
@@ -63,6 +68,8 @@ private:
     // Moves the file to the top of the recent list.
     void addRecentFile(const QString &path);
     void rebuildRecentMenu();
+    // Whether the gate lets the action through; a refusal shows in the status bar.
+    bool allows(UserAction action);
 
     Project *m_project = nullptr;
     QUndoStack *m_undoStack = nullptr;
@@ -102,4 +109,5 @@ private:
     QString m_idleText;                  // the one shown last
     QList<SimulationEvent> m_conditions; // active, the newest last
     QString m_filePath;
+    ActionGate *m_gate = nullptr;
 };

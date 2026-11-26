@@ -39,9 +39,10 @@ struct UserAction
         Redo
     };
     Kind kind = Kind::New;
-    QString preset, loadType, id, socket, from, to;
+    // Each initialized, so that a designated initializer may leave it out.
+    QString preset{}, loadType{}, id{}, socket{}, from{}, to{};
     int row = 0, module = 0, place = 0;
-    QPointF position;
+    QPointF position{};
     double section = 0;
     bool on = false;
     Fault fault = Fault::None;

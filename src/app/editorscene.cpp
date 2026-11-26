@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/editorscene.h"
 
+#include "app/actiongate.h"
 #include "app/currenttext.h"
 #include "app/editcommands.h"
 #include "app/palettewidget.h"
@@ -141,8 +142,10 @@ EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *paren
         action->setObjectName(QLatin1String(name));
         action->setCheckable(true);
         faults->addAction(action);
-        connect(action, &QAction::triggered, this,
-                [this, fault] { m_simulation->setFault(m_menuLoadId, fault); });
+        connect(action, &QAction::triggered, this, [this, fault] {
+            if (allows({ .kind = UserAction::Kind::SetFault, .id = m_menuLoadId, .fault = fault }))
+                m_simulation->setFault(m_menuLoadId, fault);
+        });
         return action;
     };
     m_shortCircuitAction = faultAction("shortCircuitAction", Fault::ShortCircuit);
@@ -150,12 +153,18 @@ EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *paren
     m_earthFaultAction = faultAction("earthFaultAction", Fault::EarthFault);
     m_removeFaultAction = new QAction(this);
     m_removeFaultAction->setObjectName(QStringLiteral("removeFaultAction"));
-    connect(m_removeFaultAction, &QAction::triggered, this,
-            [this] { m_simulation->setFault(m_menuLoadId, Fault::None); });
+    connect(m_removeFaultAction, &QAction::triggered, this, [this] {
+        if (allows({ .kind = UserAction::Kind::SetFault,
+                     .id = m_menuLoadId,
+                     .fault = Fault::None }))
+            m_simulation->setFault(m_menuLoadId, Fault::None);
+    });
     m_replaceAction = new QAction(this);
     m_replaceAction->setObjectName(QStringLiteral("replaceAction"));
-    connect(m_replaceAction, &QAction::triggered, this,
-            [this] { m_simulation->replace(m_menuLoadId); });
+    connect(m_replaceAction, &QAction::triggered, this, [this] {
+        if (allows({ .kind = UserAction::Kind::Replace, .id = m_menuLoadId }))
+            m_simulation->replace(m_menuLoadId);
+    });
     syncEnclosure();
     syncDevices();
     retranslate();
@@ -324,6 +333,11 @@ bool EditorScene::currentsShown() const
     return m_currentsShown;
 }
 
+void EditorScene::setActionGate(ActionGate *gate)
+{
+    m_gate = gate;
+}
+
 // ~QGraphicsScene deletes the selected items and would emit selectionChanged to listeners that
 // call back into this already destroyed EditorScene. Device and wire items go first: each deletes
 // its designation or current label, which ~QGraphicsScene would otherwise delete in any order.
@@ -452,12 +466,17 @@ void EditorScene::mouseReleaseEvent(QGraphicsSceneMouseEvent *event)
     QGraphicsScene::mouseReleaseEvent(event);
     if (event->button() != Qt::LeftButton || m_movingId.isEmpty())
         return;
-    if (std::exchange(m_moving, false))
+    if (std::exchange(m_moving, false)) {
         finishMove(event->scenePos() - m_grabOffset);
-    else if (!m_switchId.isEmpty())
-        m_simulation->setOn(m_switchId, !m_simulation->isOn(m_switchId));
-    else if (!m_testId.isEmpty() && !m_simulation->pressTest(m_testId))
+    } else if (!m_switchId.isEmpty()) {
+        const bool on = !m_simulation->isOn(m_switchId);
+        if (allows({ .kind = UserAction::Kind::Switch, .id = m_switchId, .on = on }))
+            m_simulation->setOn(m_switchId, on);
+    } else if (!m_testId.isEmpty()
+               && allows({ .kind = UserAction::Kind::PressTest, .id = m_testId })
+               && !m_simulation->pressTest(m_testId)) {
         emit hint(tr("The test button works only when the RCD is on and has power"));
+    }
     m_movingId.clear();
     m_switchId.clear();
     m_testId.clear();
@@ -560,11 +579,20 @@ void EditorScene::finishMove(QPointF centre)
     cancelMove();
     if (device) {
         PlacedDevice moved = *device;
-        if (placeAt(moved, centre) && moved != *device)
+        if (placeAt(moved, centre) && moved != *device
+            && allows({ .kind = UserAction::Kind::MoveDevice,
+                        .id = moved.id,
+                        .row = moved.row,
+                        .module = moved.module }))
             m_undoStack.push(new UpdateDeviceCommand(m_project, moved));
     } else if (load) {
         PlacedLoad moved = *load;
-        if (placeLoadAt(moved, centre) && moved != *load)
+        if (placeLoadAt(moved, centre) && moved != *load
+            && allows({ .kind = UserAction::Kind::MoveLoad,
+                        .id = moved.id,
+                        .socket = moved.socket,
+                        .place = moved.place,
+                        .position = moved.position }))
             m_undoStack.push(new UpdateLoadCommand(m_project, moved));
     }
 }
@@ -620,6 +648,10 @@ void EditorScene::clickTerminal(const QString &terminalId)
     if (terminalId.isEmpty())
         return;
     if (m_wireStart.isEmpty()) {
+        if (!allows({ .kind = UserAction::Kind::StartWire,
+                      .from = terminalId,
+                      .section = m_wireSection }))
+            return;
         if (isTerminalFull(terminalId)) {
             emit hint(fullTerminalHint(terminalId));
         } else {
@@ -628,7 +660,10 @@ void EditorScene::clickTerminal(const QString &terminalId)
         }
     } else if (terminalId == m_wireStart) {
         cancelWire();
-    } else {
+    } else if (allows({ .kind = UserAction::Kind::AddWire,
+                        .from = m_wireStart,
+                        .to = terminalId,
+                        .section = m_wireSection })) {
         finishWire(terminalId);
     }
 }
@@ -699,6 +734,19 @@ QString EditorScene::fullTerminalHint(const QString &terminalId) const
 {
     return m_project.wireCapacity(terminalId) == 1 ? tr("This bar hole already has a wire.")
                                                    : tr("This terminal already has two wires.");
+}
+
+QString EditorScene::refusal(UserAction &action) const
+{
+    return m_gate ? m_gate->refusal(action) : QString();
+}
+
+bool EditorScene::allows(UserAction action)
+{
+    const QString why = refusal(action);
+    if (!why.isEmpty())
+        emit hint(why);
+    return why.isEmpty();
 }
 
 bool EditorScene::placeAt(PlacedDevice &device, QPointF centre)
@@ -775,7 +823,12 @@ LoadPlacement EditorScene::loadTarget(PlacedLoad &load, QPointF cursor) const
 
 bool EditorScene::placeLoadAt(PlacedLoad &load, QPointF cursor)
 {
-    switch (loadTarget(load, cursor)) {
+    return loadFits(loadTarget(load, cursor));
+}
+
+bool EditorScene::loadFits(LoadPlacement placement)
+{
+    switch (placement) {
     case LoadPlacement::Fits:
         return true;
     case LoadPlacement::OnEnclosure:
@@ -793,10 +846,32 @@ bool EditorScene::placeLoadAt(PlacedLoad &load, QPointF cursor)
     return false;
 }
 
+std::optional<LoadPlacement> EditorScene::dropTarget(PlacedLoad &load, QPointF cursor,
+                                                     bool silently)
+{
+    LoadPlacement placement = loadTarget(load, cursor);
+    UserAction action{ .kind = UserAction::Kind::PlaceLoad,
+                       .loadType = load.type,
+                       .socket = load.socket,
+                       .place = load.place,
+                       .position = load.position };
+    const QString why = refusal(action);
+    if (!why.isEmpty()) {
+        if (!silently)
+            emit hint(why);
+        return std::nullopt;
+    }
+    if (load.socket.isEmpty() && action.position != load.position) {
+        load.position = action.position;
+        placement = m_project.loadPlacement(load);
+    }
+    return placement;
+}
+
 void EditorScene::previewLoad(const LoadType &type, QPointF cursor)
 {
     PlacedLoad load = loadFromType(type, QPointF());
-    const LoadPlacement placement = loadTarget(load, cursor);
+    const std::optional<LoadPlacement> placement = dropTarget(load, cursor, true);
     if (!m_loadPreview) {
         m_loadPreview = new LoadItem(m_project.catalog(), QStringLiteral("loadPreview"));
         m_loadPreview->setFlag(QGraphicsItem::ItemIsSelectable, false);
@@ -847,8 +922,15 @@ void EditorScene::dragMoveEvent(QGraphicsSceneDragDropEvent *event)
     }
     const std::optional<RailSlot> slot = slotAt(event->scenePos(), m_project.moduleWidth(device));
     m_preview->setVisible(slot.has_value());
-    if (slot)
-        snapItem(m_preview, device, *slot);
+    if (!slot)
+        return;
+    snapItem(m_preview, device, *slot);
+    UserAction action{ .kind = UserAction::Kind::PlaceDevice,
+                       .preset = preset->id,
+                       .row = slot->row,
+                       .module = slot->module };
+    if (!refusal(action).isEmpty())
+        m_preview->setRefused(true);
 }
 
 void EditorScene::dragLeaveEvent(QGraphicsSceneDragDropEvent *)
@@ -861,7 +943,8 @@ void EditorScene::dropEvent(QGraphicsSceneDragDropEvent *event)
     removePreview();
     if (const LoadType *loadType = draggedLoad(m_project.catalog(), event->mimeData())) {
         PlacedLoad load = loadFromType(*loadType, QPointF());
-        if (!placeLoadAt(load, event->scenePos())) {
+        const std::optional<LoadPlacement> placement = dropTarget(load, event->scenePos(), false);
+        if (!placement || !loadFits(*placement)) {
             event->ignore();
             return;
         }
@@ -879,7 +962,11 @@ void EditorScene::dropEvent(QGraphicsSceneDragDropEvent *event)
         return;
     }
     PlacedDevice device = deviceFromPreset(*preset, 0, 0);
-    if (!placeAt(device, event->scenePos())) {
+    if (!placeAt(device, event->scenePos())
+        || !allows({ .kind = UserAction::Kind::PlaceDevice,
+                     .preset = preset->id,
+                     .row = device.row,
+                     .module = device.module })) {
         event->ignore();
         return;
     }

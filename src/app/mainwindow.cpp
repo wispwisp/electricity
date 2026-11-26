@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/mainwindow.h"
 
+#include "app/actiongate.h"
 #include "app/canvasview.h"
 #include "app/editcommands.h"
 #include "app/editorscene.h"
@@ -127,7 +128,10 @@ MainWindow::MainWindow(QWidget *parent)
     m_undoAction->setEnabled(false);
     connect(m_undoStack, &QUndoStack::cleanChanged, this,
             [this](bool clean) { setWindowModified(!clean); });
-    connect(m_undoAction, &QAction::triggered, m_undoStack, &QUndoStack::undo);
+    connect(m_undoAction, &QAction::triggered, this, [this] {
+        if (allows({ .kind = UserAction::Kind::Undo }))
+            m_undoStack->undo();
+    });
     connect(m_undoStack, &QUndoStack::canUndoChanged, m_undoAction, &QAction::setEnabled);
     m_redoAction = new QAction(this);
     m_redoAction->setObjectName(QStringLiteral("redoAction"));
@@ -135,7 +139,10 @@ MainWindow::MainWindow(QWidget *parent)
     m_redoAction->setShortcuts(
             { QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z), QKeySequence(Qt::CTRL | Qt::Key_Y) });
     m_redoAction->setEnabled(false);
-    connect(m_redoAction, &QAction::triggered, m_undoStack, &QUndoStack::redo);
+    connect(m_redoAction, &QAction::triggered, this, [this] {
+        if (allows({ .kind = UserAction::Kind::Redo }))
+            m_undoStack->redo();
+    });
     connect(m_undoStack, &QUndoStack::canRedoChanged, m_redoAction, &QAction::setEnabled);
 
     m_wireAction = new QAction(this);
@@ -181,12 +188,16 @@ MainWindow::MainWindow(QWidget *parent)
         const QString wireId = m_scene->selectedWireId();
         const QString id = m_scene->selectedDeviceId();
         const QString loadId = m_scene->selectedLoadId();
-        if (!wireId.isEmpty())
-            m_undoStack->push(new RemoveWireCommand(*m_project, wireId));
-        else if (!id.isEmpty())
-            m_undoStack->push(new RemoveDeviceCommand(*m_project, id));
-        else if (!loadId.isEmpty())
+        using Kind = UserAction::Kind;
+        if (!wireId.isEmpty()) {
+            if (allows({ .kind = Kind::DeleteWire, .id = wireId }))
+                m_undoStack->push(new RemoveWireCommand(*m_project, wireId));
+        } else if (!id.isEmpty()) {
+            if (allows({ .kind = Kind::DeleteDevice, .id = id }))
+                m_undoStack->push(new RemoveDeviceCommand(*m_project, id));
+        } else if (!loadId.isEmpty() && allows({ .kind = Kind::DeleteLoad, .id = loadId })) {
             m_undoStack->push(new RemoveLoadCommand(*m_project, loadId));
+        }
     });
 
     m_fitAction = new QAction(this);
@@ -214,10 +225,13 @@ MainWindow::MainWindow(QWidget *parent)
         return action;
     };
     m_newAction = addFileAction(QStringLiteral("newAction"), QKeySequence(Qt::CTRL | Qt::Key_N));
-    connect(m_newAction, &QAction::triggered, this, &MainWindow::newProject);
+    connect(m_newAction, &QAction::triggered, this, [this] {
+        if (allows({ .kind = UserAction::Kind::New }))
+            newProject();
+    });
     m_openAction = addFileAction(QStringLiteral("openAction"), QKeySequence(Qt::CTRL | Qt::Key_O));
     connect(m_openAction, &QAction::triggered, this, [this] {
-        if (!maybeSave())
+        if (!allows({ .kind = UserAction::Kind::Open }) || !maybeSave())
             return;
         const QString path = chooseFile(false);
         if (!path.isEmpty())
@@ -228,10 +242,16 @@ MainWindow::MainWindow(QWidget *parent)
     rebuildRecentMenu();
     m_fileMenu->addSeparator();
     m_saveAction = addFileAction(QStringLiteral("saveAction"), QKeySequence(Qt::CTRL | Qt::Key_S));
-    connect(m_saveAction, &QAction::triggered, this, &MainWindow::save);
+    connect(m_saveAction, &QAction::triggered, this, [this] {
+        if (allows({ .kind = UserAction::Kind::Save }))
+            save();
+    });
     m_saveAsAction = addFileAction(QStringLiteral("saveAsAction"),
                                    QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S));
-    connect(m_saveAsAction, &QAction::triggered, this, &MainWindow::saveAs);
+    connect(m_saveAsAction, &QAction::triggered, this, [this] {
+        if (allows({ .kind = UserAction::Kind::Save }))
+            saveAs();
+    });
     m_fileMenu->addSeparator();
     m_quitAction = addFileAction(QStringLiteral("quitAction"), QKeySequence(Qt::CTRL | Qt::Key_Q));
     connect(m_quitAction, &QAction::triggered, this, &QWidget::close);
@@ -303,8 +323,10 @@ MainWindow::MainWindow(QWidget *parent)
     m_surgeAction->setCheckable(true);
     qobject_cast<QToolButton *>(m_simulationToolBar->widgetForAction(m_surgeAction))
             ->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    // updateSupply() sets the button to the simulation, so a refused surge leaves it unchecked.
     connect(m_surgeAction, &QAction::triggered, this, [this] {
-        simulation().startSurge();
+        if (!simulation().isSurging() && allows({ .kind = UserAction::Kind::Surge }))
+            simulation().startSurge();
         updateSupply();
     });
     connect(&simulation(), &Simulation::solved, this, &MainWindow::updateSupply);
@@ -377,6 +399,13 @@ Simulation &MainWindow::simulation()
 QString MainWindow::filePath() const
 {
     return m_filePath;
+}
+
+void MainWindow::setActionGate(ActionGate *gate)
+{
+    m_gate = gate;
+    m_scene->setActionGate(gate);
+    m_properties->setActionGate(gate);
 }
 
 bool MainWindow::event(QEvent *event)
@@ -668,6 +697,8 @@ void MainWindow::rebuildRecentMenu()
         QAction *action = m_recentMenu->addAction(QFileInfo(path).fileName());
         action->setStatusTip(QDir::toNativeSeparators(path));
         connect(action, &QAction::triggered, this, [this, path] {
+            if (!allows({ .kind = UserAction::Kind::Open }))
+                return;
             if (!QFileInfo::exists(path)) {
                 showFileError(tr("Can't find %1; it was moved or deleted.")
                                       .arg(QFileInfo(path).fileName()));
@@ -682,4 +713,12 @@ void MainWindow::rebuildRecentMenu()
         });
     }
     m_recentMenu->setEnabled(!files.isEmpty());
+}
+
+bool MainWindow::allows(UserAction action)
+{
+    const QString refusal = m_gate ? m_gate->refusal(action) : QString();
+    if (!refusal.isEmpty())
+        statusBar()->showMessage(refusal, kHintTimeout);
+    return refusal.isEmpty();
 }

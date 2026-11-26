@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/propertiespanel.h"
 
+#include "app/actiongate.h"
 #include "app/editcommands.h"
 #include "app/editorscene.h"
 #include "app/language.h"
@@ -206,6 +207,11 @@ void PropertiesPanel::sendTypedValues()
     m_length->interpretText();
 }
 
+void PropertiesPanel::setActionGate(ActionGate *gate)
+{
+    m_gate = gate;
+}
+
 void PropertiesPanel::changeEvent(QEvent *event)
 {
     if (event->type() == QEvent::LanguageChange)
@@ -383,6 +389,10 @@ void PropertiesPanel::editDevice(const std::function<void(PlacedDevice &)> &chan
     change(after);
     if (after == *current)
         return; // the value already shown was chosen again
+    if (!allows({ .kind = UserAction::Kind::EditDevice, .id = after.id })) {
+        refresh();
+        return;
+    }
     const QStringList orphaned = m_project.orphanedTerminals(after);
     if (!orphaned.isEmpty())
         emit hint(tr("Remove the wires from terminals %1 first.").arg(orphaned.join(", ")));
@@ -398,6 +408,10 @@ void PropertiesPanel::changeSize(int index)
     const QString id = m_size->itemData(index).toString();
     if (id == m_project.enclosure().id)
         return;
+    if (!allows({ .kind = UserAction::Kind::EditEnclosure })) {
+        refresh();
+        return;
+    }
     if (m_project.fitsEnclosure(id))
         m_undoStack.push(new SetEnclosureCommand(m_project, id));
     else if (!m_project.keepsBarWires(id))
@@ -416,7 +430,7 @@ void PropertiesPanel::changeSection(int index)
         return;
     Wire after = *current;
     after.section = m_section->itemData(index).toDouble();
-    if (after != *current)
+    if (after != *current && allows({ .kind = UserAction::Kind::EditWire, .id = after.id }))
         m_undoStack.push(new UpdateWireCommand(m_project, after));
     refresh();
 }
@@ -428,7 +442,8 @@ void PropertiesPanel::changePower(int power)
         return;
     PlacedLoad after = *current;
     after.power = power;
-    if (after != *current && m_project.loadPlacement(after) == LoadPlacement::Fits)
+    if (after != *current && m_project.loadPlacement(after) == LoadPlacement::Fits
+        && allows({ .kind = UserAction::Kind::EditLoad, .id = after.id }))
         m_undoStack.push(new UpdateLoadCommand(m_project, after));
     refresh();
 }
@@ -438,7 +453,16 @@ void PropertiesPanel::changeLength(double length)
     const Wire *current = m_project.wire(m_wireId);
     if (!current)
         return;
-    if (current->length != length && !m_project.cableWires(current->from, current->to).isEmpty())
+    if (current->length != length && !m_project.cableWires(current->from, current->to).isEmpty()
+        && allows({ .kind = UserAction::Kind::EditWire, .id = m_wireId }))
         m_undoStack.push(new SetCableLengthCommand(m_project, m_wireId, length));
     refresh();
+}
+
+bool PropertiesPanel::allows(UserAction action)
+{
+    const QString refusal = m_gate ? m_gate->refusal(action) : QString();
+    if (!refusal.isEmpty())
+        emit hint(refusal);
+    return refusal.isEmpty();
 }
