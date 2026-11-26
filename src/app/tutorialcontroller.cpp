@@ -225,14 +225,18 @@ void TutorialController::refresh()
     layRings();
 }
 
-// Next does what is left of a step first, so that its result is seen, and goes on after.
+// Next does what is left of a step first, so that its result is seen, and goes on after. A wire in
+// progress goes, as the wires it was for are drawn; the tool stays on.
 void TutorialController::next()
 {
     const int step = m_tutorial->step();
-    if (step == m_tutorial->steps().size() - 1)
+    if (step == m_tutorial->steps().size() - 1) {
         emit finishRequested();
-    else if (!m_tutorial->isStepDone())
+    } else if (!m_tutorial->isStepDone()) {
+        if (!m_parts.scene.wireStart().isEmpty())
+            m_parts.scene.escapeWireTool();
         m_tutorial->finishStep();
-    else
+    } else {
         start(step + 1);
+    }
 }

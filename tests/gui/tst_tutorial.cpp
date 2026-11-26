@@ -167,6 +167,8 @@ private slots:
     void socketRingIsInView();
     void lampSpotRingIsInView();
     void wireToolRefusalSaysWhy();
+    void lastWireLeavesNoToolHint();
+    void nextCancelsAWireInProgress();
     void sameRingsLeaveThePanAlone();
     void fitAfterTheTutorialFitsThePanel();
     void roadmapScenarioWalksTheTutorial();
@@ -1319,6 +1321,39 @@ void TestTutorial::wireToolRefusalSaysWhy()
     QCOMPARE(tutorial().step(), 8);
     QVERIFY(!scene->isWireMode());
     QVERIFY2(!message().startsWith(QStringLiteral("Not now")), qPrintable(message()));
+}
+
+// The step's last wire turns the tool off as it lands, and the tool's hint goes with it.
+void TestTutorial::lastWireLeavesNoToolHint()
+{
+    QVERIFY(start(14));
+    wireOnRings();
+    QCOMPARE(tutorial().nextAction()->kind, TutorialAction::Kind::Surge);
+    QVERIFY(!scene->isWireMode());
+    QVERIFY2(message() != QStringLiteral("Click a terminal to start a wire."),
+             qPrintable(message()));
+}
+
+// Next on a wiring step with the first terminal clicked draws the wires and drops the wire in
+// progress; the tool stays on, as after the learner's own last wire.
+void TestTutorial::nextCancelsAWireInProgress()
+{
+    QVERIFY(start(5));
+    clickToolButton("editToolBar", "wireAction");
+    chooseSection(10);
+    const QString supplyL = tutorial().terminalId(QStringLiteral("supply:L"));
+    clickTerminal(supplyL);
+    QCOMPARE(scene->wireStart(), supplyL);
+    const auto *preview = qgraphicsitem_cast<QGraphicsLineItem *>(
+            sceneItem(scene, QStringLiteral("wirePreview")));
+    QVERIFY(preview);
+    QVERIFY(preview->isVisible());
+    click("tutorialNextButton");
+    QVERIFY(tutorial().isStepDone());
+    QCOMPARE(window->project().wires().size(), 3);
+    QVERIFY(scene->wireStart().isEmpty());
+    QVERIFY(!preview->isVisible());
+    QVERIFY(scene->isWireMode());
 }
 
 // A refresh that rings the same things doesn't pull back a learner who panned away.

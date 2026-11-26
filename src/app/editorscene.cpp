@@ -705,7 +705,8 @@ void EditorScene::finishWire(const QString &end)
         m_undoStack.push(command);
         clearSelection();
         m_wires.value(command->wireId())->setSelected(true);
-        emit hint(tr("Click a terminal to start a wire."));
+        if (m_wireMode) // the push may have turned the tool off
+            emit hint(tr("Click a terminal to start a wire."));
     } else if (check == WireCheck::TerminalFull) {
         // An undo or a redo may have filled the start since it was clicked.
         emit hint(fullTerminalHint(isTerminalFull(end) ? end : m_wireStart));
