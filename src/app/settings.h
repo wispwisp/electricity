@@ -27,5 +27,11 @@ void saveFileFolder(const QString &folder);
 // Absolute paths, the newest first; empty when unset.
 QStringList savedRecentFiles();
 void saveRecentFiles(const QStringList &files);
+// The step the tutorial was on, 0-based, while it runs; none when it isn't running.
+std::optional<int> savedTutorialStep();
+void saveTutorialStep(std::optional<int> step);
+// The tutorial was finished or skipped once; false when unset.
+bool savedTutorialEnded();
+void saveTutorialEnded(bool ended);
 
 } // namespace Settings

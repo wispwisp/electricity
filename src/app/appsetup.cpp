@@ -3,8 +3,10 @@
 
 #include "app/language.h"
 #include "app/languagedialog.h"
+#include "app/mainwindow.h"
 #include "app/settings.h"
 #include "app/theme.h"
+#include "core/tutorial.h"
 #include "core/version.h"
 
 #include <QApplication>
@@ -12,6 +14,8 @@
 #include <QFont>
 #include <QFontDatabase>
 #include <QLocale>
+
+#include <optional>
 
 void applySavedPreferences()
 {
@@ -42,4 +46,15 @@ void askLanguageOnFirstLaunch()
     dialog.exec();
     installLanguage(dialog.chosenLanguage());
     Settings::saveLanguage(dialog.chosenLanguage());
+}
+
+void startTutorialOnLaunch(MainWindow &window)
+{
+    const std::optional<int> saved = Settings::savedTutorialStep();
+    if (!saved && Settings::savedTutorialEnded())
+        return;
+    const int step = saved && *saved >= 0 && *saved < static_cast<int>(embeddedTutorial().size())
+            ? *saved
+            : 0;
+    window.startTutorial(step);
 }

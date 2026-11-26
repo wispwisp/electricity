@@ -23,12 +23,15 @@
 #include <QComboBox>
 #include <QDeadlineTimer>
 #include <QDockWidget>
+#include <QFileDialog>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QStatusBar>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
 #include <QToolBar>
@@ -38,6 +41,7 @@
 #include <algorithm>
 #include <functional>
 #include <memory>
+#include <optional>
 
 namespace {
 constexpr int kModalTimeout = 5000; // ms
@@ -89,6 +93,27 @@ bool opensDialog(const std::function<void()> &trigger)
     return shown;
 }
 
+// QTest::keyClicks handles ASCII only; as in tst_files.
+void typeText(QWidget *widget, const QString &text)
+{
+    for (const QChar c : text) {
+        if (c.unicode() < 0x80)
+            QTest::keyClicks(widget, QString(c));
+        else
+            QTest::sendKeyEvent(QTest::Click, widget, Qt::Key_unknown, QString(c), Qt::NoModifier);
+    }
+}
+
+// Types the path into the dialog's file name field and presses Enter, as a user does.
+void typeInFileDialog(QFileDialog &dialog, const QString &path)
+{
+    QVERIFY(QTest::qWaitForWindowActive(&dialog));
+    auto *edit = qobject_cast<QLineEdit *>(dialog.focusWidget());
+    QVERIFY(edit);
+    typeText(edit, path);
+    QTest::keyClick(edit, Qt::Key_Return);
+}
+
 QString tutorialText(const QString &source)
 {
     return QCoreApplication::translate("Tutorial", source.toUtf8().constData());
@@ -116,6 +141,17 @@ private slots:
     void lastStepOffersSave();
     void quitDuringTutorialDoesNotAsk();
     void helpTutorialAsksFirst();
+    void skipAsksAndEnds();
+    void skipNoKeepsGoing();
+    void finishWithoutSaving();
+    void saveAtTheEnd();
+    void progressIsSaved();
+    void launchResumesAtTheSavedStep();
+    void resumeOutOfRangeStartsOver();
+    void launchStartsWhenNeverEnded();
+    void launchDoesNothingWhenEnded();
+    void helpTutorialCancelKeepsTheProject();
+    void firstLaunchOpensTheTutorial();
 
 private:
     // startTutorial(step), 0-based; false if no controller came of it.
@@ -166,6 +202,8 @@ void TestTutorial::initTestCase()
 
 void TestTutorial::init()
 {
+    clearSettings();
+    Settings::saveLanguage(Language::English);
     window = std::make_unique<MainWindow>();
     window->show();
     window->activateWindow();
@@ -590,6 +628,166 @@ void TestTutorial::helpTutorialAsksFirst()
     QVERIFY(window->isTutorialRunning());
     QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 1 of 18"));
     QVERIFY(window->project().devices().isEmpty());
+}
+
+// A box with the button clicked while it shows; whether it showed.
+static bool answerSkipBox(QMessageBox::StandardButton button, const std::function<void()> &trigger)
+{
+    return onModal<QMessageBox>(
+            [&](QMessageBox &box) {
+                if (QAbstractButton *b = box.button(button))
+                    QTest::mouseClick(b, Qt::LeftButton);
+            },
+            trigger, "skipTutorialBox");
+}
+
+void TestTutorial::skipAsksAndEnds()
+{
+    QVERIFY(start(8));
+    QCOMPARE(window->project().devices().size(), 6);
+    const bool asked = answerSkipBox(QMessageBox::Yes, [this] { click("tutorialSkipButton"); });
+    QVERIFY(asked);
+    QTRY_VERIFY(!named<QDockWidget>("tutorialDock"));
+    QVERIFY(!window->isTutorialRunning());
+    QVERIFY(Settings::savedTutorialEnded());
+    QVERIFY(!Settings::savedTutorialStep());
+    QCOMPARE(window->project().devices().size(), 6);
+    QVERIFY(!window->undoStack().isClean());
+    QCOMPARE(window->undoStack().count(), 0);
+    QVERIFY(window->isWindowModified());
+    drop("breaker-1p-c16", 10, 1);
+    QCOMPARE(window->project().devices().size(), 7);
+}
+
+void TestTutorial::skipNoKeepsGoing()
+{
+    QVERIFY(start(8));
+    const bool asked = answerSkipBox(QMessageBox::No, [this] { click("tutorialSkipButton"); });
+    QVERIFY(asked);
+    QVERIFY(window->isTutorialRunning());
+    QCOMPARE(controller->tutorial().step(), 8);
+    QVERIFY(!Settings::savedTutorialEnded());
+}
+
+void TestTutorial::finishWithoutSaving()
+{
+    QVERIFY(start(17));
+    QCOMPARE(named<QPushButton>("tutorialNextButton")->text(), QStringLiteral("Finish"));
+    click("tutorialNextButton");
+    QTRY_VERIFY(!named<QDockWidget>("tutorialDock"));
+    QVERIFY(!window->isTutorialRunning());
+    QVERIFY(window->isWindowModified());
+    QVERIFY(Settings::savedTutorialEnded());
+}
+
+void TestTutorial::saveAtTheEnd()
+{
+    QVERIFY(start(17));
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("panel.panel"));
+    const bool opened = onModal<QFileDialog>([&](QFileDialog &d) { typeInFileDialog(d, path); },
+                                             [this] { click("tutorialSaveButton"); }, "saveDialog");
+    QVERIFY(opened);
+    QTRY_VERIFY(!named<QDockWidget>("tutorialDock"));
+    QVERIFY(!window->isTutorialRunning());
+    QVERIFY(!window->isWindowModified());
+    QCOMPARE(window->filePath(), path);
+    QVERIFY(Settings::savedTutorialEnded());
+    QVERIFY(!Settings::savedTutorialStep());
+    QCOMPARE(window->undoStack().count(), 0);
+    QCoreApplication::processEvents();
+    saveScreenshot(*window, "f11", "saved");
+}
+
+void TestTutorial::progressIsSaved()
+{
+    QVERIFY(start(0));
+    for (int i = 0; i < 20 && controller->tutorial().step() < 4; ++i)
+        click("tutorialNextButton");
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 5 of 18"));
+    QCOMPARE(Settings::savedTutorialStep(), std::optional<int>(4));
+}
+
+void TestTutorial::launchResumesAtTheSavedStep()
+{
+    Settings::saveTutorialStep(11);
+    startTutorialOnLaunch(*window);
+    controller = window->findChild<TutorialController *>();
+    QVERIFY(controller);
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 12 of 18"));
+    QCOMPARE(window->project().devices().size(), 6);
+    QCOMPARE(window->project().wires().size(), 29);
+    for (const PlacedLoad &load : window->project().loads())
+        QVERIFY(load.type != QLatin1String("washing-machine"));
+    QCOMPARE(window->simulation().relayState(id(QStringLiteral("KV1"))), RelayState::Closed);
+    for (const char *reference :
+         { "QF1", "QD1", "QF2", "QF3", "QF4", "ceiling-lamp#1", "ceiling-lamp#2", "tv#1",
+           "air-conditioner#1", "kettle#1", "microwave#1" })
+        QVERIFY2(window->simulation().isOn(id(QString::fromLatin1(reference))), reference);
+}
+
+void TestTutorial::resumeOutOfRangeStartsOver()
+{
+    Settings::saveTutorialStep(99);
+    startTutorialOnLaunch(*window);
+    controller = window->findChild<TutorialController *>();
+    QVERIFY(controller);
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 1 of 18"));
+}
+
+void TestTutorial::launchStartsWhenNeverEnded()
+{
+    startTutorialOnLaunch(*window);
+    QVERIFY(window->isTutorialRunning());
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 1 of 18"));
+}
+
+void TestTutorial::launchDoesNothingWhenEnded()
+{
+    Settings::saveTutorialEnded(true);
+    startTutorialOnLaunch(*window);
+    QVERIFY(!window->isTutorialRunning());
+}
+
+void TestTutorial::helpTutorialCancelKeepsTheProject()
+{
+    drop("breaker-1p-c16", 4, 1);
+    const bool asked = onModal<QMessageBox>(
+            [](QMessageBox &box) {
+                if (auto *b = box.findChild<QAbstractButton *>(QStringLiteral("saveChangesCancel")))
+                    QTest::mouseClick(b, Qt::LeftButton);
+            },
+            // Not through the menu: after helpTutorialAsksFirst' box the offscreen menu click is
+            // lost
+            [this] { named<QAction>("tutorialAction")->trigger(); }, "saveChangesBox");
+    QVERIFY(asked);
+    QVERIFY(!window->isTutorialRunning());
+    QCOMPARE(window->project().devices().size(), 1);
+}
+
+void TestTutorial::firstLaunchOpensTheTutorial()
+{
+    clearSettings();
+    QTimer::singleShot(0, window.get(), [] {
+        for (QWidget *widget : QApplication::topLevelWidgets()) {
+            auto *dialog = qobject_cast<QDialog *>(widget);
+            if (dialog && dialog->objectName() == QLatin1String("languageDialog")
+                && dialog->isVisible()) {
+                if (auto *b = dialog->findChild<QPushButton *>(QStringLiteral("languageButton_ru")))
+                    QTest::mouseClick(b, Qt::LeftButton);
+                return;
+            }
+        }
+        if (QWidget *modal = QApplication::activeModalWidget())
+            modal->close();
+    });
+    askLanguageOnFirstLaunch();
+    startTutorialOnLaunch(*window);
+    QVERIFY(window->isTutorialRunning());
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Шаг 1 из 18"));
+    QCoreApplication::processEvents();
+    saveScreenshot(*window, "f11", "first-launch");
 }
 
 QTEST_MAIN(TestTutorial)

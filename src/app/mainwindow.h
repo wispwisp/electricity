@@ -69,6 +69,8 @@ private:
     bool save();
     bool saveAs();
     bool saveTo(const QString &path);
+    // Removes the tutorial; saved: the project was just saved, so it stays clean.
+    void endTutorial(bool saved);
     void setFilePath(const QString &path);
     void updateTitle();
     // A file chosen in the open or save dialog; "" if cancelled.

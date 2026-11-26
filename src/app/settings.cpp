@@ -75,4 +75,30 @@ void saveRecentFiles(const QStringList &files)
     open().setValue(QStringLiteral("recentFiles"), files);
 }
 
+std::optional<int> savedTutorialStep()
+{
+    bool ok = false;
+    const int step = open().value(QStringLiteral("tutorialStep")).toInt(&ok);
+    return ok ? std::optional<int>(step) : std::nullopt;
+}
+
+void saveTutorialStep(std::optional<int> step)
+{
+    QSettings settings = open();
+    if (step)
+        settings.setValue(QStringLiteral("tutorialStep"), *step);
+    else
+        settings.remove(QStringLiteral("tutorialStep"));
+}
+
+bool savedTutorialEnded()
+{
+    return open().value(QStringLiteral("tutorialEnded"), false).toBool();
+}
+
+void saveTutorialEnded(bool ended)
+{
+    open().setValue(QStringLiteral("tutorialEnded"), ended);
+}
+
 } // namespace Settings

@@ -11,5 +11,6 @@ int main(int argc, char *argv[])
     askLanguageOnFirstLaunch();
     MainWindow window;
     window.show();
+    startTutorialOnLaunch(window);
     return app.exec();
 }

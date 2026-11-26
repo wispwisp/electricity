@@ -456,11 +456,43 @@ void MainWindow::startTutorial(int step)
             clearTransientState();
             showIdleText();
         });
+        connect(m_tutorial, &TutorialController::stepChanged, this,
+                [](int step) { Settings::saveTutorialStep(step); });
+        connect(m_tutorial, &TutorialController::skipRequested, this, [this] {
+            QMessageBox box(QMessageBox::Question, QStringLiteral("Electricity"),
+                            tr("Skip the tutorial? You can start it again from Help → Tutorial."),
+                            QMessageBox::Yes | QMessageBox::No, this);
+            box.setObjectName(QStringLiteral("skipTutorialBox"));
+            box.setDefaultButton(QMessageBox::No);
+            if (box.exec() == QMessageBox::Yes)
+                endTutorial(false);
+        });
+        connect(m_tutorial, &TutorialController::finishRequested, this,
+                [this] { endTutorial(false); });
+        connect(m_tutorial, &TutorialController::saveRequested, this, [this] { save(); });
         setActionGate(m_tutorial);
         m_tutorialDock->setWindowTitle(tr("Tutorial"));
     }
     setFilePath(QString());
     m_tutorial->start(step);
+}
+
+// Called from the panel's own signals, so the controller and the dock go when control returns to
+// the event loop.
+void MainWindow::endTutorial(bool saved)
+{
+    setActionGate(nullptr);
+    m_tutorial->deleteLater();
+    m_tutorial = nullptr;
+    m_tutorialDock->deleteLater();
+    m_tutorialDock = nullptr;
+    Settings::saveTutorialStep(std::nullopt);
+    Settings::saveTutorialEnded(true);
+    m_undoStack->clear();
+    if (!saved
+        && !(m_project->devices().isEmpty() && m_project->wires().isEmpty()
+             && m_project->loads().isEmpty()))
+        m_undoStack->resetClean();
 }
 
 bool MainWindow::isTutorialRunning() const
@@ -709,6 +741,8 @@ bool MainWindow::saveTo(const QString &path)
     Settings::saveFileFolder(QFileInfo(path).absolutePath());
     addRecentFile(path);
     setFilePath(path);
+    if (m_tutorial)
+        endTutorial(true);
     return true;
 }
 
