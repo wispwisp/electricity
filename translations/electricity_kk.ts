@@ -657,147 +657,147 @@
 <context>
     <name>PropertiesPanel</name>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="232"/>
+        <location filename="../src/app/propertiespanel.cpp" line="234"/>
         <source>Select a device on the panel to see its properties.</source>
         <translation>Қасиеттерін көру үшін қалқандағы аппаратты таңдаңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="233"/>
+        <location filename="../src/app/propertiespanel.cpp" line="235"/>
         <source>Enclosure</source>
         <translation>Қалқан корпусы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="234"/>
+        <location filename="../src/app/propertiespanel.cpp" line="236"/>
         <source>Wire</source>
         <translation>Сым</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="235"/>
+        <location filename="../src/app/propertiespanel.cpp" line="237"/>
         <source>Section</source>
         <translation>Қима</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="236"/>
+        <location filename="../src/app/propertiespanel.cpp" line="238"/>
         <source>Length</source>
         <translation>Ұзындық</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="237"/>
+        <location filename="../src/app/propertiespanel.cpp" line="239"/>
         <source> m</source>
         <translation> м</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="239"/>
+        <location filename="../src/app/propertiespanel.cpp" line="241"/>
         <source>Applies to the whole cable: every wire between the same two places.</source>
         <translation>Бүкіл кабельге қолданылады: сол екі орын арасындағы әр сымға.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="240"/>
+        <location filename="../src/app/propertiespanel.cpp" line="242"/>
         <source>Power</source>
         <translation>Қуат</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="241"/>
+        <location filename="../src/app/propertiespanel.cpp" line="243"/>
         <source> W</source>
         <translation> Вт</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="242"/>
+        <location filename="../src/app/propertiespanel.cpp" line="244"/>
         <source>Plugged in</source>
         <translation>Қосылғандар</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="243"/>
+        <location filename="../src/app/propertiespanel.cpp" line="245"/>
         <source>Rating</source>
         <translation>Номинал</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="244"/>
+        <location filename="../src/app/propertiespanel.cpp" line="246"/>
         <source>Poles</source>
         <translation>Полюстер</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="245"/>
+        <location filename="../src/app/propertiespanel.cpp" line="247"/>
         <source>Curve</source>
         <translation>Сипаттама</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="246"/>
+        <location filename="../src/app/propertiespanel.cpp" line="248"/>
         <source>Residual current</source>
         <translation>Ағу тогы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="247"/>
+        <location filename="../src/app/propertiespanel.cpp" line="249"/>
         <source>Limits</source>
         <translation>Шектер</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="248"/>
+        <location filename="../src/app/propertiespanel.cpp" line="250"/>
         <source>Size, modules</source>
         <translation>Өлшемі, модуль</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="298"/>
+        <location filename="../src/app/propertiespanel.cpp" line="300"/>
         <source>Off above %1 V and below %2 V; back on %3 s after the voltage is normal</source>
         <translation>%1 В-тан жоғары және %2 В-тан төмен болса ажыратады; кернеу қалыпқа келгеннен кейін %3 с өткен соң қосады</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="317"/>
+        <location filename="../src/app/propertiespanel.cpp" line="320"/>
         <source>Plugged into %1</source>
         <translation>Қосылған жері: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="318"/>
+        <location filename="../src/app/propertiespanel.cpp" line="321"/>
         <source>Not plugged in</source>
         <translation>Розеткаға қосылмаған</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="325"/>
+        <location filename="../src/app/propertiespanel.cpp" line="328"/>
         <source>%1, %2 W</source>
         <translation>%1, %2 Вт</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="327"/>
+        <location filename="../src/app/propertiespanel.cpp" line="330"/>
         <source>Nothing plugged in</source>
         <translation>Ештеңе қосылмаған</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="356"/>
+        <location filename="../src/app/propertiespanel.cpp" line="359"/>
         <source>Supply</source>
         <translation>Кіріс</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="358"/>
+        <location filename="../src/app/propertiespanel.cpp" line="361"/>
         <source>N bar</source>
         <translation>N шинасы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="360"/>
+        <location filename="../src/app/propertiespanel.cpp" line="363"/>
         <source>PE bar</source>
         <translation>PE шинасы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="385"/>
+        <location filename="../src/app/propertiespanel.cpp" line="388"/>
         <source>Remove the wires from terminals %1 first.</source>
         <translation>Алдымен %1 клеммаларынан сымдарды ажыратыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="389"/>
+        <location filename="../src/app/propertiespanel.cpp" line="392"/>
         <source>Not enough room next to the device for more poles.</source>
         <translation>Аппараттың жанында қосымша полюстерге орын жетпейді.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="401"/>
+        <location filename="../src/app/propertiespanel.cpp" line="404"/>
         <source>Remove the wires from the bar holes that would be removed first.</source>
         <translation>Алдымен алынып тасталатын шина ұяларынан сымдарды ажыратыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="403"/>
+        <location filename="../src/app/propertiespanel.cpp" line="406"/>
         <source>Move the loads below the enclosure first: they would run into other loads.</source>
         <translation>Алдымен қалқан астындағы жүктемелерді жылжытыңыз: олар басқа жүктемелерге соғылады.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="405"/>
+        <location filename="../src/app/propertiespanel.cpp" line="408"/>
         <source>Move or delete the devices on the rows that would be removed first.</source>
         <translation>Алдымен алынып тасталатын қатарлардағы аппараттарды жылжытыңыз немесе жойыңыз.</translation>
     </message>
@@ -1232,6 +1232,269 @@ Do you want to delete it anyway?</source>
         <location filename="../src/app/qtstrings.cpp" line="109"/>
         <source>Restore Defaults</source>
         <translation>Әдепкі мәндерге қайтару</translation>
+    </message>
+</context>
+<context>
+    <name>Tutorial</name>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="10"/>
+        <source>The panel</source>
+        <translation>Қалқан</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="11"/>
+        <source>This is an empty apartment panel: an enclosure with a DIN rail that the devices clip onto. The N bar joins the neutral wires, and the PE bar joins the earth wires. The supply brings three wires into the apartment: L (phase), N (neutral) and PE (earth).</source>
+        <translation>Бұл — бос пәтер қалқаны: аппараттар бекітілетін DIN-рейкасы бар корпус. N шинасы нөлдік сымдарды, ал PE шинасы жерге тұйықтау сымдарын біріктіреді. Кіріс — пәтерге келетін үш сым: L (фаза), N (нөл) және PE (жерге тұйықтау).</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="16"/>
+        <source>Main breaker</source>
+        <translation>Кіріс автоматы</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="17"/>
+        <source>A breaker switches a line off by itself on overload or on a short circuit. QF1, the main breaker, serves the whole apartment. It is a two-pole C40: it switches L and N together and is rated 40 A.</source>
+        <translation>Автомат асқын жүктеме немесе қысқа тұйықталу кезінде желіні өзі ажыратады. QF1 — бүкіл пәтердің кіріс автоматы. Ол екі полюсті, C40: L мен N-ді бірге ажыратады, номиналы — 40 А.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="21"/>
+        <source>QF1 is on the rail: the main breaker of the whole apartment.</source>
+        <translation>QF1 рейкада: бұл — бүкіл пәтердің кіріс автоматы.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="23"/>
+        <source>Voltage relay</source>
+        <translation>Кернеу релесі</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="24"/>
+        <source>Voltage surges are common here: if the neutral breaks somewhere in the building, an apartment can get up to 350 V instead of 230 V. The voltage relay KV1 cuts the power above 250 V and restores it by itself once the voltage is normal. It has no handle: it works on its own.</source>
+        <translation>Бізде кернеу секірісі жиі болады: үйде нөл үзілсе, пәтерге 230 В орнына 350 В-қа дейін келуі мүмкін. KV1 кернеу релесі 250 В-тан жоғары кернеуде қуатты ажыратады, ал кернеу қалыпқа келгенде оны өзі қайта қосады. Оның тұтқасы жоқ: ол өздігінен жұмыс істейді.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="29"/>
+        <source>KV1 is on the rail: it will guard the apartment against surges.</source>
+        <translation>KV1 рейкада: ол пәтерді кернеу секірісінен қорғайды.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="31"/>
+        <source>RCD</source>
+        <translation>УЗО</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="32"/>
+        <source>The RCD QD1 compares the current going out on L with the current coming back on N. If they differ, current is leaking somewhere else, perhaps through a person. It switches off at a difference of 30 mA, which is small enough to protect people.</source>
+        <translation>QD1 УЗО-сы L арқылы шығатын токты N арқылы қайтатын токпен салыстырады. Олар әртүрлі болса, токтың бір бөлігі басқа жаққа, мүмкін, адам арқылы ағып жатыр. Айырма 30 мА болғанда УЗО ажыратылады: бұл адамдарды қорғауға жеткілікті.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="37"/>
+        <source>QD1 is on the rail: it will switch off on leakage.</source>
+        <translation>QD1 рейкада: ол ток ағуы кезінде ажыратылады.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="38"/>
+        <source>Line breakers</source>
+        <translation>Желі автоматтары</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="39"/>
+        <source>Each line of the apartment gets its own breaker, matched to its wire. QF2, a C10, is for the lighting on 1.5 mm² wire. QF3 and QF4, both C16, are for the sockets on 2.5 mm² wire.</source>
+        <translation>Пәтердің әр желісіне оның сымына сай жеке автомат қойылады. QF2 (C10) — 1,5 mm² сымдағы жарықтандыруға. QF3 және QF4 (C16) — 2,5 mm² сымдағы розеткаларға.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="43"/>
+        <source>QF2, QF3 and QF4 are on the rail: one breaker for each line.</source>
+        <translation>QF2, QF3 және QF4 рейкада: әр желіге бір автомат.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="45"/>
+        <source>Wire the feed</source>
+        <translation>Кірісті қосыңыз</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="46"/>
+        <source>Now connect the supply to QF1: L and N go to its top terminals. These wires carry the current of the whole apartment, so they are thick: 10 mm². PE, the earth, goes straight to the PE bar: it must never pass through a switch.</source>
+        <translation>Енді кірісті QF1-ге қосыңыз: L мен N — оның жоғарғы клеммаларына. Бұл сымдар арқылы бүкіл пәтердің тогы өтеді, сондықтан олар жуан: 10 mm². PE (жерге тұйықтау) тікелей PE шинасына барады: ол ешқашан ажыратқыш арқылы өтпеуі керек.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="51"/>
+        <source>The supply is connected: L and N reach QF1, and the earth reaches the PE bar.</source>
+        <translation>Кіріс қосылды: L мен N QF1-ге, ал жерге тұйықтау PE шинасына келеді.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="54"/>
+        <source>Through the relay</source>
+        <translation>Реле арқылы</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="55"/>
+        <source>The power goes from the main breaker through the voltage relay to the RCD: QF1 → KV1 → QD1. Wire L and N the same way: from the bottom of QF1 to the top of KV1, then from the bottom of KV1 to the top of QD1. Every wire inside the panel is 10 mm².</source>
+        <translation>Қуат кіріс автоматынан кернеу релесі арқылы УЗО-ға барады: QF1 → KV1 → QD1. L мен N бірдей жалғанады: QF1-дің төменгі клеммаларынан KV1-дің жоғарғы клеммаларына, содан кейін KV1-дің төменгі клеммаларынан QD1-дің жоғарғы клеммаларына. Қалқан ішіндегі барлық сым — 10 mm².</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="60"/>
+        <source>L and N now run QF1 → KV1 → QD1.</source>
+        <translation>Енді L мен N QF1 → KV1 → QD1 тізбегімен өтеді.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="61"/>
+        <source>To the lines</source>
+        <translation>Желілерге</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="62"/>
+        <source>From the bottom of QD1, L goes to QF2, and short jumpers pass it on from QF2 to QF3 and from QF3 to QF4. A terminal holds at most two wires, so the jumpers make a chain. N goes from QD1 to the N bar, so the N of every line comes from behind the RCD.</source>
+        <translation>QD1-дің төменгі клеммасынан L QF2-ге барады, ал қысқа перемычкалар оны әрі қарай жеткізеді: QF2-ден QF3-ке және QF3-тен QF4-ке. Бір клеммаға екі сымнан артық қосуға болмайды, сондықтан перемычкалар тізбекпен жалғанады. N QD1-ден N шинасына барады, сондықтан әр желінің нөлі УЗО-дан кейін алынады.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="67"/>
+        <source>All three line breakers get L, and the N bar gets N from QD1.</source>
+        <translation>Үш желі автоматы да L алады, ал N шинасы нөлді QD1-ден алады.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="69"/>
+        <source>Lighting line</source>
+        <translation>Жарықтандыру желісі</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="70"/>
+        <source>A line needs three wires: L from its breaker, N from the N bar and PE from the PE bar. Put two ceiling lamps in place and wire Lamp 1 to QF2 with 1.5 mm² wire. Lamp 2 is chained from Lamp 1: L to L, N to N, PE to PE.</source>
+        <translation>Желіге үш сым керек: L — өз автоматынан, N — N шинасынан, PE — PE шинасынан. Екі төбе шамын орындарына қойып, Шам 1-ді QF2-ге 1,5 mm² сыммен қосыңыз. Шам 2 Шам 1-ден тізбекпен қосылады: L — L-ге, N — N-ге, PE — PE-ге.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="75"/>
+        <source>The lighting line is ready: QF2 feeds both lamps.</source>
+        <translation>Жарықтандыру желісі дайын: QF2 екі шамды да қоректендіреді.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="76"/>
+        <source>Socket lines</source>
+        <translation>Розетка желілері</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="77"/>
+        <source>The tutorial has placed four double sockets and wired them for you with 2.5 mm² wire, the same way as the lamps. QF3 feeds Sockets 1 and 2 in the rooms, and QF4 feeds Sockets 3 and 4 in the kitchen. A double socket takes two plugs. Plug in the TV, the air conditioner, the kettle and the microwave.</source>
+        <translation>Оқыту төрт қос розетканы өзі орнатып, оларды шамдар сияқты 2,5 mm² сыммен қосты. QF3 бөлмелердегі Розетка 1 мен 2-ні, ал QF4 ас үйдегі Розетка 3 пен 4-ті қоректендіреді. Қос розеткаға екі аша қосылады. Теледидарды, кондиционерді, шәйнекті және микротолқынды пешті розеткаларға қосыңыз.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="83"/>
+        <source>Four appliances are plugged in: the TV and the air conditioner on QF3, the kettle and the microwave on QF4.</source>
+        <translation>Төрт құрылғы розеткаларға қосылды: теледидар мен кондиционер QF3-те, шәйнек пен микротолқынды пеш QF4-те.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="86"/>
+        <source>Power on</source>
+        <translation>Қуатты қосу</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="87"/>
+        <source>Switch on QF1 first. KV1 checks the voltage for 5 seconds before it lets the power through. Then switch on QD1, the line breakers and the appliances. Watch the currents: they add up on the way to QF1.</source>
+        <translation>Алдымен QF1-ді қосыңыз. KV1 қуатты өткізер алдында кернеуді 5 секунд тексереді. Содан кейін QD1-ді, желі автоматтарын және құрылғыларды қосыңыз. Токтарды бақылаңыз: QF1-ге қарай олар жинақталады.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="91"/>
+        <source>The apartment has power: every lamp and appliance is working.</source>
+        <translation>Пәтерде қуат бар: барлық шамдар мен құрылғылар жұмыс істеп тұр.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="93"/>
+        <source>Overload</source>
+        <translation>Асқын жүктеме</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="94"/>
+        <source>Plug a washing machine into Socket 4 and switch it on. The kettle, the microwave and the washing machine then draw about 22 A through QF4, a 16 A breaker. It heats up and switches off after about 2½ minutes; press ×60 to speed time up. The fix is less load, or a line of its own for the washing machine.</source>
+        <translation>Кір жуғыш машинаны Розетка 4-ке қосып, оны іске қосыңыз. Сонда шәйнек, микротолқынды пеш және кір жуғыш машина 16 А-лік QF4 автоматы арқылы шамамен 22 А тартады. Ол қызып, шамамен 2½ минуттан кейін ажыратылады; уақытты жылдамдату үшін ×60 басыңыз. Шешімі — жүктемені азайту немесе кір жуғыш машинаға жеке желі тарту.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="100"/>
+        <source>QF4 switched off on overload; with the washing machine off, it works again.</source>
+        <translation>QF4 асқын жүктемеден ажыратылды; кір жуғыш машина сөндірулі болғанда, ол қайта жұмыс істейді.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="103"/>
+        <source>Short circuit</source>
+        <translation>Қысқа тұйықталу</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="104"/>
+        <source>A short circuit is L touching N with nothing in between, for example in a damaged socket. The current becomes huge, and the breaker switches off at once. Make a short in Socket 1 and watch QF3, then remove the fault and switch QF3 back on.</source>
+        <translation>Қысқа тұйықталу — L мен N тікелей түйіскен кез, мысалы, бүлінген розеткада. Ток өте үлкен болады, ал автомат бірден ажыратылады. Розетка 1-де қысқа тұйықталу жасап, QF3-ке қараңыз, содан кейін ақауды жойып, QF3-ті қайта қосыңыз.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="109"/>
+        <source>QF3 switched off instantly: that is short-circuit protection.</source>
+        <translation>QF3 бірден ажыратылды: бұл — қысқа тұйықталудан қорғаныс.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="111"/>
+        <source>Leakage</source>
+        <translation>Ток ағуы</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="112"/>
+        <source>Now the kettle gets a fault: current leaks through its case to earth, as it would through a person who touches it. QD1 notices that less current comes back on N than goes out on L. At 30 mA it switches off, and everything behind it goes dark.</source>
+        <translation>Енді шәйнекте ақау бар: ток оның корпусы арқылы жерге ағып жатыр, оған қол тигізген адам арқылы да солай ағар еді. QD1 N арқылы қайтатын ток L арқылы шығатын токтан аз екенін байқайды. Айырма 30 мА болғанда УЗО ажыратылады, ал одан кейінгінің бәрі сөнеді.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="117"/>
+        <source>QD1 switched off on leakage: that is how an RCD protects people.</source>
+        <translation>QD1 ток ағуынан ажыратылды: УЗО адамдарды осылай қорғайды.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="119"/>
+        <source>Bypassed relay</source>
+        <translation>Релені айналып өту</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="120"/>
+        <source>When a relay “keeps switching off”, some electricians bypass it with one wire. Do the same: run a 10 mm² wire from QF1 straight to QD1, then press Voltage surge. Above 300 V the lamps, the TV, the air conditioner and the microwave burn out. The kettle is a plain heater and survives.</source>
+        <translation>Реле «үнемі ажырай берсе», кейбір электриктер оны бір сыммен айналып өтеді. Сіз де солай жасаңыз: QF1-ден тікелей QD1-ге 10 mm² сым тартып, «Кернеу секірісі» батырмасын басыңыз. 300 В-тан жоғары кернеуде шамдар, теледидар, кондиционер және микротолқынды пеш күйіп кетеді. Шәйнек — қарапайым қыздырғыш, ол аман қалады.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="125"/>
+        <source>The surge burned the lamps, the TV, the air conditioner and the microwave; only the kettle still works.</source>
+        <translation>Секіріс шамдарды, теледидарды, кондиционерді және микротолқынды пешті күйдірді; тек шәйнек қана жұмыс істеп тұр.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="128"/>
+        <source>Repair</source>
+        <translation>Жөндеу</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="129"/>
+        <source>First delete the bypass wire, so the relay protects the apartment again. Then bring back the burned appliances: Replace makes an appliance as good as new. Replace the TV yourself; the tutorial replaces the rest for you.</source>
+        <translation>Алдымен айналма сымды жойыңыз, сонда реле пәтерді қайта қорғайды. Содан кейін күйген құрылғыларды қалпына келтіріңіз: «Ауыстыру» құрылғыны жаңадай етеді. Теледидарды өзіңіз ауыстырыңыз, қалғанын оқыту сіз үшін ауыстырады.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="134"/>
+        <source>The bypass is gone, and every appliance is as good as new.</source>
+        <translation>Айналма сым жоқ, ал барлық құрылғылар жаңадай.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="135"/>
+        <source>Relay at work</source>
+        <translation>Реле жұмыста</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="136"/>
+        <source>Wait until KV1 switches the power back on, then press Voltage surge again. This time KV1 cuts the power at once, above 250 V, and nothing burns. When the voltage is normal again, it waits 15 seconds and switches the power back on by itself.</source>
+        <translation>KV1 қуатты қайта қосқанша күтіңіз, содан кейін «Кернеу секірісі» батырмасын тағы басыңыз. Бұл жолы KV1 250 В-тан жоғары кернеуде қуатты бірден ажыратады және ештеңе күйіп кетпейді. Кернеу қалыпқа келгенде, реле 15 секунд күтіп, қуатты өзі қайта қосады.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="141"/>
+        <source>KV1 saved every appliance and brought the power back by itself.</source>
+        <translation>KV1 барлық құрылғыны сақтап қалды және қуатты өзі қайтарды.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="143"/>
+        <source>Done</source>
+        <translation>Дайын</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tutorialstrings.cpp" line="144"/>
+        <source>You have built and tested a real apartment panel. QF1 switches the whole apartment, KV1 saved the appliances from a surge, QD1 switched off on leakage, and QF2–QF4 guard their lines against overload and short circuit. The panel is yours to keep and change: save it.</source>
+        <translation>Сіз нағыз пәтер қалқанын жинап, сынап көрдіңіз. QF1 бүкіл пәтерді қосады және ажыратады, KV1 техниканы секірістен сақтап қалды, QD1 ток ағуында ажыратылды, ал QF2–QF4 өз желілерін асқын жүктемеден және қысқа тұйықталудан қорғайды. Бұл қалқан енді сіздікі, оны қалауыңызша өзгертуге болады: оны сақтаңыз.</translation>
     </message>
 </context>
 </TS>

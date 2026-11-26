@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "panel",
+      "title": "The panel",
+      "text": "This is an empty apartment panel: an enclosure with a DIN rail that the devices clip onto. The N bar joins the neutral wires, and the PE bar joins the earth wires. The supply brings three wires into the apartment: L (phase), N (neutral) and PE (earth).",
+      "actions": []
+    },
+    {
+      "id": "main-breaker",
+      "title": "Main breaker",
+      "text": "A breaker switches a line off by itself on overload or on a short circuit. QF1, the main breaker, serves the whole apartment. It is a two-pole C40: it switches L and N together and is rated 40 A.",
+      "result": "QF1 is on the rail: the main breaker of the whole apartment.",
+      "actions": [
+        {"do": "placeDevice", "preset": "breaker-2p-c40", "module": 0}
+      ]
+    },
+    {
+      "id": "voltage-relay",
+      "title": "Voltage relay",
+      "text": "Voltage surges are common here: if the neutral breaks somewhere in the building, an apartment can get up to 350 V instead of 230 V. The voltage relay KV1 cuts the power above 250 V and restores it by itself once the voltage is normal. It has no handle: it works on its own.",
+      "result": "KV1 is on the rail: it will guard the apartment against surges.",
+      "actions": [
+        {"do": "placeDevice", "preset": "voltage-relay-63", "module": 2}
+      ]
+    },
+    {
+      "id": "rcd",
+      "title": "RCD",
+      "text": "The RCD QD1 compares the current going out on L with the current coming back on N. If they differ, current is leaking somewhere else, perhaps through a person. It switches off at a difference of 30 mA, which is small enough to protect people.",
+      "result": "QD1 is on the rail: it will switch off on leakage.",
+      "actions": [
+        {"do": "placeDevice", "preset": "rcd-2p-40-30", "module": 4}
+      ]
+    },
+    {
+      "id": "line-breakers",
+      "title": "Line breakers",
+      "text": "Each line of the apartment gets its own breaker, matched to its wire. QF2, a C10, is for the lighting on 1.5 mm² wire. QF3 and QF4, both C16, are for the sockets on 2.5 mm² wire.",
+      "result": "QF2, QF3 and QF4 are on the rail: one breaker for each line.",
+      "actions": [
+        {"do": "placeDevice", "preset": "breaker-1p-c10", "module": 6},
+        {"do": "placeDevice", "preset": "breaker-1p-c16", "module": 7},
+        {"do": "placeDevice", "preset": "breaker-1p-c16", "module": 8}
+      ]
+    },
+    {
+      "id": "feed",
+      "title": "Wire the feed",
+      "text": "Now connect the supply to QF1: L and N go to its top terminals. These wires carry the current of the whole apartment, so they are thick: 10 mm². PE, the earth, goes straight to the PE bar: it must never pass through a switch.",
+      "result": "The supply is connected: L and N reach QF1, and the earth reaches the PE bar.",
+      "actions": [
+        {"do": "wire", "from": "supply:L", "to": "QF1:1", "section": 10},
+        {"do": "wire", "from": "supply:N", "to": "QF1:3", "section": 10},
+        {"do": "wire", "from": "supply:PE", "to": "pebar:1", "section": 10}
+      ]
+    },
+    {
+      "id": "relay-wiring",
+      "title": "Through the relay",
+      "text": "The power goes from the main breaker through the voltage relay to the RCD: QF1 → KV1 → QD1. Wire L and N the same way: from the bottom of QF1 to the top of KV1, then from the bottom of KV1 to the top of QD1. Every wire inside the panel is 10 mm².",
+      "result": "L and N now run QF1 → KV1 → QD1.",
+      "actions": [
+        {"do": "wire", "from": "QF1:2", "to": "KV1:1", "section": 10},
+        {"do": "wire", "from": "QF1:4", "to": "KV1:N1", "section": 10},
+        {"do": "wire", "from": "KV1:2", "to": "QD1:1", "section": 10},
+        {"do": "wire", "from": "KV1:N2", "to": "QD1:N1", "section": 10}
+      ]
+    },
+    {
+      "id": "lines",
+      "title": "To the lines",
+      "text": "From the bottom of QD1, L goes to QF2, and short jumpers pass it on from QF2 to QF3 and from QF3 to QF4. A terminal holds at most two wires, so the jumpers make a chain. N goes from QD1 to the N bar, so the N of every line comes from behind the RCD.",
+      "result": "All three line breakers get L, and the N bar gets N from QD1.",
+      "actions": [
+        {"do": "wire", "from": "QD1:2", "to": "QF2:1", "section": 10},
+        {"do": "wire", "from": "QF2:1", "to": "QF3:1", "section": 10},
+        {"do": "wire", "from": "QF3:1", "to": "QF4:1", "section": 10},
+        {"do": "wire", "from": "QD1:N2", "to": "nbar:1", "section": 10}
+      ]
+    },
+    {
+      "id": "lighting",
+      "title": "Lighting line",
+      "text": "A line needs three wires: L from its breaker, N from the N bar and PE from the PE bar. Put two ceiling lamps in place and wire Lamp 1 to QF2 with 1.5 mm² wire. Lamp 2 is chained from Lamp 1: L to L, N to N, PE to PE.",
+      "result": "The lighting line is ready: QF2 feeds both lamps.",
+      "actions": [
+        {"do": "placeLoad", "load": "ceiling-lamp", "x": 0, "y": 270},
+        {"do": "placeLoad", "load": "ceiling-lamp", "x": 45, "y": 270},
+        {"do": "wire", "from": "QF2:2", "to": "ceiling-lamp#1:L", "section": 1.5},
+        {"do": "wire", "from": "nbar:2", "to": "ceiling-lamp#1:N", "section": 1.5},
+        {"do": "wire", "from": "pebar:2", "to": "ceiling-lamp#1:PE", "section": 1.5},
+        {"do": "wire", "from": "ceiling-lamp#1:L", "to": "ceiling-lamp#2:L", "section": 1.5},
+        {"do": "wire", "from": "ceiling-lamp#1:N", "to": "ceiling-lamp#2:N", "section": 1.5},
+        {"do": "wire", "from": "ceiling-lamp#1:PE", "to": "ceiling-lamp#2:PE", "section": 1.5}
+      ]
+    },
+    {
+      "id": "sockets",
+      "title": "Socket lines",
+      "text": "The tutorial has placed four double sockets and wired them for you with 2.5 mm² wire, the same way as the lamps. QF3 feeds Sockets 1 and 2 in the rooms, and QF4 feeds Sockets 3 and 4 in the kitchen. A double socket takes two plugs. Plug in the TV, the air conditioner, the kettle and the microwave.",
+      "result": "Four appliances are plugged in: the TV and the air conditioner on QF3, the kettle and the microwave on QF4.",
+      "actions": [
+        {"do": "placeLoad", "auto": true, "load": "socket", "x": 94.5, "y": 270},
+        {"do": "placeLoad", "auto": true, "load": "socket", "x": 175.5, "y": 270},
+        {"do": "placeLoad", "auto": true, "load": "socket", "x": 256.5, "y": 270},
+        {"do": "placeLoad", "auto": true, "load": "socket", "x": 337.5, "y": 270},
+        {"do": "wire", "auto": true, "from": "QF3:2", "to": "socket#1:L", "section": 2.5},
+        {"do": "wire", "auto": true, "from": "nbar:3", "to": "socket#1:N", "section": 2.5},
+        {"do": "wire", "auto": true, "from": "pebar:3", "to": "socket#1:PE", "section": 2.5},
+        {"do": "wire", "auto": true, "from": "socket#1:L", "to": "socket#2:L", "section": 2.5},
+        {"do": "wire", "auto": true, "from": "socket#1:N", "to": "socket#2:N", "section": 2.5},
+        {"do": "wire", "auto": true, "from": "socket#1:PE", "to": "socket#2:PE", "section": 2.5},
+        {"do": "wire", "auto": true, "from": "QF4:2", "to": "socket#3:L", "section": 2.5},
+        {"do": "wire", "auto": true, "from": "nbar:4", "to": "socket#3:N", "section": 2.5},
+        {"do": "wire", "auto": true, "from": "pebar:4", "to": "socket#3:PE", "section": 2.5},
+        {"do": "wire", "auto": true, "from": "socket#3:L", "to": "socket#4:L", "section": 2.5},
+        {"do": "wire", "auto": true, "from": "socket#3:N", "to": "socket#4:N", "section": 2.5},
+        {"do": "wire", "auto": true, "from": "socket#3:PE", "to": "socket#4:PE", "section": 2.5},
+        {"do": "plug", "load": "tv", "socket": "socket#1"},
+        {"do": "plug", "load": "air-conditioner", "socket": "socket#2"},
+        {"do": "plug", "load": "kettle", "socket": "socket#3"},
+        {"do": "plug", "load": "microwave", "socket": "socket#3"}
+      ]
+    },
+    {
+      "id": "power-on",
+      "title": "Power on",
+      "text": "Switch on QF1 first. KV1 checks the voltage for 5 seconds before it lets the power through. Then switch on QD1, the line breakers and the appliances. Watch the currents: they add up on the way to QF1.",
+      "result": "The apartment has power: every lamp and appliance is working.",
+      "actions": [
+        {"do": "switch", "target": "QF1"},
+        {"do": "wait", "target": "KV1", "until": "relayClosed"},
+        {"do": "switch", "target": "QD1"},
+        {"do": "switch", "target": "QF2"},
+        {"do": "switch", "target": "QF3"},
+        {"do": "switch", "target": "QF4"},
+        {"do": "switch", "target": "ceiling-lamp#1"},
+        {"do": "switch", "target": "ceiling-lamp#2"},
+        {"do": "switch", "target": "tv#1"},
+        {"do": "switch", "target": "air-conditioner#1"},
+        {"do": "switch", "target": "kettle#1"},
+        {"do": "switch", "target": "microwave#1"}
+      ]
+    },
+    {
+      "id": "overload",
+      "title": "Overload",
+      "text": "Plug a washing machine into Socket 4 and switch it on. The kettle, the microwave and the washing machine then draw about 22 A through QF4, a 16 A breaker. It heats up and switches off after about 2½ minutes; press ×60 to speed time up. The fix is less load, or a line of its own for the washing machine.",
+      "result": "QF4 switched off on overload; with the washing machine off, it works again.",
+      "actions": [
+        {"do": "plug", "load": "washing-machine", "socket": "socket#4"},
+        {"do": "switch", "target": "washing-machine#1"},
+        {"do": "wait", "target": "QF4", "until": "tripped", "cause": "overload"},
+        {"do": "switch", "target": "washing-machine#1", "on": false},
+        {"do": "switch", "target": "QF4"}
+      ]
+    },
+    {
+      "id": "short-circuit",
+      "title": "Short circuit",
+      "text": "A short circuit is L touching N with nothing in between, for example in a damaged socket. The current becomes huge, and the breaker switches off at once. Make a short in Socket 1 and watch QF3, then remove the fault and switch QF3 back on.",
+      "result": "QF3 switched off instantly: that is short-circuit protection.",
+      "actions": [
+        {"do": "fault", "target": "socket#1", "fault": "shortCircuit"},
+        {"do": "wait", "target": "QF3", "until": "tripped", "cause": "shortCircuit"},
+        {"do": "fault", "target": "socket#1", "fault": "none"},
+        {"do": "switch", "target": "QF3"}
+      ]
+    },
+    {
+      "id": "leakage",
+      "title": "Leakage",
+      "text": "Now the kettle gets a fault: current leaks through its case to earth, as it would through a person who touches it. QD1 notices that less current comes back on N than goes out on L. At 30 mA it switches off, and everything behind it goes dark.",
+      "result": "QD1 switched off on leakage: that is how an RCD protects people.",
+      "actions": [
+        {"do": "fault", "target": "kettle#1", "fault": "leakage"},
+        {"do": "wait", "target": "QD1", "until": "tripped", "cause": "leakage"},
+        {"do": "fault", "target": "kettle#1", "fault": "none"},
+        {"do": "switch", "target": "QD1"}
+      ]
+    },
+    {
+      "id": "bypass",
+      "title": "Bypassed relay",
+      "text": "When a relay “keeps switching off”, some electricians bypass it with one wire. Do the same: run a 10 mm² wire from QF1 straight to QD1, then press Voltage surge. Above 300 V the lamps, the TV, the air conditioner and the microwave burn out. The kettle is a plain heater and survives.",
+      "result": "The surge burned the lamps, the TV, the air conditioner and the microwave; only the kettle still works.",
+      "actions": [
+        {"do": "wire", "from": "QF1:2", "to": "QD1:1", "section": 10},
+        {"do": "surge"},
+        {"do": "wait", "target": "ceiling-lamp#1", "until": "burned"},
+        {"do": "wait", "target": "ceiling-lamp#2", "until": "burned"},
+        {"do": "wait", "target": "tv#1", "until": "burned"},
+        {"do": "wait", "target": "air-conditioner#1", "until": "burned"},
+        {"do": "wait", "target": "microwave#1", "until": "burned"}
+      ]
+    },
+    {
+      "id": "repair",
+      "title": "Repair",
+      "text": "First delete the bypass wire, so the relay protects the apartment again. Then bring back the burned appliances: Replace makes an appliance as good as new. Replace the TV yourself; the tutorial replaces the rest for you.",
+      "result": "The bypass is gone, and every appliance is as good as new.",
+      "actions": [
+        {"do": "deleteWire", "from": "QF1:2", "to": "QD1:1"},
+        {"do": "replace", "target": "tv#1"},
+        {"do": "replace", "auto": true, "target": "ceiling-lamp#1"},
+        {"do": "replace", "auto": true, "target": "ceiling-lamp#2"},
+        {"do": "replace", "auto": true, "target": "air-conditioner#1"},
+        {"do": "replace", "auto": true, "target": "microwave#1"}
+      ]
+    },
+    {
+      "id": "relay-at-work",
+      "title": "Relay at work",
+      "text": "Wait until KV1 switches the power back on, then press Voltage surge again. This time KV1 cuts the power at once, above 250 V, and nothing burns. When the voltage is normal again, it waits 15 seconds and switches the power back on by itself.",
+      "result": "KV1 saved every appliance and brought the power back by itself.",
+      "actions": [
+        {"do": "wait", "target": "KV1", "until": "relayClosed"},
+        {"do": "surge"},
+        {"do": "wait", "target": "KV1", "until": "relayCutOff"},
+        {"do": "wait", "target": "supply", "until": "surgeOver"},
+        {"do": "wait", "target": "KV1", "until": "relayClosed"}
+      ]
+    },
+    {
+      "id": "done",
+      "title": "Done",
+      "text": "You have built and tested a real apartment panel. QF1 switches the whole apartment, KV1 saved the appliances from a surge, QD1 switched off on leakage, and QF2–QF4 guard their lines against overload and short circuit. The panel is yours to keep and change: save it.",
+      "actions": [
+        {"do": "save"}
+      ]
+    }
+  ]
+}

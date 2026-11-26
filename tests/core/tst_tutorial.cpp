@@ -3,13 +3,16 @@
 #include "core/project.h"
 #include "core/simulation.h"
 #include "core/tutorial.h"
+#include "core/tutorialstrings.h"
 #include "core/useraction.h"
 
+#include <QFile>
 #include <QSignalSpy>
 #include <QtTest>
 
 #include <memory>
 
+#include <algorithm>
 #include <array>
 
 using namespace Qt::StringLiterals;
@@ -215,6 +218,11 @@ private slots:
     void otherKindsAreNotNow_data();
     void otherKindsAreNotNow();
     void waitAndDoneRefuseEverything();
+    void embeddedScriptLoads();
+    void everyTextIsRegistered();
+    void everyStepReplays();
+    void finishingEveryStepBuildsTheApartment();
+    void demonstrationsHold();
 
 private:
     [[nodiscard]] std::unique_ptr<Tutorial> tutorial(const QList<TutorialStep> &steps)
@@ -680,6 +688,188 @@ void TstTutorial::waitAndDoneRefuseEverything()
     QVERIFY(t->isStepDone());
     a = attemptPlaceDevice(u"breaker-2p-c40"_s, 0);
     QCOMPARE(t->check(a).reason, Reason::NotNow);
+}
+
+void TstTutorial::embeddedScriptLoads()
+{
+    QFile file(u":/tutorial/apartment.json"_s);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const TutorialLoad load = loadTutorial(file.readAll(), embeddedCatalog());
+    QVERIFY2(load.errors.isEmpty(), qPrintable(load.errors.join('\n')));
+    QStringList ids;
+    for (const TutorialStep &s : load.steps)
+        ids << s.id;
+    QCOMPARE(ids,
+             (QStringList{ u"panel"_s, u"main-breaker"_s, u"voltage-relay"_s, u"rcd"_s,
+                           u"line-breakers"_s, u"feed"_s, u"relay-wiring"_s, u"lines"_s,
+                           u"lighting"_s, u"sockets"_s, u"power-on"_s, u"overload"_s,
+                           u"short-circuit"_s, u"leakage"_s, u"bypass"_s, u"repair"_s,
+                           u"relay-at-work"_s, u"done"_s }));
+}
+
+void TstTutorial::everyTextIsRegistered()
+{
+    const QStringList registered = tutorialTranslationSources();
+    const auto check
+            = [&](const QString &text) { QVERIFY2(registered.contains(text), qPrintable(text)); };
+    for (const TutorialStep &s : embeddedTutorial()) {
+        check(s.title);
+        check(s.text);
+        if (!s.result.isEmpty())
+            check(s.result);
+    }
+}
+
+void TstTutorial::everyStepReplays()
+{
+    for (int n = 0; n < 18; ++n) {
+        Project project(embeddedCatalog());
+        Simulation simulation(project);
+        Tutorial t(embeddedTutorial(), project, simulation);
+        QVERIFY2(t.goTo(n), qPrintable(u"step %1"_s.arg(n + 1)));
+    }
+}
+
+void TstTutorial::finishingEveryStepBuildsTheApartment()
+{
+    const auto t = tutorial(embeddedTutorial());
+    QVERIFY(t->goTo(0));
+    for (int step = 0; step < 18; ++step) {
+        QVERIFY2(t->finishStep(), qPrintable(u"step %1"_s.arg(step + 1)));
+        if (step < 17)
+            QVERIFY2(t->goTo(step + 1), qPrintable(u"step %1"_s.arg(step + 2)));
+    }
+    QVERIFY(t->nextAction());
+    QCOMPARE(t->nextAction()->kind, Kind::Save);
+
+    struct Expected
+    {
+        QString designation, preset;
+        int module;
+    };
+    const QList<Expected> devices = {
+        { u"QF1"_s, u"breaker-2p-c40"_s, 0 }, { u"KV1"_s, u"voltage-relay-63"_s, 2 },
+        { u"QD1"_s, u"rcd-2p-40-30"_s, 4 },   { u"QF2"_s, u"breaker-1p-c10"_s, 6 },
+        { u"QF3"_s, u"breaker-1p-c16"_s, 7 }, { u"QF4"_s, u"breaker-1p-c16"_s, 8 },
+    };
+    QCOMPARE(m_project->devices().size(), devices.size());
+    for (const Expected &e : devices) {
+        const PlacedDevice *device = m_project->device(t->objectId(e.designation));
+        QVERIFY2(device, qPrintable(e.designation));
+        const auto preset = std::ranges::find(embeddedCatalog().presets, e.preset, &Preset::id);
+        QVERIFY(preset != embeddedCatalog().presets.end());
+        PlacedDevice wanted = deviceFromPreset(*preset, 0, e.module);
+        wanted.id = device->id;
+        QVERIFY2(*device == wanted, qPrintable(e.designation));
+    }
+
+    const QSet<QString> bypass = { t->terminalId(u"QF1:2"_s), t->terminalId(u"QD1:1"_s) };
+    QMap<double, int> sections;
+    for (const Wire &w : m_project->wires()) {
+        QVERIFY2(QSet<QString>({ w.from, w.to }) != bypass, qPrintable(w.id));
+        ++sections[w.section];
+    }
+    QCOMPARE(m_project->wires().size(), 29);
+    QCOMPARE(sections, (QMap<double, int>{ { 1.5, 6 }, { 2.5, 12 }, { 10, 11 } }));
+
+    QMap<QString, int> types;
+    for (const PlacedLoad &l : m_project->loads()) {
+        ++types[l.type];
+        QVERIFY2(!m_simulation->isBurned(l.id), qPrintable(l.id));
+    }
+    QCOMPARE(m_project->loads().size(), 11);
+    QCOMPARE(types,
+             (QMap<QString, int>{ { u"air-conditioner"_s, 1 },
+                                  { u"ceiling-lamp"_s, 2 },
+                                  { u"kettle"_s, 1 },
+                                  { u"microwave"_s, 1 },
+                                  { u"socket"_s, 4 },
+                                  { u"tv"_s, 1 },
+                                  { u"washing-machine"_s, 1 } }));
+    const PlacedLoad *washer = m_project->load(t->objectId(u"washing-machine#1"_s));
+    QVERIFY(washer);
+    QCOMPARE(washer->socket, t->objectId(u"socket#4"_s));
+    QVERIFY(!m_simulation->isOn(washer->id));
+    QCOMPARE(m_simulation->relayState(t->objectId(u"KV1"_s)), RelayState::Closed);
+}
+
+void TstTutorial::demonstrationsHold()
+{
+    using EventKind = SimulationEvent::Kind;
+    const auto t = tutorial(embeddedTutorial());
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+    // the first trip of the object since the spy was cleared; an empty event if none
+    const auto tripOf = [&](const QString &reference) {
+        for (const auto &args : occurred) {
+            auto e = args.at(0).value<SimulationEvent>();
+            if (e.kind == EventKind::Tripped && e.id == t->objectId(reference))
+                return e;
+        }
+        return SimulationEvent{};
+    };
+
+    // step 12: overload
+    QVERIFY(t->goTo(11));
+    double switchedOn = -1;
+    const auto connection = connect(m_simulation.get(), &Simulation::solved, this, [&] {
+        const QString washer = t->objectId(u"washing-machine#1"_s);
+        if (switchedOn < 0 && !washer.isEmpty() && m_simulation->isOn(washer))
+            switchedOn = m_simulation->elapsed();
+    });
+    occurred.clear();
+    QVERIFY(t->finishStep());
+    disconnect(connection);
+    SimulationEvent trip = tripOf(u"QF4"_s);
+    QCOMPARE(trip.cause, TripCause::Overload);
+    QVERIFY(switchedOn >= 0);
+    const double tripAfter = trip.time - switchedOn;
+    QVERIFY2(tripAfter >= 147 && tripAfter <= 180, qPrintable(QString::number(tripAfter)));
+
+    // step 13: short circuit
+    QVERIFY(t->goTo(12));
+    const double faultAt = m_simulation->elapsed();
+    occurred.clear();
+    QVERIFY(t->finishStep());
+    trip = tripOf(u"QF3"_s);
+    QCOMPARE(trip.cause, TripCause::ShortCircuit);
+    QCOMPARE(trip.time, faultAt);
+    QVERIFY(tripOf(SupplyBreakerId.toString()).id.isEmpty());
+    QCOMPARE(m_simulation->tripCause(SupplyBreakerId), TripCause::None);
+
+    // step 14: leakage
+    QVERIFY(t->goTo(13));
+    occurred.clear();
+    QVERIFY(t->finishStep());
+    trip = tripOf(u"QD1"_s);
+    QCOMPARE(trip.cause, TripCause::Leakage);
+
+    // step 15: the bypassed relay
+    QVERIFY(t->goTo(14));
+    QVERIFY(t->finishStep());
+    for (const QString &load : { u"ceiling-lamp#1"_s, u"ceiling-lamp#2"_s, u"tv#1"_s,
+                                 u"air-conditioner#1"_s, u"microwave#1"_s })
+        QVERIFY2(m_simulation->isBurned(t->objectId(load)), qPrintable(load));
+    const QString kettle = t->objectId(u"kettle#1"_s);
+    QVERIFY(!m_simulation->isBurned(kettle));
+    QVERIFY(m_simulation->isEnergized(kettle));
+
+    // step 17: the relay at work
+    QVERIFY(t->goTo(16));
+    occurred.clear();
+    QVERIFY(t->finishStep());
+    const QString kv1 = t->objectId(u"KV1"_s);
+    bool surged = false;
+    bool cutOff = false;
+    for (const auto &args : occurred) {
+        const auto e = args.at(0).value<SimulationEvent>();
+        surged = surged || e.kind == EventKind::Surge;
+        cutOff = cutOff || (surged && e.kind == EventKind::CutOff && e.id == kv1);
+    }
+    QVERIFY(cutOff);
+    for (const PlacedLoad &l : m_project->loads())
+        QVERIFY2(!m_simulation->isBurned(l.id), qPrintable(l.id));
+    QVERIFY(!m_simulation->isSurging());
+    QCOMPARE(m_simulation->relayState(kv1), RelayState::Closed);
 }
 
 QTEST_GUILESS_MAIN(TstTutorial)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/tutorial.h"
 
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -182,6 +183,20 @@ TutorialLoad loadTutorial(const QByteArray &json, const Catalog &catalog)
         load.steps << step;
     }
     return load;
+}
+
+const QList<TutorialStep> &embeddedTutorial()
+{
+    static const QList<TutorialStep> steps = [] {
+        QFile file(u":/tutorial/apartment.json"_s);
+        if (!file.open(QIODevice::ReadOnly))
+            qFatal("missing embedded tutorial");
+        const TutorialLoad load = loadTutorial(file.readAll(), embeddedCatalog());
+        if (!load.errors.isEmpty())
+            qFatal("broken embedded tutorial:\n%s", qPrintable(load.errors.join(u'\n')));
+        return load.steps;
+    }();
+    return steps;
 }
 
 namespace {

@@ -64,6 +64,8 @@ struct TutorialLoad
 };
 
 TutorialLoad loadTutorial(const QByteArray &json, const Catalog &catalog);
+// :/tutorial/apartment.json, loaded on first use; a broken script aborts with every error.
+const QList<TutorialStep> &embeddedTutorial();
 
 struct Refusal
 {
