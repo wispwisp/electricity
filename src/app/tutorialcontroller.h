@@ -69,17 +69,22 @@ signals:
     void skipRequested();
     void finishRequested(); // Next on the last step
     void saveRequested();
+    void hint(const QString &text); // for the status bar
 
 private:
     void next();
+    void wireToolSwitched(bool on);
     // Replaces the rings with those of ringTargets().
     void layRings();
+    // CanvasView::keepInView on the scene's canvas.
+    void keepInView(const QRectF &area);
     // The next wire's end: a square around the terminal.
     [[nodiscard]] QRectF terminalRing(const QString &terminal) const;
 
     TutorialParts m_parts;
     Tutorial *m_tutorial;
     QList<RingItem *> m_rings;
+    QList<QRectF> m_ringRects;         // the scene targets the rings were laid for
     QPointer<EditorScene> m_ringScene; // null once the scene, and the rings with it, are gone
     QPointer<RingOverlay> m_overlay;
 };

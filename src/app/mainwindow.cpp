@@ -470,6 +470,8 @@ void MainWindow::startTutorial(int step)
         connect(m_tutorial, &TutorialController::finishRequested, this,
                 [this] { endTutorial(false); });
         connect(m_tutorial, &TutorialController::saveRequested, this, [this] { save(); });
+        connect(m_tutorial, &TutorialController::hint, this,
+                [this](const QString &text) { statusBar()->showMessage(text, kHintTimeout); });
         setActionGate(m_tutorial);
         m_tutorialDock->setWindowTitle(tr("Tutorial"));
     }

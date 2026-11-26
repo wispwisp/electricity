@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/tutorialcontroller.h"
 
+#include "app/canvasview.h"
 #include "app/editorscene.h"
 #include "app/palettewidget.h"
 #include "app/ringoverlay.h"
@@ -40,7 +41,8 @@ TutorialController::TutorialController(const TutorialParts &parts, QObject *pare
 {
     connect(m_tutorial, &Tutorial::progressed, this, &TutorialController::refresh);
     connect(&parts.pauseAction, &QAction::toggled, this, &TutorialController::refresh);
-    connect(&parts.scene, &EditorScene::wireModeChanged, this, &TutorialController::refresh);
+    connect(&parts.scene, &EditorScene::wireModeChanged, this,
+            &TutorialController::wireToolSwitched);
     connect(&parts.sectionCombo, &QComboBox::currentIndexChanged, this,
             &TutorialController::refresh);
     connect(&parts.panel, &TutorialPanel::backClicked, this,
@@ -53,8 +55,10 @@ TutorialController::TutorialController(const TutorialParts &parts, QObject *pare
 // The window deletes its scene before its children.
 TutorialController::~TutorialController()
 {
-    if (m_ringScene)
+    if (m_ringScene) {
         qDeleteAll(m_rings);
+        keepInView({});
+    }
     delete m_overlay;
 }
 
@@ -164,17 +168,46 @@ QRectF TutorialController::terminalRing(const QString &terminal) const
              QSizeF(kTerminalRingSize, kTerminalRingSize) };
 }
 
+// New scene targets are brought into view; the same ones again aren't, so that a learner who pans
+// away isn't pulled back.
 void TutorialController::layRings()
 {
     const RingTargets targets = ringTargets();
     qDeleteAll(m_rings);
     m_rings.clear();
+    QRectF area;
     for (const QRectF &rect : targets.scene) {
         auto *ring = new RingItem(rect);
         m_parts.scene.addItem(ring);
         m_rings << ring;
+        area |= ring->sceneBoundingRect();
+    }
+    if (targets.scene != m_ringRects) {
+        m_ringRects = targets.scene;
+        keepInView(area);
     }
     m_overlay->setRings(targets.widgets, &m_parts.palette, targets.paletteId);
+}
+
+void TutorialController::keepInView(const QRectF &area)
+{
+    for (QGraphicsView *view : m_parts.scene.views()) {
+        if (auto *canvas = qobject_cast<CanvasView *>(view))
+            canvas->keepInView(area);
+    }
+}
+
+// The learner turned the Wire tool on while the next action isn't a wire: it goes off again, and
+// the status bar says why.
+void TutorialController::wireToolSwitched(bool on)
+{
+    const TutorialAction *action = m_tutorial->nextAction();
+    if (on && action && action->kind != TutorialAction::Kind::Wire) {
+        m_parts.scene.setWireMode(false); // refreshes
+        emit hint(refusalText({ Refusal::Reason::NotNow }, instruction()));
+        return;
+    }
+    refresh();
 }
 
 // Turning the Wire tool off refreshes again, through wireModeChanged().

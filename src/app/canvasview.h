@@ -12,8 +12,10 @@ class CanvasView : public QGraphicsView
     Q_OBJECT
 public:
     explicit CanvasView(EditorScene *scene, QWidget *parent = nullptr);
-    // fits the supply and the enclosure, keeping the aspect ratio
+    // fits the supply, the enclosure, the loads and the kept rect, keeping the aspect ratio
     void fitToPanel();
+    // Brings the rect into view now and keeps it in every fit after; an empty rect keeps nothing.
+    void keepInView(const QRectF &rect);
 
 protected:
     void showEvent(QShowEvent *event) override;
@@ -30,10 +32,14 @@ protected:
 
 private:
     void fitUntilViewChanged();
+    // Scrolls as little as it takes to show the rect with the fit margin around it, zooming out
+    // first if it can't fit; never zooms in.
+    void bringIntoView(const QRectF &rect);
     // Starts a pan or takes part in one; true if the press belongs to a pan.
     bool panPress(QMouseEvent *event);
     void updateCursor();
 
+    QRectF m_kept;
     bool m_viewChanged = false; // the user zoomed or panned
     bool m_spaceHeld = false;
     Qt::MouseButton m_panButton = Qt::NoButton; // NoButton while not panning

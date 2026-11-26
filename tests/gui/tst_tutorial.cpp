@@ -31,6 +31,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScrollBar>
 #include <QStatusBar>
 #include <QTemporaryDir>
 #include <QTest>
@@ -161,6 +162,11 @@ private slots:
     void overlayLetsClicksThrough();
     void overlayRingsFollowTheirTargets();
     void ringsGoWithTheTutorial();
+    void socketRingIsInView();
+    void lampSpotRingIsInView();
+    void wireToolRefusalSaysWhy();
+    void sameRingsLeaveThePanAlone();
+    void fitAfterTheTutorialFitsThePanel();
 
 private:
     // startTutorial(step), 0-based; false if no controller came of it.
@@ -198,6 +204,8 @@ private:
     [[nodiscard]] QList<int> ringRows(int x) const;
     // Whether the overlay paints a ring just above and just below the rect, in window coordinates.
     [[nodiscard]] bool ringedAt(const QRect &rect) const;
+    // Whether the one scene ring, stroke included, lies fully inside the canvas viewport.
+    [[nodiscard]] bool sceneRingInView() const;
     template<typename T>
     T *named(const char *name) const
     {
@@ -407,6 +415,14 @@ bool TestTutorial::ringedAt(const QRect &rect) const
     };
     return near(rect.top() - reach, rect.top() - 1)
             && near(rect.bottom() + 1, rect.bottom() + reach);
+}
+
+bool TestTutorial::sceneRingInView() const
+{
+    const QGraphicsItem *ring = sceneItem(scene, QStringLiteral("tutorialRing"));
+    return ring && countItems(scene, QStringLiteral("tutorialRing")) == 1
+            && canvas->viewport()->rect().contains(
+                    canvas->mapFromScene(ring->sceneBoundingRect()).boundingRect());
 }
 
 void TestTutorial::startShowsStepOne()
@@ -1065,6 +1081,79 @@ void TestTutorial::ringsGoWithTheTutorial()
     QVERIFY(asked);
     QTRY_VERIFY(!named<RingOverlay>("tutorialRingOverlay"));
     QCOMPARE(countItems(scene, QStringLiteral("tutorialRing")), 0);
+}
+
+// Resumed at step 13 in the window as it opens, without zooming or scrolling.
+void TestTutorial::socketRingIsInView()
+{
+    QVERIFY(start(12));
+    const QString socket = id(QStringLiteral("socket#1"));
+    QCOMPARE(controller->ringTargets().scene, QList<QRectF>{ scene->itemSceneRect(socket) });
+    QVERIFY(sceneRingInView());
+    ringScreenshots(QStringLiteral("socket"));
+}
+
+// Resumed at step 9, where the lamp's spot lies below the panel and no load is placed yet.
+void TestTutorial::lampSpotRingIsInView()
+{
+    QVERIFY(start(8));
+    QCOMPARE(controller->ringTargets().scene,
+             QList<QRectF>{ tutorial().spotArea(*tutorial().nextAction()) });
+    QVERIFY(sceneRingInView());
+    ringScreenshots(QStringLiteral("lamp"));
+}
+
+// The tool springs back off when the next action isn't a wire, and says why; the tutorial turning
+// it off at a step change says nothing.
+void TestTutorial::wireToolRefusalSaysWhy()
+{
+    QVERIFY(start(1));
+    clickToolButton("editToolBar", "wireAction");
+    QVERIFY(!scene->isWireMode());
+    QVERIFY(!named<QAction>("wireAction")->isChecked());
+    QCOMPARE(message(), QStringLiteral("Not now: Drag Breaker 2P C40 onto the ringed place."));
+
+    QVERIFY(start(7));
+    click("tutorialNextButton");
+    QVERIFY(tutorial().isStepDone());
+    clickToolButton("editToolBar", "wireAction");
+    QVERIFY(scene->isWireMode());
+    click("tutorialNextButton");
+    QCOMPARE(tutorial().step(), 8);
+    QVERIFY(!scene->isWireMode());
+    QVERIFY2(!message().startsWith(QStringLiteral("Not now")), qPrintable(message()));
+}
+
+// A refresh that rings the same things doesn't pull back a learner who panned away.
+void TestTutorial::sameRingsLeaveThePanAlone()
+{
+    QVERIFY(start(12));
+    QVERIFY(sceneRingInView());
+    const QPoint from = canvas->viewport()->rect().center();
+    mouseDrag(canvas->viewport(), from, from + QPoint(0, 300), Qt::MiddleButton);
+    QVERIFY(!sceneRingInView());
+    const auto scrolled = [this] {
+        return QPoint(canvas->horizontalScrollBar()->value(), canvas->verticalScrollBar()->value());
+    };
+    const QPoint panned = scrolled();
+    clickToolButton("simulationToolBar", "pauseAction");
+    QCOMPARE(controller->ringTargets().scene,
+             QList<QRectF>{ scene->itemSceneRect(id(QStringLiteral("socket#1"))) });
+    QCOMPARE(scrolled(), panned);
+}
+
+// A ring that is gone no longer counts in the fit: the lamp's empty spot below the panel stays out
+// of view.
+void TestTutorial::fitAfterTheTutorialFitsThePanel()
+{
+    QVERIFY(start(8));
+    const QRectF spot = tutorial().spotArea(*tutorial().nextAction());
+    QVERIFY(sceneRingInView());
+    const bool asked = answerSkipBox(QMessageBox::Yes, [this] { click("tutorialSkipButton"); });
+    QVERIFY(asked);
+    QTRY_VERIFY(!named<RingOverlay>("tutorialRingOverlay"));
+    named<QAction>("fitAction")->trigger();
+    QVERIFY(!canvas->viewport()->rect().contains(canvas->mapFromScene(spot).boundingRect()));
 }
 
 QTEST_MAIN(TestTutorial)
