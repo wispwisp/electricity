@@ -201,9 +201,9 @@ Tutorial::Tutorial(QList<TutorialStep> steps, Project &project, Simulation &simu
     , m_project(project)
     , m_simulation(simulation)
 {
-    connect(&m_project, &Project::changed, this, &Tutorial::check);
-    connect(&m_simulation, &Simulation::solved, this, &Tutorial::check);
-    connect(&m_simulation, &Simulation::heated, this, &Tutorial::check);
+    connect(&m_project, &Project::changed, this, &Tutorial::tick);
+    connect(&m_simulation, &Simulation::solved, this, &Tutorial::tick);
+    connect(&m_simulation, &Simulation::heated, this, &Tutorial::tick);
 }
 
 const QList<TutorialStep> &Tutorial::steps() const
@@ -245,8 +245,8 @@ bool Tutorial::goTo(int step)
     }
     m_step = step;
     m_done = 0;
+    tickOff();
     m_busy = wasBusy;
-    check();
     emit progressed();
     return ok;
 }
@@ -305,11 +305,19 @@ QRectF Tutorial::spotArea(const TutorialAction &action) const
                       TutorialSpotMargin);
 }
 
-bool Tutorial::check()
+void Tutorial::tick()
 {
     if (m_busy)
-        return false;
+        return;
     m_busy = true;
+    const bool moved = tickOff();
+    m_busy = false;
+    if (moved)
+        emit progressed();
+}
+
+bool Tutorial::tickOff()
+{
     const int before = m_done;
     while (const TutorialAction *action = nextAction()) {
         if (action->automatic) {
@@ -320,11 +328,7 @@ bool Tutorial::check()
         }
         ++m_done;
     }
-    m_busy = false;
-    if (m_done == before)
-        return false;
-    emit progressed();
-    return true;
+    return m_done != before;
 }
 
 bool Tutorial::happened(const TutorialAction &action) const

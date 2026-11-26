@@ -92,8 +92,10 @@ signals:
     void progressed(); // the step, its next action or its done state changed
 
 private:
+    // runs tickOff() unless already performing, and emits progressed() if it moved
+    void tick();
     // ticks off the actions that hold and performs the automatic ones; true if it moved
-    bool check();
+    bool tickOff();
     [[nodiscard]] bool happened(const TutorialAction &action) const;
     // does it unless it already happened; false if it couldn't be done or a wait gave up
     bool perform(const TutorialAction &action);

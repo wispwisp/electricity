@@ -355,7 +355,9 @@ void TstTutorial::automaticActionsRunWhenReached()
 {
     const auto t = tutorial({ stepOf(
             { placeLoad(u"socket"_s, { 94.5, 270 }, true), plug(u"tv"_s, u"socket#1"_s) }) });
+    QSignalSpy progressed(t.get(), &Tutorial::progressed);
     QVERIFY(t->goTo(0));
+    QCOMPARE(progressed.size(), 1);
     QCOMPARE(m_project->loads().size(), 1);
     QCOMPARE(t->nextAction()->kind, Kind::Plug);
 }
@@ -368,7 +370,9 @@ void TstTutorial::finishStepDoesTheRest()
                                   wire(u"QF1:2"_s, u"nbar:1"_s) }) });
     addWire(*m_project, u"supply:L"_s, u"d1:1"_s, 10);
     QVERIFY(!t->isStepDone());
+    QSignalSpy progressed(t.get(), &Tutorial::progressed);
     QVERIFY(t->finishStep());
+    QCOMPARE(progressed.size(), 1);
     QCOMPARE(m_project->wires().size(), 3);
     QVERIFY(t->isStepDone());
 }
