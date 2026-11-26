@@ -253,18 +253,21 @@ Screenshots per step, ru and kk.
 
 **Goal:** first run opens the language chooser, then the tutorial that walks
 through the panel in [0016](adr/0016-electrical-reference-data.md) step by
-step ([0017](adr/0017-tutorial-engine.md)).
+step ([0017](adr/0017-tutorial-engine.md)). Design:
+[docs/superpowers/specs/2026-11-26-f11-tutorial-design.md](superpowers/specs/2026-11-26-f11-tutorial-design.md).
 
 - Tutorial engine (steps JSON, conditions, allow filter, highlight overlay,
-  setup fixtures), all 13 steps, texts translated to ru/kk/en.
+  setup fixtures), all 18 steps, texts translated to ru/kk/en.
 - The panel has the voltage relay KV1 between QF1 and QD1 (F10a's ADR), and
-  a step demonstrates the voltage surge; how it shows what the relay saved
-  is F11's design.
-- Step 8 (owner's choice, 2026-11-25): the learner places and wires the
+  a step demonstrates the voltage surge: the learner bypasses the relay with
+  one wire and a surge burns the appliances; then the bypass goes, the
+  appliances are replaced, and a second surge burns nothing (owner's choice,
+  2026-11-26).
+- Steps 9–10 (owner's choice, 2026-11-25): the learner places and wires the
   lighting line by hand (two lamps, the second chained from the first); the
   tutorial then fills in both socket lines with a short explanation, and the
   learner plugs in the kettle, microwave, TV and air conditioner.
-- The tutorial ends with Save; F13 adds the parts-list step to step 13.
+- The tutorial ends with Save; F13 adds the parts-list step before it.
 - Allow filter: the surge button and the load menu's Replace also go
   through the filter.
 - Help → Tutorial to restart; Skip.
