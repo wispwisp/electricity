@@ -110,7 +110,6 @@ TutorialAction parseAction(const QJsonObject &o, const Catalog &catalog, const Q
         a.kind = Kind::Surge;
     } else if (kind == u"wait") {
         a.kind = Kind::Wait;
-        a.target = target(o, where, errors);
         const QString until = o.value("until").toString();
         using Until = TutorialAction::Until;
         if (until == u"relayClosed")
@@ -125,6 +124,8 @@ TutorialAction parseAction(const QJsonObject &o, const Catalog &catalog, const Q
             a.until = Until::SurgeOver;
         else
             errors << u"%1: unknown wait %2"_s.arg(where, until);
+        if (a.until != Until::SurgeOver) // the surge belongs to no object
+            a.target = target(o, where, errors);
         if (o.contains("cause")) {
             const QString cause = o.value("cause").toString();
             if (cause == u"overload")

@@ -1403,8 +1403,8 @@ Do you want to delete it anyway?</source>
     </message>
     <message>
         <location filename="../src/core/tutorialstrings.cpp" line="94"/>
-        <source>Plug a washing machine into Socket 4 and switch it on. The kettle, the microwave and the washing machine then draw about 22 A through QF4, a 16 A breaker. It heats up and switches off after about 2½ minutes; press ×60 to speed time up. The fix is less load, or a line of its own for the washing machine.</source>
-        <translation>Подключите стиральную машину к Розетке 4 и включите её. Тогда чайник, микроволновка и стиральная машина вместе потребляют около 22 А через QF4 — автомат на 16 А. Он нагревается и отключается примерно через 2½ минуты; нажмите ×60, чтобы ускорить время. Решение — меньше нагрузки или отдельная линия для стиральной машины.</translation>
+        <source>Plug a washing machine into Socket 4 and switch it on. The kettle, the microwave and the washing machine then draw about 22 A through QF4, a 16 A breaker. It heats up and switches off after two to three minutes; press ×60 to speed time up. The fix is less load, or a line of its own for the washing machine.</source>
+        <translation>Подключите стиральную машину к Розетке 4 и включите её. Тогда чайник, микроволновка и стиральная машина вместе потребляют около 22 А через QF4 — автомат на 16 А. Он нагревается и отключается через две-три минуты; нажмите ×60, чтобы ускорить время. Решение — меньше нагрузки или отдельная линия для стиральной машины.</translation>
     </message>
     <message>
         <location filename="../src/core/tutorialstrings.cpp" line="100"/>

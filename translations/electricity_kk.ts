@@ -1403,8 +1403,8 @@ Do you want to delete it anyway?</source>
     </message>
     <message>
         <location filename="../src/core/tutorialstrings.cpp" line="94"/>
-        <source>Plug a washing machine into Socket 4 and switch it on. The kettle, the microwave and the washing machine then draw about 22 A through QF4, a 16 A breaker. It heats up and switches off after about 2½ minutes; press ×60 to speed time up. The fix is less load, or a line of its own for the washing machine.</source>
-        <translation>Кір жуғыш машинаны Розетка 4-ке қосып, оны іске қосыңыз. Сонда шәйнек, микротолқынды пеш және кір жуғыш машина 16 А-лік QF4 автоматы арқылы шамамен 22 А тартады. Ол қызып, шамамен 2½ минуттан кейін ажыратылады; уақытты жылдамдату үшін ×60 басыңыз. Шешімі — жүктемені азайту немесе кір жуғыш машинаға жеке желі тарту.</translation>
+        <source>Plug a washing machine into Socket 4 and switch it on. The kettle, the microwave and the washing machine then draw about 22 A through QF4, a 16 A breaker. It heats up and switches off after two to three minutes; press ×60 to speed time up. The fix is less load, or a line of its own for the washing machine.</source>
+        <translation>Кір жуғыш машинаны Розетка 4-ке қосып, оны іске қосыңыз. Сонда шәйнек, микротолқынды пеш және кір жуғыш машина 16 А-лік QF4 автоматы арқылы шамамен 22 А тартады. Ол қызып, екі-үш минуттан кейін ажыратылады; уақытты жылдамдату үшін ×60 басыңыз. Шешімі — жүктемені азайту немесе кір жуғыш машинаға жеке желі тарту.</translation>
     </message>
     <message>
         <location filename="../src/core/tutorialstrings.cpp" line="100"/>

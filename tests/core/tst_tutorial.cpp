@@ -196,6 +196,7 @@ private slots:
     void loadsEveryActionKind();
     void rejectsInvalidScript_data();
     void rejectsInvalidScript();
+    void surgeOverWaitNeedsNoTarget();
     void init();
     void referencesResolve();
     void goToReplaysEarlierSteps();
@@ -346,6 +347,22 @@ void TstTutorial::rejectsInvalidScript()
     QFETCH(QString, error);
     const TutorialLoad load = loadTutorial(json, embeddedCatalog());
     QVERIFY2(load.errors.join('\n').contains(error), qPrintable(load.errors.join('\n')));
+}
+
+void TstTutorial::surgeOverWaitNeedsNoTarget()
+{
+    TutorialLoad load
+            = loadTutorial(script(step(action(u"\"do\": \"wait\", \"until\": \"surgeOver\""_s))),
+                           embeddedCatalog());
+    QVERIFY2(load.errors.isEmpty(), qPrintable(load.errors.join('\n')));
+    QCOMPARE(load.steps.size(), 1);
+    QCOMPARE(load.steps[0].actions.size(), 1);
+    QCOMPARE(load.steps[0].actions[0].until, TutorialAction::Until::SurgeOver);
+
+    load = loadTutorial(script(step(action(u"\"do\": \"wait\", \"until\": \"relayClosed\""_s))),
+                        embeddedCatalog());
+    QVERIFY2(load.errors.join('\n').contains(u"step 1 action 1: needs a target"_s),
+             qPrintable(load.errors.join('\n')));
 }
 
 void TstTutorial::init()

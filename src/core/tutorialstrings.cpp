@@ -95,8 +95,8 @@ QStringList tutorialTranslationSources()
                 "Tutorial",
                 "Plug a washing machine into Socket 4 and switch it on. The kettle, the microwave "
                 "and the washing machine then draw about 22 A through QF4, a 16 A breaker. It "
-                "heats up and switches off after about 2½ minutes; press ×60 to speed time up. The "
-                "fix is less load, or a line of its own for the washing machine."),
+                "heats up and switches off after two to three minutes; press ×60 to speed time up. "
+                "The fix is less load, or a line of its own for the washing machine."),
         QT_TRANSLATE_NOOP(
                 "Tutorial",
                 "QF4 switched off on overload; with the washing machine off, it works again."),
