@@ -15,6 +15,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QSvgRenderer>
+#include <QTreeWidgetItemIterator>
 
 #include <utility>
 
@@ -98,6 +99,20 @@ PaletteWidget::PaletteWidget(const Catalog &catalog, QWidget *parent)
         }
     }
     retranslate();
+}
+
+QRect PaletteWidget::entryRect(const QString &id)
+{
+    if (id.isEmpty())
+        return {};
+    for (QTreeWidgetItemIterator it(this); *it; ++it) {
+        if ((*it)->data(0, PresetIdRole).toString() == id
+            || (*it)->data(0, LoadTypeRole).toString() == id) {
+            scrollToItem(*it);
+            return visualItemRect(*it);
+        }
+    }
+    return {};
 }
 
 QString PaletteWidget::toolTipFor(const Preset &preset) const

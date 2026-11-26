@@ -213,6 +213,23 @@ private:
     bool m_burned = false;
 };
 
+// The tutorial's ring: an amber outline just outside a scene rect, so that it hides nothing of what
+// it marks, over everything but the wire tool's overlays. It is never under the mouse.
+class RingItem : public QGraphicsItem
+{
+public:
+    static constexpr qreal RingZ = 2.5; // above a device lifted for a move
+
+    explicit RingItem(const QRectF &rect);
+
+    [[nodiscard]] QRectF boundingRect() const override;
+    [[nodiscard]] QPainterPath shape() const override; // empty
+    void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override;
+
+private:
+    QRectF m_rect;
+};
+
 // A wire's current: light text on a dark chip, the same in both themes, centred on its position.
 // Clicks go through to the wire under it.
 class CurrentLabelItem : public QGraphicsItem

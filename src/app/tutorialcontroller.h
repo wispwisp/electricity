@@ -3,7 +3,10 @@
 
 #include "app/actiongate.h"
 
+#include <QList>
 #include <QObject>
+#include <QPointer>
+#include <QRectF>
 #include <QString>
 
 class EditorScene;
@@ -13,6 +16,8 @@ class QAction;
 class QComboBox;
 class QUndoStack;
 class QWidget;
+class RingItem;
+class RingOverlay;
 class Simulation;
 class Tutorial;
 class TutorialPanel;
@@ -32,6 +37,14 @@ struct TutorialParts
     QAction &pauseAction;
 };
 
+// What the rings mark: the one thing to act on next.
+struct RingTargets
+{
+    QList<QRectF> scene; // scene rects
+    QList<QWidget *> widgets;
+    QString paletteId; // "" if none
+};
+
 // Runs the embedded tutorial in the window: shows its steps on the panel, answers Back and Next,
 // and is the gate that lets through only the next expected action (ADR 0033).
 class TutorialController : public QObject, public ActionGate
@@ -39,11 +52,15 @@ class TutorialController : public QObject, public ActionGate
     Q_OBJECT
 public:
     explicit TutorialController(const TutorialParts &parts, QObject *parent = nullptr);
+    ~TutorialController() override;
     void start(int step); // goTo, empties the undo history, shows the step
     [[nodiscard]] Tutorial &tutorial();
     [[nodiscard]] QString instruction() const; // as shown now
     QString refusal(UserAction &action) override;
-    void refresh(); // the panel's texts, after a language change too
+    [[nodiscard]] RingTargets ringTargets() const;
+    // the panel's texts and the rings, after a language change too; turns the Wire tool off when
+    // the next action isn't a wire
+    void refresh();
 
 signals:
     // Right before the project and the simulation are rebuilt to a step's start.
@@ -55,7 +72,14 @@ signals:
 
 private:
     void next();
+    // Replaces the rings with those of ringTargets().
+    void layRings();
+    // The next wire's end: a square around the terminal.
+    [[nodiscard]] QRectF terminalRing(const QString &terminal) const;
 
     TutorialParts m_parts;
     Tutorial *m_tutorial;
+    QList<RingItem *> m_rings;
+    QPointer<EditorScene> m_ringScene; // null once the scene, and the rings with it, are gone
+    QPointer<RingOverlay> m_overlay;
 };

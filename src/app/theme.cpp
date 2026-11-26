@@ -137,6 +137,16 @@ QColor enclosureTextColor()
     return { 214, 216, 220 };
 }
 
+QColor ringColor()
+{
+    return { 0xff, 0xab, 0x00 };
+}
+
+QColor ringEdgeColor()
+{
+    return { 0x1c, 0x1e, 0x21 };
+}
+
 QColor conductorColor(Conductor conductor)
 {
     switch (conductor) {

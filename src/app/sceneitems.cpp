@@ -77,6 +77,12 @@ constexpr qreal kHeatGlowReach = 3; // a device's glow above and below its body
 const QColor kWireCurrentTextColor(0xe6, 0xe8, 0xeb);
 const QColor kWireCurrentChipColor(0x1c, 0x1e, 0x21, 220);
 
+// The tutorial's ring.
+constexpr qreal kRingGap = 1;         // between the marked rect and the ring
+constexpr qreal kRingWidth = 1.5;     // the amber
+constexpr qreal kRingEdgeWidth = 0.5; // the dark edge on each side of it
+constexpr qreal kRingRadius = 3;
+
 // Grows with the section like a conductor's diameter, from 1.8 at 1.5 mm² to 3.2 at 16 mm², so
 // that with its edge the thickest wire is 4 wide and wires on neighbouring 4.5-unit lanes keep
 // apart.
@@ -785,6 +791,37 @@ void LoadItem::fitCaption()
     const qreal width = metrics.horizontalAdvance(m_shownCaption);
     if (width > room)
         m_captionScale = room / width;
+}
+
+RingItem::RingItem(const QRectF &rect)
+    : m_rect(rect)
+{
+    setData(EditorScene::IdKey, QStringLiteral("tutorialRing"));
+    setZValue(RingZ);
+    setAcceptedMouseButtons(Qt::NoButton);
+}
+
+QRectF RingItem::boundingRect() const
+{
+    const qreal reach = kRingGap + kRingWidth + 2 * kRingEdgeWidth;
+    return m_rect.adjusted(-reach, -reach, reach, reach);
+}
+
+QPainterPath RingItem::shape() const
+{
+    return {};
+}
+
+void RingItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
+{
+    const qreal middle = kRingGap + kRingEdgeWidth + kRingWidth / 2;
+    const QRectF ring = m_rect.adjusted(-middle, -middle, middle, middle);
+    painter->setRenderHint(QPainter::Antialiasing);
+    painter->setBrush(Qt::NoBrush);
+    painter->setPen(QPen(Theme::ringEdgeColor(), kRingWidth + 2 * kRingEdgeWidth));
+    painter->drawRoundedRect(ring, kRingRadius, kRingRadius);
+    painter->setPen(QPen(Theme::ringColor(), kRingWidth));
+    painter->drawRoundedRect(ring, kRingRadius, kRingRadius);
 }
 
 CurrentLabelItem::CurrentLabelItem()

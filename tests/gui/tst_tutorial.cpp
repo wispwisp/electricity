@@ -5,6 +5,7 @@
 #include "app/language.h"
 #include "app/mainwindow.h"
 #include "app/palettewidget.h"
+#include "app/ringoverlay.h"
 #include "app/sceneitems.h"
 #include "app/settings.h"
 #include "app/theme.h"
@@ -152,6 +153,14 @@ private slots:
     void launchDoesNothingWhenEnded();
     void helpTutorialCancelKeepsTheProject();
     void firstLaunchOpensTheTutorial();
+    void refusalOnADoneStepPointsAtNext();
+    void ringsFollowTheNextAction();
+    void ringsMarkEachKind();
+    void waitHasNoRing();
+    void wireToolTurnsOffWhenNotWiring();
+    void overlayLetsClicksThrough();
+    void overlayRingsFollowTheirTargets();
+    void ringsGoWithTheTutorial();
 
 private:
     // startTutorial(step), 0-based; false if no controller came of it.
@@ -180,6 +189,15 @@ private:
     void screenshot(const QString &step);
     // The same in the light theme, as f11-panel-<step>-light.png; then dark again.
     void lightScreenshot(const QString &step);
+    // The window as f11-rings-<step>.png, and in the light theme as f11-rings-<step>-light.png.
+    void ringScreenshots(const QString &step);
+    [[nodiscard]] QWidget *toolButton(const char *toolBar, const char *action) const;
+    // The scene ring around a terminal reference: 12×12, centred on the terminal.
+    [[nodiscard]] QRectF terminalSquare(const QString &terminal) const;
+    // The window's rows, at column x of its grab, painted in the ring's colour.
+    [[nodiscard]] QList<int> ringRows(int x) const;
+    // Whether the overlay paints a ring just above and just below the rect, in window coordinates.
+    [[nodiscard]] bool ringedAt(const QRect &rect) const;
     template<typename T>
     T *named(const char *name) const
     {
@@ -347,6 +365,48 @@ void TestTutorial::lightScreenshot(const QString &step)
     Theme::apply(Theme::Mode::Light);
     screenshot(step + QStringLiteral("-light"));
     Theme::apply(Theme::Mode::Dark);
+}
+
+void TestTutorial::ringScreenshots(const QString &step)
+{
+    QCoreApplication::processEvents();
+    QVERIFY(saveScreenshot(*window, QStringLiteral("f11-rings"), step));
+    Theme::apply(Theme::Mode::Light);
+    QCoreApplication::processEvents();
+    QVERIFY(saveScreenshot(*window, QStringLiteral("f11-rings"), step + QStringLiteral("-light")));
+    Theme::apply(Theme::Mode::Dark);
+}
+
+QWidget *TestTutorial::toolButton(const char *toolBar, const char *action) const
+{
+    return named<QToolBar>(toolBar)->widgetForAction(named<QAction>(action));
+}
+
+QRectF TestTutorial::terminalSquare(const QString &terminal) const
+{
+    return { scene->terminalPos(tutorial().terminalId(terminal)) - QPointF(6, 6), QSizeF(12, 12) };
+}
+
+QList<int> TestTutorial::ringRows(int x) const
+{
+    const QImage image = window->grab().toImage();
+    QList<int> rows;
+    for (int y = 0; y < image.height(); ++y) {
+        if (image.pixelColor(x, y) == Theme::ringColor())
+            rows << y;
+    }
+    return rows;
+}
+
+bool TestTutorial::ringedAt(const QRect &rect) const
+{
+    constexpr int reach = 8; // from the rect to the far side of its ring
+    const QList<int> rows = ringRows(rect.center().x());
+    const auto near = [&rows](int from, int to) {
+        return std::ranges::any_of(rows, [&](int y) { return y >= from && y <= to; });
+    };
+    return near(rect.top() - reach, rect.top() - 1)
+            && near(rect.bottom() + 1, rect.bottom() + reach);
 }
 
 void TestTutorial::startShowsStepOne()
@@ -788,6 +848,223 @@ void TestTutorial::firstLaunchOpensTheTutorial()
     QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Шаг 1 из 18"));
     QCoreApplication::processEvents();
     saveScreenshot(*window, "f11", "first-launch");
+}
+
+void TestTutorial::refusalOnADoneStepPointsAtNext()
+{
+    QVERIFY(start(1));
+    drop("breaker-2p-c40", 0, 2);
+    QVERIFY(tutorial().isStepDone());
+    drop("breaker-1p-c16", 10, 1);
+    QCOMPARE(message(), QStringLiteral("Not now: Done. Press Next to go on."));
+    QCOMPARE(window->project().devices().size(), 1);
+}
+
+void TestTutorial::ringsFollowTheNextAction()
+{
+    QVERIFY(start(1));
+    RingTargets rings = controller->ringTargets();
+    QCOMPARE(rings.paletteId, QStringLiteral("breaker-2p-c40"));
+    QCOMPARE(rings.scene, QList<QRectF>{ scene->slotRect(0, 0, 2) });
+    QVERIFY(rings.widgets.isEmpty());
+    QCOMPARE(countItems(scene, QStringLiteral("tutorialRing")), 1);
+    QVERIFY(sceneItem(scene, QStringLiteral("tutorialRing"))
+                    ->sceneBoundingRect()
+                    .contains(scene->slotRect(0, 0, 2)));
+    auto *overlay = named<RingOverlay>("tutorialRingOverlay");
+    QVERIFY(overlay);
+    QVERIFY(overlay->isVisible());
+    QCOMPARE(overlay->geometry(), window->rect());
+    QVERIFY(!palette->entryRect(QStringLiteral("breaker-2p-c40")).isEmpty());
+    QVERIFY(palette->entryRect(QStringLiteral("no-such-entry")).isEmpty());
+    ringScreenshots(QStringLiteral("place"));
+
+    drop("breaker-2p-c40", 0, 2);
+    QVERIFY(tutorial().isStepDone());
+    rings = controller->ringTargets();
+    QCOMPARE(rings.widgets, QList<QWidget *>{ named<QPushButton>("tutorialNextButton") });
+    QVERIFY(rings.scene.isEmpty());
+    QVERIFY(rings.paletteId.isEmpty());
+    QCOMPARE(countItems(scene, QStringLiteral("tutorialRing")), 0);
+    ringScreenshots(QStringLiteral("next"));
+
+    QVERIFY(start(5));
+    QCOMPARE(controller->ringTargets().widgets,
+             QList<QWidget *>{ toolButton("editToolBar", "wireAction") });
+    QCOMPARE(countItems(scene, QStringLiteral("tutorialRing")), 0);
+    ringScreenshots(QStringLiteral("tool"));
+    clickToolButton("editToolBar", "wireAction");
+    QCOMPARE(controller->ringTargets().widgets,
+             QList<QWidget *>{ named<QComboBox>("wireSectionCombo") });
+    ringScreenshots(QStringLiteral("section"));
+    chooseSection(10);
+    rings = controller->ringTargets();
+    QVERIFY(rings.widgets.isEmpty());
+    QCOMPARE(rings.scene,
+             (QList<QRectF>{ terminalSquare(QStringLiteral("supply:L")),
+                             terminalSquare(QStringLiteral("QF1:1")) }));
+    QCOMPARE(countItems(scene, QStringLiteral("tutorialRing")), 2);
+    ringScreenshots(QStringLiteral("wire"));
+
+    QVERIFY(start(10));
+    const QString qf1 = id(QStringLiteral("QF1"));
+    const auto *item = dynamic_cast<DeviceItem *>(sceneItem(scene, qf1));
+    QVERIFY(item);
+    QVERIFY(!scene->switchSceneRect(qf1).isEmpty());
+    QCOMPARE(scene->switchSceneRect(qf1), item->mapRectToScene(item->switchRect()));
+    QCOMPARE(controller->ringTargets().scene, QList<QRectF>{ scene->switchSceneRect(qf1) });
+    QCOMPARE(countItems(scene, QStringLiteral("tutorialRing")), 1);
+    ringScreenshots(QStringLiteral("switch"));
+}
+
+// A lamp's spot, a socket to plug into, a load to right-click, a wire to delete, the surge button
+// and Save.
+void TestTutorial::ringsMarkEachKind()
+{
+    QVERIFY(start(8));
+    RingTargets rings = controller->ringTargets();
+    QCOMPARE(rings.paletteId, QStringLiteral("ceiling-lamp"));
+    QCOMPARE(rings.scene, QList<QRectF>{ tutorial().spotArea(*tutorial().nextAction()) });
+
+    QVERIFY(start(9));
+    const QString socket = id(QStringLiteral("socket#1"));
+    const QGraphicsItem *socketItem = sceneItem(scene, socket);
+    QVERIFY(socketItem);
+    QCOMPARE(scene->itemSceneRect(socket),
+             socketItem->mapRectToScene(socketItem->shape().boundingRect()));
+    QVERIFY(scene->switchSceneRect(socket).isEmpty());
+    rings = controller->ringTargets();
+    QCOMPARE(rings.paletteId, QStringLiteral("tv"));
+    QCOMPARE(rings.scene, QList<QRectF>{ scene->itemSceneRect(socket) });
+
+    QVERIFY(start(12));
+    QCOMPARE(controller->ringTargets().scene, QList<QRectF>{ scene->itemSceneRect(socket) });
+
+    QVERIFY(start(15));
+    const QString qf1 = tutorial().terminalId(QStringLiteral("QF1:2"));
+    const QString qd1 = tutorial().terminalId(QStringLiteral("QD1:1"));
+    const auto bypass = std::ranges::find_if(window->project().wires(), [&](const Wire &w) {
+        return (w.from == qf1 && w.to == qd1) || (w.from == qd1 && w.to == qf1);
+    });
+    QVERIFY(bypass != window->project().wires().end());
+    QVERIFY(!scene->itemSceneRect(bypass->id).isEmpty());
+    QCOMPARE(controller->ringTargets().scene, QList<QRectF>{ scene->itemSceneRect(bypass->id) });
+    QVERIFY(scene->itemSceneRect(QStringLiteral("no-such-item")).isEmpty());
+
+    QVERIFY(start(14));
+    clickToolButton("editToolBar", "wireAction");
+    chooseSection(10);
+    clickTerminal(qf1);
+    clickTerminal(qd1);
+    QCOMPARE(tutorial().nextAction()->kind, TutorialAction::Kind::Surge);
+    QCOMPARE(controller->ringTargets().widgets,
+             QList<QWidget *>{ toolButton("simulationToolBar", "surgeAction") });
+
+    QVERIFY(start(17));
+    QCOMPARE(controller->ringTargets().widgets,
+             QList<QWidget *>{ named<QPushButton>("tutorialSaveButton") });
+}
+
+void TestTutorial::waitHasNoRing()
+{
+    QVERIFY(start(10));
+    // At ×1, KV1's 5 s start-up delay outlasts the checks below.
+    clickToolButton("simulationToolBar", "speed1Action");
+    clickHandle(id(QStringLiteral("QF1")));
+    QVERIFY(window->simulation().isOn(id(QStringLiteral("QF1"))));
+    QVERIFY(tutorial().nextAction());
+    QCOMPARE(tutorial().nextAction()->kind, TutorialAction::Kind::Wait);
+    const RingTargets rings = controller->ringTargets();
+    QVERIFY(rings.scene.isEmpty());
+    QVERIFY(rings.widgets.isEmpty());
+    QVERIFY(rings.paletteId.isEmpty());
+    QCOMPARE(countItems(scene, QStringLiteral("tutorialRing")), 0);
+}
+
+// The tool stays on across a done step, so that the next wiring step can go on with it.
+void TestTutorial::wireToolTurnsOffWhenNotWiring()
+{
+    QVERIFY(start(7));
+    clickToolButton("editToolBar", "wireAction");
+    chooseSection(10);
+    for (const TutorialAction &action : embeddedTutorial().at(7).actions) {
+        clickTerminal(tutorial().terminalId(action.from));
+        clickTerminal(tutorial().terminalId(action.to));
+    }
+    QVERIFY(tutorial().isStepDone());
+    QVERIFY(scene->isWireMode());
+
+    click("tutorialNextButton");
+    QCOMPARE(tutorial().step(), 8);
+    QCOMPARE(tutorial().nextAction()->kind, TutorialAction::Kind::PlaceLoad);
+    QVERIFY(!scene->isWireMode());
+    QVERIFY(!named<QAction>("wireAction")->isChecked());
+}
+
+// The click goes to the window, which hands it to the widget under it, as a real click does.
+void TestTutorial::overlayLetsClicksThrough()
+{
+    QVERIFY(start(5));
+    QWidget *button = toolButton("editToolBar", "wireAction");
+    QCOMPARE(controller->ringTargets().widgets, QList<QWidget *>{ button });
+    auto *overlay = named<RingOverlay>("tutorialRingOverlay");
+    QVERIFY(overlay);
+    QVERIFY(overlay->isVisible());
+    QWidget *top = nullptr;
+    for (QObject *child : window->children()) {
+        if (auto *widget = qobject_cast<QWidget *>(child);
+            widget && !widget->isWindow() && widget->isVisible())
+            top = widget;
+    }
+    QCOMPARE(top, overlay);
+    const QPoint at = button->mapTo(window.get(), button->rect().center());
+    QVERIFY(overlay->geometry().contains(at));
+    QVERIFY(!scene->isWireMode());
+    QTest::mouseClick(window->windowHandle(), Qt::LeftButton, {}, at);
+    QVERIFY(scene->isWireMode());
+}
+
+// The overlay paints where the targets are now: the palette entry after the palette scrolls, the
+// Next button after the window shrinks.
+void TestTutorial::overlayRingsFollowTheirTargets()
+{
+    QVERIFY(start(8));
+    QCOMPARE(controller->ringTargets().paletteId, QStringLiteral("ceiling-lamp"));
+    QTreeWidgetItem *lamp = loadItem(palette, QStringLiteral("ceiling-lamp"));
+    QVERIFY(lamp);
+    const auto entry = [this, lamp] {
+        return palette->visualItemRect(lamp).translated(
+                palette->viewport()->mapTo(window.get(), QPoint()));
+    };
+    const QRect before = entry();
+    QVERIFY(ringedAt(before));
+    wheel(palette->viewport(), palette->viewport()->rect().center(), -120);
+    QCoreApplication::processEvents();
+    QVERIFY(entry() != before);
+    QVERIFY(ringedAt(entry()));
+    QVERIFY(!ringedAt(before));
+
+    QVERIFY(start(0));
+    auto *next = named<QPushButton>("tutorialNextButton");
+    const auto nextRect
+            = [this, next] { return QRect(next->mapTo(window.get(), QPoint()), next->size()); };
+    const QRect shown = nextRect();
+    QVERIFY(ringedAt(shown));
+    window->resize(window->width() - 100, window->height() - 150);
+    QCoreApplication::processEvents();
+    QVERIFY(nextRect() != shown);
+    QVERIFY(ringedAt(nextRect()));
+}
+
+void TestTutorial::ringsGoWithTheTutorial()
+{
+    QVERIFY(start(1));
+    QCOMPARE(countItems(scene, QStringLiteral("tutorialRing")), 1);
+    QVERIFY(named<RingOverlay>("tutorialRingOverlay"));
+    const bool asked = answerSkipBox(QMessageBox::Yes, [this] { click("tutorialSkipButton"); });
+    QVERIFY(asked);
+    QTRY_VERIFY(!named<RingOverlay>("tutorialRingOverlay"));
+    QCOMPARE(countItems(scene, QStringLiteral("tutorialRing")), 0);
 }
 
 QTEST_MAIN(TestTutorial)

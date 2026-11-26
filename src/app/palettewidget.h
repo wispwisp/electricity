@@ -21,6 +21,8 @@ public:
             "application/x-electricity-load";
 
     explicit PaletteWidget(const Catalog &catalog, QWidget *parent = nullptr);
+    // The entry of a preset or load type, scrolled into view; viewport coordinates; empty if none.
+    QRect entryRect(const QString &id);
     [[nodiscard]] QStringList mimeTypes() const override;
     // the first preset or load item's id; nullptr if there is none
     [[nodiscard]] QMimeData *mimeData(const QList<QTreeWidgetItem *> &items) const override;

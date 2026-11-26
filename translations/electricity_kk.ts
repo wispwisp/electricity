@@ -221,94 +221,94 @@
 <context>
     <name>EditorScene</name>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="284"/>
-        <location filename="../src/app/editorscene.cpp" line="684"/>
-        <location filename="../src/app/editorscene.cpp" line="697"/>
+        <location filename="../src/app/editorscene.cpp" line="308"/>
+        <location filename="../src/app/editorscene.cpp" line="708"/>
+        <location filename="../src/app/editorscene.cpp" line="721"/>
         <source>Click a terminal to start a wire.</source>
         <translation>Сымды бастау үшін клемманы басыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="310"/>
+        <location filename="../src/app/editorscene.cpp" line="334"/>
         <source>Supply</source>
         <translation>Кіріс</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="311"/>
+        <location filename="../src/app/editorscene.cpp" line="335"/>
         <location filename="../src/app/tutorialtext.cpp" line="55"/>
         <source>Short circuit</source>
         <translation>Қысқа тұйықталу</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="312"/>
+        <location filename="../src/app/editorscene.cpp" line="336"/>
         <location filename="../src/app/tutorialtext.cpp" line="57"/>
         <source>Leakage</source>
         <translation>Ток ағуы</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="313"/>
+        <location filename="../src/app/editorscene.cpp" line="337"/>
         <location filename="../src/app/tutorialtext.cpp" line="59"/>
         <source>Earth fault</source>
         <translation>Корпусқа тұйықталу</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="314"/>
+        <location filename="../src/app/editorscene.cpp" line="338"/>
         <location filename="../src/app/tutorialtext.cpp" line="63"/>
         <source>Remove fault</source>
         <translation>Ақауды жою</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="315"/>
+        <location filename="../src/app/editorscene.cpp" line="339"/>
         <location filename="../src/app/tutorialtext.cpp" line="132"/>
         <source>Replace</source>
         <translation>Ауыстыру</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="478"/>
+        <location filename="../src/app/editorscene.cpp" line="502"/>
         <source>The test button works only when the RCD is on and has power</source>
         <translation>«Тест» батырмасы УЗО қосулы және кернеуде болғанда ғана істейді</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="659"/>
+        <location filename="../src/app/editorscene.cpp" line="683"/>
         <source>Click the second terminal. Esc cancels.</source>
         <translation>Екінші клемманы басыңыз. Esc — болдырмау.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="689"/>
+        <location filename="../src/app/editorscene.cpp" line="713"/>
         <source>These terminals are already joined by a wire.</source>
         <translation>Бұл клеммалар сыммен жалғанған.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="735"/>
+        <location filename="../src/app/editorscene.cpp" line="759"/>
         <source>This bar hole already has a wire.</source>
         <translation>Шинаның бұл ұясында сым бар.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="736"/>
+        <location filename="../src/app/editorscene.cpp" line="760"/>
         <source>This terminal already has two wires.</source>
         <translation>Бұл клеммаға екі сым қосылып қойған.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="756"/>
+        <location filename="../src/app/editorscene.cpp" line="780"/>
         <source>Devices go on a DIN rail inside the enclosure.</source>
         <translation>Аппараттар қалқан ішіндегі DIN-рейкаға орнатылады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="762"/>
+        <location filename="../src/app/editorscene.cpp" line="786"/>
         <source>No room here: another device is in the way.</source>
         <translation>Мұнда орын жоқ: басқа аппарат кедергі жасайды.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="835"/>
+        <location filename="../src/app/editorscene.cpp" line="859"/>
         <source>Loads go outside the enclosure.</source>
         <translation>Жүктемелер қалқаннан тыс орналасады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="838"/>
+        <location filename="../src/app/editorscene.cpp" line="862"/>
         <source>No room here: something is in the way.</source>
         <translation>Мұнда орын жоқ: бірдеңе кедергі жасайды.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="841"/>
+        <location filename="../src/app/editorscene.cpp" line="865"/>
         <source>This socket already has two appliances.</source>
         <translation>Бұл розеткаға екі құрылғы қосылып қойған.</translation>
     </message>
@@ -667,12 +667,12 @@
 <context>
     <name>PaletteWidget</name>
     <message>
-        <location filename="../src/app/palettewidget.cpp" line="113"/>
+        <location filename="../src/app/palettewidget.cpp" line="128"/>
         <source>Usual wire: %1 mm²</source>
         <translation>Әдеттегі сым: %1 mm²</translation>
     </message>
     <message>
-        <location filename="../src/app/palettewidget.cpp" line="130"/>
+        <location filename="../src/app/palettewidget.cpp" line="145"/>
         <source>%1 W</source>
         <translation>%1 Вт</translation>
     </message>
@@ -1688,7 +1688,7 @@ Do you want to delete it anyway?</source>
         <translation>Алдымен %1 таңдаңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/tutorialcontroller.cpp" line="62"/>
+        <location filename="../src/app/tutorialcontroller.cpp" line="30"/>
         <source>Done. Press Next to go on.</source>
         <translation>Дайын. «Әрі қарай» батырмасын басыңыз.</translation>
     </message>

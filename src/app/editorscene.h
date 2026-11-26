@@ -63,6 +63,11 @@ public:
     [[nodiscard]] QRectF panelRect() const;
     // scene position of a terminal of the project, for a device at its slot in the model
     [[nodiscard]] QPointF terminalPos(const QString &terminalId) const;
+    // A device's handle, both positions, or a load's on/off button; empty if none.
+    [[nodiscard]] QRectF switchSceneRect(const QString &id) const;
+    // A device with its designation band, a load's picture with its caption band, or a wire's
+    // route; empty if none.
+    [[nodiscard]] QRectF itemSceneRect(const QString &id) const;
     // "" if none
     [[nodiscard]] QString selectedDeviceId() const;
     // "" if none

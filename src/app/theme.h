@@ -31,6 +31,10 @@ QColor overloadedColor();
 QColor faultMarkColor();
 // Designations on the enclosure's dark interior.
 QColor enclosureTextColor();
+// The tutorial's ring around what to act on next: amber, with a dark edge so that it also holds on
+// the light theme.
+QColor ringColor();
+QColor ringEdgeColor();
 // Wires, as on the supply picture (ADR 0013): the conductor colour, yellow stripes on PE, and a
 // dark edge.
 QColor conductorColor(Conductor conductor);

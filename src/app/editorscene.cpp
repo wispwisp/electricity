@@ -224,6 +224,30 @@ QPointF EditorScene::terminalPos(const QString &terminalId) const
     return routeEnd(terminalId).point;
 }
 
+QRectF EditorScene::switchSceneRect(const QString &id) const
+{
+    const QGraphicsItem *item = nullptr;
+    QRectF rect;
+    if (const DeviceItem *device = m_devices.value(id)) {
+        item = device;
+        rect = device->switchRect();
+    } else if (const LoadItem *load = m_loads.value(id)) {
+        item = load;
+        rect = load->buttonRect();
+    }
+    return rect.isEmpty() ? QRectF() : item->mapRectToScene(rect);
+}
+
+QRectF EditorScene::itemSceneRect(const QString &id) const
+{
+    const QGraphicsItem *item = m_devices.value(id);
+    if (!item)
+        item = m_loads.value(id);
+    if (!item)
+        item = m_wires.value(id);
+    return item ? item->mapRectToScene(item->shape().boundingRect()) : QRectF();
+}
+
 QString EditorScene::selectedDeviceId() const
 {
     for (const QGraphicsItem *item : selectedItems()) {

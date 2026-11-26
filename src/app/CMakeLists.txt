@@ -6,7 +6,7 @@ add_library(electricity_lib STATIC mainwindow.cpp mainwindow.h theme.cpp theme.h
     canvasview.cpp canvasview.h propertiespanel.cpp propertiespanel.h sectiontext.cpp sectiontext.h
     currenttext.cpp currenttext.h eventtext.cpp eventtext.h qtstrings.cpp actiongate.h
     tutorialtext.cpp tutorialtext.h tutorialpanel.cpp tutorialpanel.h tutorialcontroller.cpp
-    tutorialcontroller.h)
+    tutorialcontroller.h ringoverlay.cpp ringoverlay.h)
 target_link_libraries(electricity_lib PUBLIC panelcore Qt6::Widgets Qt6::Svg)
 qt_add_resources(electricity_lib "fonts" PREFIX "/fonts"
     BASE "${PROJECT_SOURCE_DIR}/resources/fonts"

@@ -2,6 +2,9 @@
 #include "app/tutorialcontroller.h"
 
 #include "app/editorscene.h"
+#include "app/palettewidget.h"
+#include "app/ringoverlay.h"
+#include "app/sceneitems.h"
 #include "app/tutorialpanel.h"
 #include "app/tutorialtext.h"
 #include "core/tutorial.h"
@@ -9,12 +12,22 @@
 #include <QAction>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QPushButton>
 #include <QUndoStack>
 
+#include <algorithm>
+
 namespace {
+constexpr qreal kTerminalRingSize = 12; // scene units, around a terminal
+
 QString tutorialText(const QString &source)
 {
     return QCoreApplication::translate("Tutorial", source.toUtf8().constData());
+}
+
+QString doneText()
+{
+    return QCoreApplication::translate("TutorialText", "Done. Press Next to go on.");
 }
 } // namespace
 
@@ -22,6 +35,8 @@ TutorialController::TutorialController(const TutorialParts &parts, QObject *pare
     : QObject(parent)
     , m_parts(parts)
     , m_tutorial(new Tutorial(embeddedTutorial(), parts.project, parts.simulation, this))
+    , m_ringScene(&parts.scene)
+    , m_overlay(new RingOverlay(parts.palette.window()))
 {
     connect(m_tutorial, &Tutorial::progressed, this, &TutorialController::refresh);
     connect(&parts.pauseAction, &QAction::toggled, this, &TutorialController::refresh);
@@ -33,6 +48,14 @@ TutorialController::TutorialController(const TutorialParts &parts, QObject *pare
     connect(&parts.panel, &TutorialPanel::nextClicked, this, &TutorialController::next);
     connect(&parts.panel, &TutorialPanel::skipClicked, this, &TutorialController::skipRequested);
     connect(&parts.panel, &TutorialPanel::saveClicked, this, &TutorialController::saveRequested);
+}
+
+// The window deletes its scene before its children.
+TutorialController::~TutorialController()
+{
+    if (m_ringScene)
+        qDeleteAll(m_rings);
+    delete m_overlay;
 }
 
 // goTo() shows the step through progressed().
@@ -58,24 +81,115 @@ QString TutorialController::instruction() const
         return instructionText(*m_tutorial, m_parts.project, *action, state);
     }
     const QString &result = m_tutorial->steps().at(m_tutorial->step()).result;
-    return result.isEmpty()
-            ? QCoreApplication::translate("TutorialText", "Done. Press Next to go on.")
-            : tutorialText(result);
+    return result.isEmpty() ? doneText() : tutorialText(result);
 }
 
-// Asked silently on every drag move too, so it changes nothing but a PlaceLoad's position.
+// Asked silently on every drag move too, so it changes nothing but a PlaceLoad's position. On a
+// done step it points at Next rather than repeating the result.
 QString TutorialController::refusal(UserAction &action)
 {
-    return refusalText(m_tutorial->check(action), instruction());
+    return refusalText(m_tutorial->check(action),
+                       m_tutorial->isStepDone() ? doneText() : instruction());
 }
 
+RingTargets TutorialController::ringTargets() const
+{
+    using Kind = TutorialAction::Kind;
+    const TutorialAction *action = m_tutorial->nextAction();
+    RingTargets targets;
+    if (!action) {
+        targets.widgets = { m_parts.panel.nextButton() };
+        return targets;
+    }
+    const EditorScene &scene = m_parts.scene;
+    switch (action->kind) {
+    case Kind::PlaceDevice: {
+        const auto preset
+                = std::ranges::find(m_parts.project.catalog().presets, action->preset, &Preset::id);
+        const int modules
+                = m_parts.project.moduleWidth(deviceFromPreset(*preset, 0, action->module));
+        targets.scene = { scene.slotRect(0, action->module, modules) };
+        targets.paletteId = action->preset;
+        break;
+    }
+    case Kind::PlaceLoad:
+        targets.scene = { m_tutorial->spotArea(*action) };
+        targets.paletteId = action->loadType;
+        break;
+    case Kind::Plug:
+        targets.scene = { scene.itemSceneRect(m_tutorial->objectId(action->target)) };
+        targets.paletteId = action->loadType;
+        break;
+    case Kind::Wire:
+        if (!scene.isWireMode())
+            targets.widgets = { &m_parts.wireButton };
+        else if (!qFuzzyCompare(m_parts.sectionCombo.currentData().toDouble(), action->section))
+            targets.widgets = { &m_parts.sectionCombo };
+        else
+            targets.scene = { terminalRing(action->from), terminalRing(action->to) };
+        break;
+    case Kind::DeleteWire: {
+        const QString a = m_tutorial->terminalId(action->from);
+        const QString b = m_tutorial->terminalId(action->to);
+        for (const Wire &wire : m_parts.project.wires()) {
+            if ((wire.from == a && wire.to == b) || (wire.from == b && wire.to == a))
+                targets.scene << scene.itemSceneRect(wire.id);
+        }
+        break;
+    }
+    case Kind::Switch:
+        targets.scene = { scene.switchSceneRect(m_tutorial->objectId(action->target)) };
+        break;
+    case Kind::SetFault:
+    case Kind::Replace:
+        targets.scene = { scene.itemSceneRect(m_tutorial->objectId(action->target)) };
+        break;
+    case Kind::Surge:
+        targets.widgets = { &m_parts.surgeButton };
+        break;
+    case Kind::Save:
+        targets.widgets = { m_parts.panel.saveButton() };
+        break;
+    case Kind::Wait:
+        break;
+    }
+    targets.scene.removeIf([](const QRectF &rect) { return rect.isEmpty(); });
+    return targets;
+}
+
+QRectF TutorialController::terminalRing(const QString &terminal) const
+{
+    const QPointF centre = m_parts.scene.terminalPos(m_tutorial->terminalId(terminal));
+    return { centre - QPointF(kTerminalRingSize, kTerminalRingSize) / 2,
+             QSizeF(kTerminalRingSize, kTerminalRingSize) };
+}
+
+void TutorialController::layRings()
+{
+    const RingTargets targets = ringTargets();
+    qDeleteAll(m_rings);
+    m_rings.clear();
+    for (const QRectF &rect : targets.scene) {
+        auto *ring = new RingItem(rect);
+        m_parts.scene.addItem(ring);
+        m_rings << ring;
+    }
+    m_overlay->setRings(targets.widgets, &m_parts.palette, targets.paletteId);
+}
+
+// Turning the Wire tool off refreshes again, through wireModeChanged().
 void TutorialController::refresh()
 {
+    const TutorialAction *action = m_tutorial->nextAction();
+    if (action && action->kind != TutorialAction::Kind::Wire)
+        m_parts.scene.setWireMode(false);
+
     const int step = m_tutorial->step();
     const qsizetype count = m_tutorial->steps().size();
     const TutorialStep &current = m_tutorial->steps().at(step);
     m_parts.panel.setStep(step, static_cast<int>(count), tutorialText(current.title),
                           tutorialText(current.text), instruction(), step == count - 1);
+    layRings();
 }
 
 // Next does what is left of a step first, so that its result is seen, and goes on after.
