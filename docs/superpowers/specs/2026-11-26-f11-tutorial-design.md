@@ -78,9 +78,9 @@ nothing burns. The lesson ends on the relay saving everything.
   is overload protection") and the ring moves to Next.
 - A **ring** marks the one thing to act on next: a palette entry, the slot on
   the rail where a device goes, the spot where a lamp goes, both terminals of
-  the next wire, a handle, a load's on/off button, a load or wire to
-  right-click, the Wire button, the section drop-down (when the wrong section
-  is chosen), the Voltage surge button, or Next.
+  the next wire, a handle, a load's on/off button, a load to right-click, both
+  ends of the wire to delete, the Wire button, the section drop-down (when the
+  wrong section is chosen), the Voltage surge button, or Next.
 - Anything else that would change the panel or the simulation is **refused**,
   and the status bar says why in one line ("Choose 10 mm² first", "Put it on
   the ringed place", "Not now: finish or skip the tutorial first").

@@ -226,7 +226,7 @@ private:
     void switchOnRing();
     // Right-clicks the ringed load and chooses the menu entry.
     void chooseOnRing(const char *actionName);
-    // Clicks the ringed wire where no other wire runs, and presses Delete.
+    // Clicks the wire between the two ringed ends where no other wire runs, and presses Delete.
     void deleteWireOnRing();
     // Clicks the one ringed widget, which must be the one expected.
     void clickRingedWidget(QWidget *expected);
@@ -548,7 +548,8 @@ void TestTutorial::deleteWireOnRing()
     QVERIFY(wire != window->project().wires().end());
     const QString wireId = wire->id;
     const RingTargets rings = controller->ringTargets();
-    QCOMPARE(rings.scene, QList<QRectF>{ scene->itemSceneRect(wireId) });
+    QCOMPARE(rings.scene,
+             (QList<QRectF>{ terminalSquare(action->from), terminalSquare(action->to) }));
     const auto *item = dynamic_cast<WireItem *>(sceneItem(scene, wireId));
     QVERIFY(item);
     // The middle of the longest segment in view where the click hits this wire alone, as in
@@ -1163,7 +1164,11 @@ void TestTutorial::ringsMarkEachKind()
     });
     QVERIFY(bypass != window->project().wires().end());
     QVERIFY(!scene->itemSceneRect(bypass->id).isEmpty());
-    QCOMPARE(controller->ringTargets().scene, QList<QRectF>{ scene->itemSceneRect(bypass->id) });
+    // The wire's two ends: its route's bounds would enclose half the panel.
+    QCOMPARE(controller->ringTargets().scene,
+             (QList<QRectF>{ terminalSquare(QStringLiteral("QF1:2")),
+                             terminalSquare(QStringLiteral("QD1:1")) }));
+    QCOMPARE(countItems(scene, QStringLiteral("tutorialRing")), 2);
     QVERIFY(scene->itemSceneRect(QStringLiteral("no-such-item")).isEmpty());
 
     QVERIFY(start(14));

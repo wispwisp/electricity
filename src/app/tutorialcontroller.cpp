@@ -132,15 +132,9 @@ RingTargets TutorialController::ringTargets() const
         else
             targets.scene = { terminalRing(action->from), terminalRing(action->to) };
         break;
-    case Kind::DeleteWire: {
-        const QString a = m_tutorial->terminalId(action->from);
-        const QString b = m_tutorial->terminalId(action->to);
-        for (const Wire &wire : m_parts.project.wires()) {
-            if ((wire.from == a && wire.to == b) || (wire.from == b && wire.to == a))
-                targets.scene << scene.itemSceneRect(wire.id);
-        }
+    case Kind::DeleteWire: // the ends: the route's bounds would enclose other wires and devices
+        targets.scene = { terminalRing(action->from), terminalRing(action->to) };
         break;
-    }
     case Kind::Switch:
         targets.scene = { scene.switchSceneRect(m_tutorial->objectId(action->target)) };
         break;
