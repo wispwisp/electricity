@@ -2,10 +2,13 @@
 #pragma once
 
 #include "core/catalog.h"
+#include "core/project.h"
 #include "core/simulation.h"
 
 #include <QList>
+#include <QObject>
 #include <QPointF>
+#include <QRectF>
 #include <QString>
 #include <QStringList>
 
@@ -60,3 +63,48 @@ struct TutorialLoad
 };
 
 TutorialLoad loadTutorial(const QByteArray &json, const Catalog &catalog);
+
+// Runs a tutorial script on a project and its simulation (ADR 0033).
+class Tutorial : public QObject
+{
+    Q_OBJECT
+public:
+    Tutorial(QList<TutorialStep> steps, Project &project, Simulation &simulation,
+             QObject *parent = nullptr);
+    [[nodiscard]] const QList<TutorialStep> &steps() const;
+    [[nodiscard]] int step() const; // 0-based
+    // the next action for the learner; nullptr when the step is done
+    [[nodiscard]] const TutorialAction *nextAction() const;
+    [[nodiscard]] bool isStepDone() const;
+    // Rebuilds the project and the simulation to the step's start: a reset, an empty project, every
+    // earlier step's actions performed. False if an action couldn't be done or a wait gave up.
+    bool goTo(int step);
+    // Performs what is left of the current step, up to a Save action; false as for goTo.
+    bool finishStep();
+    // "QF1" → "d1", "socket#3" → "l5", "supply", "nbar" and "pebar" as they are; "" if absent
+    [[nodiscard]] QString objectId(const QString &reference) const;
+    // "QF1:2" → "d1:2", "ceiling-lamp#1:L" → "l1:L", "nbar:3" → "nbar:3"; "" if absent
+    [[nodiscard]] QString terminalId(const QString &reference) const;
+    // a PlaceLoad action's ringed area: QRectF(position, type size) grown by TutorialSpotMargin
+    [[nodiscard]] QRectF spotArea(const TutorialAction &action) const;
+
+signals:
+    void progressed(); // the step, its next action or its done state changed
+
+private:
+    // ticks off the actions that hold and performs the automatic ones; true if it moved
+    bool check();
+    [[nodiscard]] bool happened(const TutorialAction &action) const;
+    // does it unless it already happened; false if it couldn't be done or a wait gave up
+    bool perform(const TutorialAction &action);
+    bool performWait(const TutorialAction &action);
+    // the ids of the wires joining the two terminals
+    [[nodiscard]] QStringList wiresBetween(const TutorialAction &action) const;
+
+    QList<TutorialStep> m_steps;
+    Project &m_project;
+    Simulation &m_simulation;
+    int m_step = 0;
+    int m_done = 0; // actions of the current step ticked off
+    bool m_busy = false;
+};

@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/catalog.h"
+#include "core/project.h"
+#include "core/simulation.h"
 #include "core/tutorial.h"
 
+#include <QSignalSpy>
 #include <QtTest>
+
+#include <memory>
 
 #include <array>
 
@@ -26,6 +31,113 @@ QString action(const QString &body)
     return u"{%1}"_s.arg(body);
 }
 
+using Kind = TutorialAction::Kind;
+
+TutorialAction placeDevice(const QString &preset, int module, bool automatic = false)
+{
+    TutorialAction a;
+    a.kind = Kind::PlaceDevice;
+    a.preset = preset;
+    a.module = module;
+    a.automatic = automatic;
+    return a;
+}
+
+TutorialAction placeLoad(const QString &type, QPointF position, bool automatic = false)
+{
+    TutorialAction a;
+    a.kind = Kind::PlaceLoad;
+    a.loadType = type;
+    a.position = position;
+    a.automatic = automatic;
+    return a;
+}
+
+TutorialAction plug(const QString &type, const QString &socket, bool automatic = false)
+{
+    TutorialAction a;
+    a.kind = Kind::Plug;
+    a.loadType = type;
+    a.target = socket;
+    a.automatic = automatic;
+    return a;
+}
+
+TutorialAction wire(const QString &from, const QString &to, double section = 10)
+{
+    TutorialAction a;
+    a.kind = Kind::Wire;
+    a.from = from;
+    a.to = to;
+    a.section = section;
+    return a;
+}
+
+TutorialAction deleteWire(const QString &from, const QString &to)
+{
+    TutorialAction a;
+    a.kind = Kind::DeleteWire;
+    a.from = from;
+    a.to = to;
+    return a;
+}
+
+TutorialAction simple(Kind kind, const QString &target = {})
+{
+    TutorialAction a;
+    a.kind = kind;
+    a.target = target;
+    return a;
+}
+
+TutorialAction turnOn(const QString &target)
+{
+    TutorialAction a = simple(Kind::Switch, target);
+    a.on = true;
+    return a;
+}
+
+TutorialAction waitFor(const QString &target, TutorialAction::Until until)
+{
+    TutorialAction a = simple(Kind::Wait, target);
+    a.until = until;
+    return a;
+}
+
+TutorialStep stepOf(const QList<TutorialAction> &actions)
+{
+    TutorialStep s;
+    s.id = u"s"_s;
+    s.title = u"T"_s;
+    s.text = u"X"_s;
+    s.actions = actions;
+    return s;
+}
+
+QString addDevice(Project &project, const QString &preset, int module)
+{
+    for (const Preset &p : embeddedCatalog().presets) {
+        if (p.id == preset)
+            return project.addDevice(deviceFromPreset(p, 0, module));
+    }
+    return {};
+}
+
+QString addLoad(Project &project, const QString &type, QPointF position)
+{
+    return project.addLoad(loadFromType(*embeddedCatalog().loadType(type), position));
+}
+
+QString addWire(Project &project, const QString &from, const QString &to, double section)
+{
+    return project.addWire(Wire{ {},
+                                 from,
+                                 to,
+                                 section,
+                                 project.conductorFor(from, to),
+                                 project.newWireLength(from, to) });
+}
+
 } // namespace
 
 class TstTutorial : public QObject
@@ -35,6 +147,32 @@ private slots:
     void loadsEveryActionKind();
     void rejectsInvalidScript_data();
     void rejectsInvalidScript();
+    void init();
+    void referencesResolve();
+    void goToReplaysEarlierSteps();
+    void goToStartsFromScratch();
+    void learnerActionsTickOff();
+    void automaticActionsRunWhenReached();
+    void finishStepDoesTheRest();
+    void waitRunsTimeUntilItHolds();
+    void waitGivesUp();
+    void finishStepStopsAtSave();
+    void deleteWireAndReplacePerform();
+
+private:
+    [[nodiscard]] std::unique_ptr<Tutorial> tutorial(const QList<TutorialStep> &steps)
+    {
+        return std::make_unique<Tutorial>(steps, *m_project, *m_simulation);
+    }
+    // the first three steps of the replay scripts
+    [[nodiscard]] QList<TutorialStep> replayScript() const
+    {
+        return { stepOf({ placeDevice(u"breaker-2p-c40"_s, 0) }),
+                 stepOf({ wire(u"supply:L"_s, u"QF1:1"_s) }), stepOf({ turnOn(u"QF1"_s) }) };
+    }
+
+    std::unique_ptr<Project> m_project;
+    std::unique_ptr<Simulation> m_simulation;
 };
 
 void TstTutorial::loadsEveryActionKind()
@@ -145,5 +283,151 @@ void TstTutorial::rejectsInvalidScript()
     QVERIFY2(load.errors.join('\n').contains(error), qPrintable(load.errors.join('\n')));
 }
 
-QTEST_APPLESS_MAIN(TstTutorial)
+void TstTutorial::init()
+{
+    m_project = std::make_unique<Project>(embeddedCatalog());
+    m_simulation = std::make_unique<Simulation>(*m_project);
+}
+
+void TstTutorial::referencesResolve()
+{
+    const QString qf1 = addDevice(*m_project, u"breaker-1p-c16"_s, 0);
+    const QString qf2 = addDevice(*m_project, u"breaker-1p-c16"_s, 6);
+    const QString lamp1 = addLoad(*m_project, u"ceiling-lamp"_s, { 0, 270 });
+    addLoad(*m_project, u"ceiling-lamp"_s, { 45, 270 });
+    addLoad(*m_project, u"socket"_s, { 94.5, 270 });
+    const QString socket2 = addLoad(*m_project, u"socket"_s, { 175.5, 270 });
+    const auto t = tutorial({});
+
+    QCOMPARE(t->objectId(u"QF1"_s), qf1);
+    QCOMPARE(t->objectId(u"QF2"_s), qf2);
+    QCOMPARE(t->objectId(u"socket#2"_s), socket2);
+    QCOMPARE(t->terminalId(u"ceiling-lamp#1:L"_s), lamp1 + u":L");
+    QCOMPARE(t->terminalId(u"QF2:1"_s), qf2 + u":1");
+    QCOMPARE(t->terminalId(u"supply:PE"_s), u"supply:PE"_s);
+    QCOMPARE(t->terminalId(u"nbar:3"_s), u"nbar:3"_s);
+    QCOMPARE(t->objectId(u"pebar"_s), u"pebar"_s);
+    QCOMPARE(t->objectId(u"QF9"_s), QString());
+    QCOMPARE(t->objectId(u"tv#1"_s), QString());
+    QCOMPARE(t->terminalId(u"QF9:1"_s), QString());
+}
+
+void TstTutorial::goToReplaysEarlierSteps()
+{
+    const auto t = tutorial(replayScript());
+    QVERIFY(t->goTo(2));
+    QCOMPARE(m_project->devices().size(), 1);
+    QCOMPARE(m_project->wires().size(), 1);
+    QCOMPARE(m_project->wires().first().section, 10);
+    QVERIFY(!m_simulation->isOn(u"d1"));
+    QCOMPARE(t->step(), 2);
+    QVERIFY(t->nextAction());
+    QCOMPARE(t->nextAction()->kind, Kind::Switch);
+}
+
+void TstTutorial::goToStartsFromScratch()
+{
+    const auto t = tutorial(replayScript());
+    QVERIFY(t->goTo(2));
+    QVERIFY(t->finishStep());
+    QVERIFY(m_simulation->isOn(u"d1"));
+    QVERIFY(t->goTo(0));
+    QVERIFY(m_project->devices().isEmpty());
+    QVERIFY(m_project->wires().isEmpty());
+    QVERIFY(m_simulation->switchedOn().isEmpty());
+    QCOMPARE(m_simulation->elapsed(), 0.0);
+    QCOMPARE(t->step(), 0);
+}
+
+void TstTutorial::learnerActionsTickOff()
+{
+    const auto t = tutorial(replayScript());
+    QVERIFY(t->goTo(0));
+    QVERIFY(!t->isStepDone());
+    QSignalSpy progressed(t.get(), &Tutorial::progressed);
+    addDevice(*m_project, u"breaker-2p-c40"_s, 0);
+    QVERIFY(t->isStepDone());
+    QCOMPARE(progressed.size(), 1);
+    QVERIFY(!t->nextAction());
+}
+
+void TstTutorial::automaticActionsRunWhenReached()
+{
+    const auto t = tutorial({ stepOf(
+            { placeLoad(u"socket"_s, { 94.5, 270 }, true), plug(u"tv"_s, u"socket#1"_s) }) });
+    QVERIFY(t->goTo(0));
+    QCOMPARE(m_project->loads().size(), 1);
+    QCOMPARE(t->nextAction()->kind, Kind::Plug);
+}
+
+void TstTutorial::finishStepDoesTheRest()
+{
+    addDevice(*m_project, u"breaker-2p-c40"_s, 0);
+    const auto t
+            = tutorial({ stepOf({ wire(u"supply:L"_s, u"QF1:1"_s), wire(u"supply:N"_s, u"QF1:3"_s),
+                                  wire(u"QF1:2"_s, u"nbar:1"_s) }) });
+    addWire(*m_project, u"supply:L"_s, u"d1:1"_s, 10);
+    QVERIFY(!t->isStepDone());
+    QVERIFY(t->finishStep());
+    QCOMPARE(m_project->wires().size(), 3);
+    QVERIFY(t->isStepDone());
+}
+
+void TstTutorial::waitRunsTimeUntilItHolds()
+{
+    addDevice(*m_project, u"breaker-2p-c40"_s, 0);
+    addDevice(*m_project, u"voltage-relay-63"_s, 2);
+    addWire(*m_project, u"supply:L"_s, u"d1:1"_s, 10);
+    addWire(*m_project, u"supply:N"_s, u"d1:3"_s, 10);
+    addWire(*m_project, u"d1:2"_s, u"d2:1"_s, 10);
+    addWire(*m_project, u"d1:4"_s, u"d2:N1"_s, 10);
+    const auto t = tutorial({ stepOf(
+            { turnOn(u"QF1"_s), waitFor(u"KV1"_s, TutorialAction::Until::RelayClosed) }) });
+    QVERIFY(t->finishStep());
+    QCOMPARE(m_simulation->relayState(u"d2"), RelayState::Closed);
+    QVERIFY(m_simulation->elapsed() >= 5);
+    QVERIFY(m_simulation->elapsed() <= 5.5);
+    QVERIFY(t->isStepDone());
+}
+
+void TstTutorial::waitGivesUp()
+{
+    addDevice(*m_project, u"voltage-relay-63"_s, 2);
+    const auto t = tutorial({ stepOf({ waitFor(u"KV1"_s, TutorialAction::Until::RelayClosed) }) });
+    QVERIFY(!t->finishStep());
+    QVERIFY(m_simulation->elapsed() >= TutorialMaxWait);
+    QVERIFY(t->isStepDone());
+}
+
+void TstTutorial::finishStepStopsAtSave()
+{
+    const auto t = tutorial({ stepOf({ simple(Kind::Save) }) });
+    QVERIFY(t->goTo(0));
+    QVERIFY(t->finishStep());
+    QVERIFY(!t->isStepDone());
+    QCOMPARE(t->nextAction()->kind, Kind::Save);
+}
+
+void TstTutorial::deleteWireAndReplacePerform()
+{
+    const auto t = tutorial(
+            { stepOf({ placeLoad(u"socket"_s, { 94.5, 270 }),
+                       wire(u"supply:L"_s, u"socket#1:L"_s, 2.5),
+                       wire(u"supply:N"_s, u"socket#1:N"_s, 2.5), plug(u"tv"_s, u"socket#1"_s),
+                       turnOn(u"tv#1"_s), simple(Kind::Surge),
+                       waitFor(u"tv#1"_s, TutorialAction::Until::Burned),
+                       waitFor({}, TutorialAction::Until::SurgeOver) }),
+              stepOf({ simple(Kind::Replace, u"tv#1"_s) }),
+              stepOf({ deleteWire(u"socket#1:L"_s, u"supply:L"_s) }) });
+    QVERIFY(t->goTo(1));
+    QVERIFY(m_simulation->isBurned(u"l2"));
+    QVERIFY(t->finishStep());
+    QVERIFY(!m_simulation->isBurned(u"l2"));
+    QVERIFY(t->goTo(2));
+    QCOMPARE(m_project->wires().size(), 2);
+    QVERIFY(t->finishStep());
+    QCOMPARE(m_project->wires().size(), 1);
+}
+
+QTEST_GUILESS_MAIN(TstTutorial)
 #include "tst_tutorial.moc"

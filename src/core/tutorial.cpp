@@ -7,6 +7,8 @@
 #include <QRegularExpression>
 #include <QSet>
 
+#include <algorithm>
+
 using namespace Qt::StringLiterals;
 
 namespace {
@@ -180,4 +182,325 @@ TutorialLoad loadTutorial(const QByteArray &json, const Catalog &catalog)
         load.steps << step;
     }
     return load;
+}
+
+namespace {
+
+// the part of a reference before the last ':'
+QString objectPart(const QString &ref)
+{
+    return ref.left(ref.lastIndexOf(u':'));
+}
+
+} // namespace
+
+Tutorial::Tutorial(QList<TutorialStep> steps, Project &project, Simulation &simulation,
+                   QObject *parent)
+    : QObject(parent)
+    , m_steps(std::move(steps))
+    , m_project(project)
+    , m_simulation(simulation)
+{
+    connect(&m_project, &Project::changed, this, &Tutorial::check);
+    connect(&m_simulation, &Simulation::solved, this, &Tutorial::check);
+    connect(&m_simulation, &Simulation::heated, this, &Tutorial::check);
+}
+
+const QList<TutorialStep> &Tutorial::steps() const
+{
+    return m_steps;
+}
+
+int Tutorial::step() const
+{
+    return m_step;
+}
+
+const TutorialAction *Tutorial::nextAction() const
+{
+    if (m_step < 0 || m_step >= m_steps.size())
+        return nullptr;
+    const auto &actions = m_steps.at(m_step).actions;
+    return m_done < actions.size() ? &actions.at(m_done) : nullptr;
+}
+
+bool Tutorial::isStepDone() const
+{
+    return nextAction() == nullptr;
+}
+
+bool Tutorial::goTo(int step)
+{
+    if (step < 0 || step >= m_steps.size())
+        return false;
+    const bool wasBusy = std::exchange(m_busy, true);
+    bool ok = true;
+    m_simulation.reset({});
+    m_project.replace(Project(m_project.catalog()));
+    for (int i = 0; i < step; ++i) {
+        for (const TutorialAction &action : m_steps.at(i).actions) {
+            if (action.kind != TutorialAction::Kind::Save)
+                ok = perform(action) && ok;
+        }
+    }
+    m_step = step;
+    m_done = 0;
+    m_busy = wasBusy;
+    check();
+    emit progressed();
+    return ok;
+}
+
+bool Tutorial::finishStep()
+{
+    const bool wasBusy = std::exchange(m_busy, true);
+    bool ok = true;
+    while (const TutorialAction *action = nextAction()) {
+        if (action->kind == TutorialAction::Kind::Save)
+            break;
+        ok = perform(*action) && ok;
+        ++m_done;
+    }
+    m_busy = wasBusy;
+    emit progressed();
+    return ok;
+}
+
+QString Tutorial::objectId(const QString &reference) const
+{
+    if (reference == u"supply" || reference == u"nbar" || reference == u"pebar")
+        return reference;
+    const qsizetype hash = reference.indexOf(u'#');
+    if (hash < 0) {
+        for (const PlacedDevice &d : m_project.devices()) {
+            if (m_project.designation(d.id) == reference)
+                return d.id;
+        }
+        return {};
+    }
+    const QString type = reference.left(hash);
+    const int number = reference.mid(hash + 1).toInt();
+    for (const PlacedLoad &l : m_project.loads()) {
+        if (l.type == type && m_project.loadNumber(l.id) == number)
+            return l.id;
+    }
+    return {};
+}
+
+QString Tutorial::terminalId(const QString &reference) const
+{
+    const QString object = objectId(objectPart(reference));
+    if (object.isEmpty() || !reference.contains(u':'))
+        return {};
+    return ::terminalId(object, reference.mid(reference.lastIndexOf(u':') + 1));
+}
+
+QRectF Tutorial::spotArea(const TutorialAction &action) const
+{
+    const LoadType *type = m_project.catalog().loadType(action.loadType);
+    if (!type)
+        return {};
+    return QRectF(action.position, type->size)
+            .adjusted(-TutorialSpotMargin, -TutorialSpotMargin, TutorialSpotMargin,
+                      TutorialSpotMargin);
+}
+
+bool Tutorial::check()
+{
+    if (m_busy)
+        return false;
+    m_busy = true;
+    const int before = m_done;
+    while (const TutorialAction *action = nextAction()) {
+        if (action->automatic) {
+            if (!perform(*action))
+                break;
+        } else if (!happened(*action)) {
+            break;
+        }
+        ++m_done;
+    }
+    m_busy = false;
+    if (m_done == before)
+        return false;
+    emit progressed();
+    return true;
+}
+
+bool Tutorial::happened(const TutorialAction &action) const
+{
+    using Kind = TutorialAction::Kind;
+    using Until = TutorialAction::Until;
+    switch (action.kind) {
+    case Kind::PlaceDevice: {
+        const auto preset
+                = std::ranges::find(m_project.catalog().presets, action.preset, &Preset::id);
+        if (preset == m_project.catalog().presets.end())
+            return false;
+        const PlacedDevice wanted = deviceFromPreset(*preset, 0, action.module);
+        return std::ranges::any_of(m_project.devices(), [&](PlacedDevice d) {
+            d.id = wanted.id;
+            return d == wanted;
+        });
+    }
+    case Kind::PlaceLoad:
+        return std::ranges::any_of(m_project.loads(), [&](const PlacedLoad &l) {
+            return l.type == action.loadType && l.position == action.position && l.socket.isEmpty();
+        });
+    case Kind::Plug: {
+        const QString socket = objectId(action.target);
+        return !socket.isEmpty()
+                && std::ranges::any_of(m_project.loads(), [&](const PlacedLoad &l) {
+                       return l.type == action.loadType && l.socket == socket;
+                   });
+    }
+    case Kind::Wire: {
+        const QString from = terminalId(action.from);
+        const QString to = terminalId(action.to);
+        if (from.isEmpty() || to.isEmpty())
+            return false;
+        return std::ranges::any_of(m_project.wires(), [&](const Wire &w) {
+            return ((w.from == from && w.to == to) || (w.from == to && w.to == from))
+                    && qFuzzyCompare(w.section, action.section);
+        });
+    }
+    case Kind::DeleteWire:
+        return !terminalId(action.from).isEmpty() && !terminalId(action.to).isEmpty()
+                && wiresBetween(action).isEmpty();
+    case Kind::Switch: {
+        const QString id = objectId(action.target);
+        return !id.isEmpty() && m_simulation.isOn(id) == action.on;
+    }
+    case Kind::SetFault: {
+        const QString id = objectId(action.target);
+        return !id.isEmpty() && m_simulation.fault(id) == action.fault;
+    }
+    case Kind::Replace: {
+        const QString id = objectId(action.target);
+        return !id.isEmpty() && !m_simulation.isBurned(id);
+    }
+    case Kind::Surge:
+        return m_simulation.isSurging();
+    case Kind::Wait: {
+        const QString id = objectId(action.target);
+        if (action.until == Until::SurgeOver)
+            return !m_simulation.isSurging();
+        if (id.isEmpty())
+            return false;
+        switch (action.until) {
+        case Until::RelayClosed:
+            return m_simulation.relayState(id) == RelayState::Closed;
+        case Until::RelayCutOff:
+            return m_simulation.relayState(id) == RelayState::CutOff;
+        case Until::Tripped:
+            return m_simulation.tripCause(id) == action.cause;
+        case Until::Burned:
+            return m_simulation.isBurned(id);
+        case Until::None:
+        case Until::SurgeOver:
+            break;
+        }
+        return false;
+    }
+    case Kind::Save:
+        return false;
+    }
+    return false;
+}
+
+bool Tutorial::perform(const TutorialAction &action)
+{
+    using Kind = TutorialAction::Kind;
+    if (action.kind == Kind::Wait)
+        return performWait(action);
+    if (happened(action))
+        return true;
+    switch (action.kind) {
+    case Kind::PlaceDevice: {
+        const auto preset
+                = std::ranges::find(m_project.catalog().presets, action.preset, &Preset::id);
+        return preset != m_project.catalog().presets.end()
+                && !m_project.addDevice(deviceFromPreset(*preset, 0, action.module)).isEmpty();
+    }
+    case Kind::PlaceLoad: {
+        const LoadType *type = m_project.catalog().loadType(action.loadType);
+        return type && !m_project.addLoad(loadFromType(*type, action.position)).isEmpty();
+    }
+    case Kind::Plug: {
+        const LoadType *type = m_project.catalog().loadType(action.loadType);
+        const QString socket = objectId(action.target);
+        if (!type || socket.isEmpty())
+            return false;
+        PlacedLoad load = loadFromType(*type, {});
+        load.socket = socket;
+        load.place = 1;
+        for (const QString &id : m_project.pluggedInto(socket)) {
+            if (m_project.load(id)->place == load.place)
+                ++load.place;
+        }
+        return !m_project.addLoad(load).isEmpty();
+    }
+    case Kind::Wire: {
+        const QString from = terminalId(action.from);
+        const QString to = terminalId(action.to);
+        if (from.isEmpty() || to.isEmpty())
+            return false;
+        return !m_project
+                        .addWire(Wire{ {},
+                                       from,
+                                       to,
+                                       action.section,
+                                       m_project.conductorFor(from, to),
+                                       m_project.newWireLength(from, to) })
+                        .isEmpty();
+    }
+    case Kind::DeleteWire: {
+        if (terminalId(action.from).isEmpty() || terminalId(action.to).isEmpty())
+            return false;
+        bool ok = true;
+        for (const QString &id : wiresBetween(action))
+            ok = m_project.removeWire(id) && ok;
+        return ok;
+    }
+    case Kind::Switch: {
+        const QString id = objectId(action.target);
+        return !id.isEmpty() && m_simulation.setOn(id, action.on);
+    }
+    case Kind::SetFault: {
+        const QString id = objectId(action.target);
+        return !id.isEmpty() && m_simulation.setFault(id, action.fault);
+    }
+    case Kind::Replace: {
+        const QString id = objectId(action.target);
+        return !id.isEmpty() && m_simulation.replace(id);
+    }
+    case Kind::Surge:
+        return m_simulation.startSurge();
+    case Kind::Wait:
+    case Kind::Save:
+        break;
+    }
+    return false;
+}
+
+bool Tutorial::performWait(const TutorialAction &action)
+{
+    for (double waited = 0; !happened(action); waited += TutorialWaitStep) {
+        if (waited >= TutorialMaxWait)
+            return false;
+        m_simulation.step(TutorialWaitStep);
+    }
+    return true;
+}
+
+QStringList Tutorial::wiresBetween(const TutorialAction &action) const
+{
+    const QString from = terminalId(action.from);
+    const QString to = terminalId(action.to);
+    QStringList ids;
+    for (const Wire &w : m_project.wires()) {
+        if ((w.from == from && w.to == to) || (w.from == to && w.to == from))
+            ids << w.id;
+    }
+    return ids;
 }
