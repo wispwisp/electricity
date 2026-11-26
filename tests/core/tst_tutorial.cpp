@@ -3,6 +3,7 @@
 #include "core/project.h"
 #include "core/simulation.h"
 #include "core/tutorial.h"
+#include "core/useraction.h"
 
 #include <QSignalSpy>
 #include <QtTest>
@@ -138,6 +139,51 @@ QString addWire(Project &project, const QString &from, const QString &to, double
                                  project.newWireLength(from, to) });
 }
 
+using UKind = UserAction::Kind;
+using Reason = Refusal::Reason;
+
+UserAction attempt(UKind kind)
+{
+    UserAction a;
+    a.kind = kind;
+    return a;
+}
+
+UserAction attemptPlaceDevice(const QString &preset, int module, int row = 0)
+{
+    UserAction a = attempt(UKind::PlaceDevice);
+    a.preset = preset;
+    a.module = module;
+    a.row = row;
+    return a;
+}
+
+UserAction attemptPlaceLoad(const QString &type, QPointF position, const QString &socket = {})
+{
+    UserAction a = attempt(UKind::PlaceLoad);
+    a.loadType = type;
+    a.position = position;
+    a.socket = socket;
+    return a;
+}
+
+UserAction attemptWire(UKind kind, const QString &from, const QString &to, double section)
+{
+    UserAction a = attempt(kind);
+    a.from = from;
+    a.to = to;
+    a.section = section;
+    return a;
+}
+
+UserAction attemptOn(UKind kind, const QString &id, bool on = true)
+{
+    UserAction a = attempt(kind);
+    a.id = id;
+    a.on = on;
+    return a;
+}
+
 } // namespace
 
 class TstTutorial : public QObject
@@ -158,6 +204,17 @@ private slots:
     void waitGivesUp();
     void finishStepStopsAtSave();
     void deleteWireAndReplacePerform();
+    void placeDeviceMatchesPresetAndSlot();
+    void placeLoadSnapsToItsSpot();
+    void plugMatchesItsSocket();
+    void wireIsCheckedAtBothClicks();
+    void switchFaultReplaceMatchTarget();
+    void deleteWireMatchesEnds();
+    void lockedKinds_data();
+    void lockedKinds();
+    void otherKindsAreNotNow_data();
+    void otherKindsAreNotNow();
+    void waitAndDoneRefuseEverything();
 
 private:
     [[nodiscard]] std::unique_ptr<Tutorial> tutorial(const QList<TutorialStep> &steps)
@@ -431,6 +488,198 @@ void TstTutorial::deleteWireAndReplacePerform()
     QCOMPARE(m_project->wires().size(), 2);
     QVERIFY(t->finishStep());
     QCOMPARE(m_project->wires().size(), 1);
+}
+
+void TstTutorial::placeDeviceMatchesPresetAndSlot()
+{
+    const auto t = tutorial({ stepOf({ placeDevice(u"breaker-2p-c40"_s, 0) }) });
+    QVERIFY(t->goTo(0));
+    UserAction a = attemptPlaceDevice(u"breaker-2p-c40"_s, 0);
+    QCOMPARE(t->check(a).reason, Reason::None);
+    a = attemptPlaceDevice(u"breaker-2p-c40"_s, 2);
+    QCOMPARE(t->check(a).reason, Reason::WrongPlace);
+    a = attemptPlaceDevice(u"breaker-2p-c40"_s, 0, 1);
+    QCOMPARE(t->check(a).reason, Reason::WrongPlace);
+    a = attemptPlaceDevice(u"breaker-1p-c10"_s, 0);
+    QCOMPARE(t->check(a).reason, Reason::NotNow);
+}
+
+void TstTutorial::placeLoadSnapsToItsSpot()
+{
+    const auto t = tutorial({ stepOf({ placeLoad(u"ceiling-lamp"_s, { 0, 270 }) }) });
+    QVERIFY(t->goTo(0));
+    UserAction a = attemptPlaceLoad(u"ceiling-lamp"_s, { 10, 262 });
+    QCOMPARE(t->check(a).reason, Reason::None);
+    QCOMPARE(a.position, QPointF(0, 270));
+    a = attemptPlaceLoad(u"ceiling-lamp"_s, { 60, 270 });
+    QCOMPARE(t->check(a).reason, Reason::WrongPlace);
+    a = attemptPlaceLoad(u"socket"_s, { 0, 270 });
+    QCOMPARE(t->check(a).reason, Reason::NotNow);
+}
+
+void TstTutorial::plugMatchesItsSocket()
+{
+    const auto t = tutorial({ stepOf({ placeLoad(u"socket"_s, { 94.5, 270 }),
+                                       placeLoad(u"socket"_s, { 175.5, 270 }) }),
+                              stepOf({ plug(u"tv"_s, u"socket#1"_s) }) });
+    QVERIFY(t->goTo(1));
+    const QString socket1 = t->objectId(u"socket#1"_s);
+    const QString socket2 = t->objectId(u"socket#2"_s);
+    UserAction a = attemptPlaceLoad(u"tv"_s, {}, socket1);
+    QCOMPARE(t->check(a).reason, Reason::None);
+    a = attemptPlaceLoad(u"tv"_s, {}, socket2);
+    QCOMPARE(t->check(a).reason, Reason::WrongPlace);
+    a = attemptPlaceLoad(u"kettle"_s, {}, socket1);
+    QCOMPARE(t->check(a).reason, Reason::NotNow);
+}
+
+void TstTutorial::wireIsCheckedAtBothClicks()
+{
+    const auto t = tutorial({ stepOf({ placeDevice(u"breaker-2p-c40"_s, 0) }),
+                              stepOf({ wire(u"supply:L"_s, u"QF1:1"_s) }) });
+    QVERIFY(t->goTo(1));
+    UserAction a = attemptWire(UKind::StartWire, u"d1:1"_s, {}, 10);
+    QCOMPARE(t->check(a).reason, Reason::None);
+    a = attemptWire(UKind::StartWire, u"supply:L"_s, {}, 10);
+    QCOMPARE(t->check(a).reason, Reason::None);
+    a = attemptWire(UKind::StartWire, u"supply:L"_s, {}, 2.5);
+    Refusal r = t->check(a);
+    QCOMPARE(r.reason, Reason::WrongSection);
+    QCOMPARE(r.section, 10.0);
+    a = attemptWire(UKind::StartWire, u"supply:N"_s, {}, 10);
+    QCOMPARE(t->check(a).reason, Reason::WrongTerminal);
+    a = attemptWire(UKind::AddWire, u"d1:1"_s, u"supply:L"_s, 10);
+    QCOMPARE(t->check(a).reason, Reason::None);
+    a = attemptWire(UKind::AddWire, u"supply:L"_s, u"d1:3"_s, 10);
+    QCOMPARE(t->check(a).reason, Reason::WrongTerminal);
+    a = attemptWire(UKind::AddWire, u"d1:1"_s, u"supply:L"_s, 6);
+    r = t->check(a);
+    QCOMPARE(r.reason, Reason::WrongSection);
+    QCOMPARE(r.section, 10.0);
+}
+
+void TstTutorial::switchFaultReplaceMatchTarget()
+{
+    TutorialAction fault = simple(Kind::SetFault, u"tv#1"_s);
+    fault.fault = Fault::Leakage;
+    const QList<TutorialAction> setup
+            = { placeLoad(u"socket"_s, { 94.5, 270 }), wire(u"supply:L"_s, u"socket#1:L"_s, 2.5),
+                wire(u"supply:N"_s, u"socket#1:N"_s, 2.5), plug(u"tv"_s, u"socket#1"_s) };
+    const auto t = tutorial({ stepOf(setup), stepOf({ turnOn(u"tv#1"_s) }), stepOf({ fault }),
+                              stepOf({ turnOn(u"tv#1"_s), simple(Kind::Surge),
+                                       waitFor(u"tv#1"_s, TutorialAction::Until::Burned),
+                                       waitFor({}, TutorialAction::Until::SurgeOver) }),
+                              stepOf({ simple(Kind::Replace, u"tv#1"_s) }) });
+    const QString tv = u"l2"_s;
+    const QString socket = u"l1"_s;
+    QVERIFY(t->goTo(1));
+    UserAction a = attemptOn(UKind::Switch, tv, true);
+    QCOMPARE(t->check(a).reason, Reason::None);
+    a = attemptOn(UKind::Switch, tv, false);
+    QCOMPARE(t->check(a).reason, Reason::NotNow);
+    a = attemptOn(UKind::Switch, socket, true);
+    QCOMPARE(t->check(a).reason, Reason::NotNow);
+
+    QVERIFY(t->goTo(2));
+    a = attempt(UKind::SetFault);
+    a.id = tv;
+    a.fault = Fault::Leakage;
+    QCOMPARE(t->check(a).reason, Reason::None);
+    a.fault = Fault::None;
+    QCOMPARE(t->check(a).reason, Reason::NotNow);
+    a.fault = Fault::Leakage;
+    a.id = socket;
+    QCOMPARE(t->check(a).reason, Reason::NotNow);
+
+    QVERIFY(t->goTo(4));
+    a = attempt(UKind::Replace);
+    a.id = tv;
+    QCOMPARE(t->check(a).reason, Reason::None);
+    a.id = socket;
+    QCOMPARE(t->check(a).reason, Reason::NotNow);
+}
+
+void TstTutorial::deleteWireMatchesEnds()
+{
+    const auto t = tutorial(
+            { stepOf({ placeDevice(u"breaker-2p-c40"_s, 0), wire(u"supply:L"_s, u"QF1:1"_s) }),
+              stepOf({ deleteWire(u"QF1:1"_s, u"supply:L"_s) }) });
+    QVERIFY(t->goTo(1));
+    const QString bypass = m_project->wires().first().id;
+    const QString other = addWire(*m_project, u"supply:N"_s, u"d1:2"_s, 10);
+    QVERIFY(!other.isEmpty());
+    UserAction a = attempt(UKind::DeleteWire);
+    a.id = bypass;
+    QCOMPARE(t->check(a).reason, Reason::None);
+    a.id = other;
+    QCOMPARE(t->check(a).reason, Reason::NotNow);
+}
+
+void TstTutorial::lockedKinds_data()
+{
+    QTest::addColumn<UKind>("kind");
+    QTest::addColumn<bool>("saveNext");
+    QTest::addColumn<Reason>("reason");
+    QTest::newRow("new") << UKind::New << false << Reason::Locked;
+    QTest::newRow("open") << UKind::Open << false << Reason::Locked;
+    QTest::newRow("undo") << UKind::Undo << false << Reason::Locked;
+    QTest::newRow("redo") << UKind::Redo << false << Reason::Locked;
+    QTest::newRow("new at save") << UKind::New << true << Reason::Locked;
+    QTest::newRow("save") << UKind::Save << false << Reason::Locked;
+    QTest::newRow("save when next") << UKind::Save << true << Reason::None;
+}
+
+void TstTutorial::lockedKinds()
+{
+    QFETCH(UKind, kind);
+    QFETCH(bool, saveNext);
+    QFETCH(Reason, reason);
+    const auto t = tutorial({ stepOf({ saveNext ? simple(Kind::Save) : turnOn(u"QF1"_s) }) });
+    QVERIFY(t->goTo(0));
+    UserAction a = attempt(kind);
+    QCOMPARE(t->check(a).reason, reason);
+}
+
+void TstTutorial::otherKindsAreNotNow_data()
+{
+    QTest::addColumn<UKind>("kind");
+    for (const auto &[name, kind] : { std::pair{ "moveDevice", UKind::MoveDevice },
+                                      { "editDevice", UKind::EditDevice },
+                                      { "deleteDevice", UKind::DeleteDevice },
+                                      { "moveLoad", UKind::MoveLoad },
+                                      { "editLoad", UKind::EditLoad },
+                                      { "deleteLoad", UKind::DeleteLoad },
+                                      { "editWire", UKind::EditWire },
+                                      { "editEnclosure", UKind::EditEnclosure },
+                                      { "pressTest", UKind::PressTest },
+                                      { "surge", UKind::Surge } })
+        QTest::newRow(name) << kind;
+}
+
+void TstTutorial::otherKindsAreNotNow()
+{
+    QFETCH(UKind, kind);
+    const auto t = tutorial({ stepOf({ placeDevice(u"breaker-2p-c40"_s, 0) }) });
+    QVERIFY(t->goTo(0));
+    UserAction a = attempt(kind);
+    QCOMPARE(t->check(a).reason, Reason::NotNow);
+}
+
+void TstTutorial::waitAndDoneRefuseEverything()
+{
+    const auto t = tutorial({ stepOf({ placeDevice(u"breaker-2p-c40"_s, 0) }),
+                              stepOf({ waitFor(u"QF1"_s, TutorialAction::Until::RelayClosed) }),
+                              stepOf({ placeDevice(u"breaker-1p-c10"_s, 2) }) });
+    QVERIFY(t->goTo(1));
+    QCOMPARE(t->nextAction()->kind, Kind::Wait);
+    UserAction a = attemptOn(UKind::Switch, u"d1"_s, true);
+    QCOMPARE(t->check(a).reason, Reason::NotNow);
+
+    QVERIFY(t->goTo(0));
+    QVERIFY(t->finishStep());
+    QVERIFY(t->isStepDone());
+    a = attemptPlaceDevice(u"breaker-2p-c40"_s, 0);
+    QCOMPARE(t->check(a).reason, Reason::NotNow);
 }
 
 QTEST_GUILESS_MAIN(TstTutorial)

@@ -305,6 +305,91 @@ QRectF Tutorial::spotArea(const TutorialAction &action) const
                       TutorialSpotMargin);
 }
 
+Refusal Tutorial::check(UserAction &action) const
+{
+    using Reason = Refusal::Reason;
+    using UKind = UserAction::Kind;
+    using Kind = TutorialAction::Kind;
+    const TutorialAction *next = nextAction();
+
+    switch (action.kind) {
+    case UKind::New:
+    case UKind::Open:
+    case UKind::Undo:
+    case UKind::Redo:
+        return { Reason::Locked };
+    case UKind::Save:
+        return { next && next->kind == Kind::Save ? Reason::None : Reason::Locked };
+    default:
+        break;
+    }
+    if (!next)
+        return { Reason::NotNow };
+
+    switch (action.kind) {
+    case UKind::PlaceDevice:
+        if (next->kind != Kind::PlaceDevice || next->preset != action.preset)
+            return { Reason::NotNow };
+        return { action.row == 0 && action.module == next->module ? Reason::None
+                                                                  : Reason::WrongPlace };
+    case UKind::PlaceLoad:
+        if (action.socket.isEmpty()) {
+            if (next->kind != Kind::PlaceLoad || next->loadType != action.loadType)
+                return { Reason::NotNow };
+            const LoadType *type = m_project.catalog().loadType(action.loadType);
+            if (!type || !spotArea(*next).contains(QRectF(action.position, type->size).center()))
+                return { Reason::WrongPlace };
+            action.position = next->position;
+            return {};
+        }
+        if (next->kind != Kind::Plug || next->loadType != action.loadType)
+            return { Reason::NotNow };
+        return { action.socket == objectId(next->target) ? Reason::None : Reason::WrongPlace };
+    case UKind::StartWire: {
+        if (next->kind != Kind::Wire)
+            return { Reason::NotNow };
+        if (!qFuzzyCompare(action.section, next->section))
+            return { Reason::WrongSection, next->section };
+        const bool end
+                = action.from == terminalId(next->from) || action.from == terminalId(next->to);
+        return { end ? Reason::None : Reason::WrongTerminal };
+    }
+    case UKind::AddWire: {
+        if (next->kind != Kind::Wire)
+            return { Reason::NotNow };
+        const QString from = terminalId(next->from);
+        const QString to = terminalId(next->to);
+        if (!((action.from == from && action.to == to) || (action.from == to && action.to == from)))
+            return { Reason::WrongTerminal };
+        if (!qFuzzyCompare(action.section, next->section))
+            return { Reason::WrongSection, next->section };
+        return {};
+    }
+    case UKind::DeleteWire:
+        return { next->kind == Kind::DeleteWire && wiresBetween(*next).contains(action.id)
+                         ? Reason::None
+                         : Reason::NotNow };
+    case UKind::Switch:
+        return { next->kind == Kind::Switch && action.id == objectId(next->target)
+                                 && action.on == next->on
+                         ? Reason::None
+                         : Reason::NotNow };
+    case UKind::SetFault:
+        return { next->kind == Kind::SetFault && action.id == objectId(next->target)
+                                 && action.fault == next->fault
+                         ? Reason::None
+                         : Reason::NotNow };
+    case UKind::Replace:
+        return { next->kind == Kind::Replace && action.id == objectId(next->target)
+                         ? Reason::None
+                         : Reason::NotNow };
+    case UKind::Surge:
+        return { next->kind == Kind::Surge ? Reason::None : Reason::NotNow };
+    default:
+        return { Reason::NotNow };
+    }
+}
+
 void Tutorial::tick()
 {
     if (m_busy)

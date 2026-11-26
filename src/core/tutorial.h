@@ -4,6 +4,7 @@
 #include "core/catalog.h"
 #include "core/project.h"
 #include "core/simulation.h"
+#include "core/useraction.h"
 
 #include <QList>
 #include <QObject>
@@ -64,6 +65,20 @@ struct TutorialLoad
 
 TutorialLoad loadTutorial(const QByteArray &json, const Catalog &catalog);
 
+struct Refusal
+{
+    enum class Reason : std::uint8_t {
+        None,
+        NotNow,
+        Locked,
+        WrongPlace,
+        WrongTerminal,
+        WrongSection
+    };
+    Reason reason = Reason::None;
+    double section = 0; // WrongSection: the section to choose
+};
+
 // Runs a tutorial script on a project and its simulation (ADR 0033).
 class Tutorial : public QObject
 {
@@ -87,6 +102,9 @@ public:
     [[nodiscard]] QString terminalId(const QString &reference) const;
     // a PlaceLoad action's ringed area: QRectF(position, type size) grown by TutorialSpotMargin
     [[nodiscard]] QRectF spotArea(const TutorialAction &action) const;
+    // Whether the attempt is the next action. A PlaceLoad that matches gets the spot as its
+    // position.
+    [[nodiscard]] Refusal check(UserAction &action) const;
 
 signals:
     void progressed(); // the step, its next action or its done state changed
