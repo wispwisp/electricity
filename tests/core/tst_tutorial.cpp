@@ -556,6 +556,11 @@ void TstTutorial::plugMatchesItsSocket()
     QCOMPARE(t->check(a).reason, Reason::WrongPlace);
     a = attemptPlaceLoad(u"kettle"_s, {}, socket1);
     QCOMPARE(t->check(a).reason, Reason::NotNow);
+    // The right appliance on bare floor: the ringed socket is the place.
+    a = attemptPlaceLoad(u"tv"_s, { 300, 400 });
+    QCOMPARE(t->check(a).reason, Reason::WrongPlace);
+    a = attemptPlaceLoad(u"kettle"_s, { 300, 400 });
+    QCOMPARE(t->check(a).reason, Reason::NotNow);
 }
 
 void TstTutorial::wireIsCheckedAtBothClicks()

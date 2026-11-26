@@ -350,6 +350,8 @@ Refusal Tutorial::check(UserAction &action) const
                                                                   : Reason::WrongPlace };
     case UKind::PlaceLoad:
         if (action.socket.isEmpty()) {
+            if (next->kind == Kind::Plug && next->loadType == action.loadType)
+                return { Reason::WrongPlace }; // the appliance goes into the socket
             if (next->kind != Kind::PlaceLoad || next->loadType != action.loadType)
                 return { Reason::NotNow };
             const LoadType *type = m_project.catalog().loadType(action.loadType);
