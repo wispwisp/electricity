@@ -9,6 +9,7 @@
 
 class ActionGate;
 class EditorScene;
+class PaletteWidget;
 class Project;
 class PropertiesPanel;
 class QAction;
@@ -19,6 +20,7 @@ class QMenu;
 class QTimer;
 class QToolBar;
 class QUndoStack;
+class TutorialController;
 struct UserAction;
 
 // True when the screen is too small for the default window size plus its frame.
@@ -38,6 +40,10 @@ public:
     // Asked before every change the user tries, here, in the scene and in the properties panel;
     // nullptr lets everything through.
     void setActionGate(ActionGate *gate);
+    // Starts the tutorial at the step on a new untitled project rebuilt to that step's start, or
+    // restarts it there while it runs.
+    void startTutorial(int step = 0);
+    [[nodiscard]] bool isTutorialRunning() const;
 
 protected:
     bool event(QEvent *event) override;
@@ -57,6 +63,9 @@ private:
     // The window's project takes the source's contents with these switches on, a fresh simulation
     // and no undo history or status-bar conditions; path is the file it came from, "" if none.
     void takeOver(const Project &source, const QStringList &on, const QString &path);
+    // Before the project is replaced or rebuilt: drops the selection, a wire in progress and the
+    // status-bar conditions, whose ids may come back.
+    void clearTransientState();
     bool save();
     bool saveAs();
     bool saveTo(const QString &path);
@@ -75,6 +84,7 @@ private:
     QUndoStack *m_undoStack = nullptr;
     EditorScene *m_scene = nullptr;
     QDockWidget *m_dock = nullptr;
+    PaletteWidget *m_palette = nullptr;
     QDockWidget *m_propertiesDock = nullptr;
     PropertiesPanel *m_properties = nullptr;
     QMenu *m_fileMenu = nullptr;
@@ -106,6 +116,10 @@ private:
     QMenu *m_languageMenu = nullptr;
     QAction *m_darkAction = nullptr;
     QAction *m_lightAction = nullptr;
+    QMenu *m_helpMenu = nullptr;
+    QAction *m_tutorialAction = nullptr;
+    QDockWidget *m_tutorialDock = nullptr;
+    TutorialController *m_tutorial = nullptr;
     QString m_idleText;                  // the one shown last
     QList<SimulationEvent> m_conditions; // active, the newest last
     QString m_filePath;

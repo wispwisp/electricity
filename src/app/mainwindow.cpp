@@ -13,6 +13,8 @@
 #include "app/settings.h"
 #include "app/svgpixmap.h"
 #include "app/theme.h"
+#include "app/tutorialcontroller.h"
+#include "app/tutorialpanel.h"
 #include "core/catalog.h"
 #include "core/project.h"
 #include "core/projectfile.h"
@@ -50,6 +52,10 @@ constexpr QSize kDefaultSize(1280, 800);
 constexpr QSize kFrameAllowance(20, 60);
 constexpr int kPaletteWidth = 300;
 constexpr int kPropertiesWidth = 230;
+// The right docks while the tutorial runs; heights at the default size, in proportion otherwise.
+constexpr int kTutorialWidth = 300;
+constexpr int kTutorialHeight = 480;
+constexpr int kTutorialPropertiesHeight = 240;
 constexpr int kHintTimeout = 5000; // ms
 constexpr int kTickInterval = 50;  // ms of real time between simulation steps (ADR 0008)
 constexpr int kStartSpeed = 10;    // every launch, not saved
@@ -106,7 +112,8 @@ MainWindow::MainWindow(QWidget *parent)
 
     m_dock = new QDockWidget(this);
     m_dock->setObjectName(QStringLiteral("paletteDock"));
-    m_dock->setWidget(new PaletteWidget(embeddedCatalog(), m_dock));
+    m_palette = new PaletteWidget(embeddedCatalog(), m_dock);
+    m_dock->setWidget(m_palette);
     m_dock->setFeatures(QDockWidget::DockWidgetMovable);
     addDockWidget(Qt::LeftDockWidgetArea, m_dock);
     resizeDocks({ m_dock }, { kPaletteWidth }, Qt::Horizontal);
@@ -366,6 +373,16 @@ MainWindow::MainWindow(QWidget *parent)
         });
     }
 
+    m_helpMenu = menuBar()->addMenu(QString());
+    m_helpMenu->setObjectName(QStringLiteral("helpMenu"));
+    m_tutorialAction = m_helpMenu->addAction(QString());
+    m_tutorialAction->setObjectName(QStringLiteral("tutorialAction"));
+    // While the tutorial runs, maybeSave() doesn't ask and the tutorial starts over.
+    connect(m_tutorialAction, &QAction::triggered, this, [this] {
+        if (maybeSave())
+            startTutorial(0);
+    });
+
     retranslateUi();
 
     resize(kDefaultSize);
@@ -406,6 +423,49 @@ void MainWindow::setActionGate(ActionGate *gate)
     m_gate = gate;
     m_scene->setActionGate(gate);
     m_properties->setActionGate(gate);
+}
+
+void MainWindow::startTutorial(int step)
+{
+    if (!m_tutorial) {
+        m_tutorialDock = new QDockWidget(this);
+        m_tutorialDock->setObjectName(QStringLiteral("tutorialDock"));
+        m_tutorialDock->setFeatures(QDockWidget::DockWidgetMovable);
+        auto *panel = new TutorialPanel(m_tutorialDock);
+        m_tutorialDock->setWidget(panel);
+        addDockWidget(Qt::RightDockWidgetArea, m_tutorialDock);
+        splitDockWidget(m_tutorialDock, m_propertiesDock, Qt::Vertical);
+        m_tutorialDock->show(); // the layout would show it later, and skips it until then
+        resizeDocks({ m_tutorialDock }, { kTutorialWidth }, Qt::Horizontal);
+        resizeDocks({ m_tutorialDock, m_propertiesDock },
+                    { kTutorialHeight, kTutorialPropertiesHeight }, Qt::Vertical);
+        m_tutorial = new TutorialController(
+                { .project = *m_project,
+                  .simulation = simulation(),
+                  .scene = *m_scene,
+                  .undoStack = *m_undoStack,
+                  .panel = *panel,
+                  .palette = *m_palette,
+                  .wireButton = *m_editToolBar->widgetForAction(m_wireAction),
+                  .sectionCombo = *m_wireSectionCombo,
+                  .surgeButton = *m_simulationToolBar->widgetForAction(m_surgeAction),
+                  .pauseAction = *m_pauseAction },
+                this);
+        // Events of the replay that follows still show.
+        connect(m_tutorial, &TutorialController::rebuilding, this, [this] {
+            clearTransientState();
+            showIdleText();
+        });
+        setActionGate(m_tutorial);
+        m_tutorialDock->setWindowTitle(tr("Tutorial"));
+    }
+    setFilePath(QString());
+    m_tutorial->start(step);
+}
+
+bool MainWindow::isTutorialRunning() const
+{
+    return m_tutorial != nullptr;
 }
 
 bool MainWindow::event(QEvent *event)
@@ -469,9 +529,15 @@ void MainWindow::retranslateUi()
     m_darkAction->setText(tr("Dark"));
     m_lightAction->setText(tr("Light"));
     m_languageMenu->setTitle(tr("Language"));
+    m_helpMenu->setTitle(tr("Help"));
+    m_tutorialAction->setText(tr("Tutorial"));
     m_dock->setWindowTitle(tr("Components"));
     m_propertiesDock->setWindowTitle(tr("Properties"));
     m_scene->retranslate();
+    if (m_tutorial) {
+        m_tutorialDock->setWindowTitle(tr("Tutorial"));
+        m_tutorial->refresh();
+    }
     showIdleText();
 }
 
@@ -520,8 +586,11 @@ void MainWindow::showIdleText()
     statusBar()->showMessage(text);
 }
 
+// While the tutorial runs, its project is rebuilt at every step: there is nothing to lose yet.
 bool MainWindow::maybeSave()
 {
+    if (isTutorialRunning())
+        return true;
     // A shortcut leaves the focus in the field where a value may still be typed; it counts.
     m_properties->sendTypedValues();
     if (m_undoStack->isClean())
@@ -582,16 +651,21 @@ void MainWindow::openFile(const QString &path)
 // a wire in progress go first too.
 void MainWindow::takeOver(const Project &source, const QStringList &on, const QString &path)
 {
-    m_scene->clearSelection();
-    if (!m_scene->wireStart().isEmpty())
-        m_scene->escapeWireTool(); // the tool stays on
+    clearTransientState();
     simulation().reset(on);
-    m_conditions.clear();
     m_project->replace(source);
     m_undoStack->clear();
     setFilePath(path);
     showIdleText();
     updateSupply();
+}
+
+void MainWindow::clearTransientState()
+{
+    m_scene->clearSelection();
+    if (!m_scene->wireStart().isEmpty())
+        m_scene->escapeWireTool(); // the tool stays on
+    m_conditions.clear();
 }
 
 bool MainWindow::save()

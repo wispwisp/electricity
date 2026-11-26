@@ -26,7 +26,10 @@ This refines 0017, 0016 and 0032.
   no ids.
 - **Start of a step:** reset the simulation, replace the project with an empty
   one and perform every earlier action. Waits step by 0.5 s, up to 3600 s,
-  then count as done.
+  then count as done. Before each rebuild (start, Back, Next, Help →
+  Tutorial) the window drops the selection, a wire in progress and its
+  status-bar conditions, as Open does, since the ids come back; events of
+  the replay itself still show.
 - **The gate:** `UserAction` in core describes what the user is about to do;
   `ActionGate` in the app answers yes or no. Callers ask only before changes.
   New, Open, Save, Undo and Redo are locked, except Save at the end.
