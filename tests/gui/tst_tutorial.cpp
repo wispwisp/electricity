@@ -25,12 +25,14 @@
 #include <QDeadlineTimer>
 #include <QDockWidget>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QStatusBar>
 #include <QTemporaryDir>
@@ -167,6 +169,8 @@ private slots:
     void wireToolRefusalSaysWhy();
     void sameRingsLeaveThePanAlone();
     void fitAfterTheTutorialFitsThePanel();
+    void roadmapScenarioWalksTheTutorial();
+    void scenarioInKazakhAndEnglish();
 
 private:
     // startTutorial(step), 0-based; false if no controller came of it.
@@ -206,6 +210,30 @@ private:
     [[nodiscard]] bool ringedAt(const QRect &rect) const;
     // Whether the one scene ring, stroke included, lies fully inside the canvas viewport.
     [[nodiscard]] bool sceneRingInView() const;
+    void chooseLanguage(const QString &code);
+    // Clicks the canvas over the scene point, which must be in view: a learner acts on what they
+    // see.
+    void clickScene(QPointF scenePos, Qt::MouseButton button = Qt::LeftButton);
+    // Drags the ringed palette entry onto the ringed place: at its centre, or at the point given,
+    // which must lie in it.
+    void dropOnRing(std::optional<QPointF> at = std::nullopt);
+    // Draws the wires the step expects next by following the rings: the Wire button, the section
+    // drop-down, then the two ringed terminals.
+    void wireOnRings();
+    // Clicks the ringed handle or load button.
+    void switchOnRing();
+    // Right-clicks the ringed load and chooses the menu entry.
+    void chooseOnRing(const char *actionName);
+    // Clicks the ringed wire where no other wire runs, and presses Delete.
+    void deleteWireOnRing();
+    // Clicks the one ringed widget, which must be the one expected.
+    void clickRingedWidget(QWidget *expected);
+    // Every text of the panel shows whole: each label as tall as its wrapped lines and in view
+    // without scrolling, each button as wide as its text.
+    void checkTextsShowWhole();
+    // The done step, 1-based, as f11-step-NN.png with its texts whole and the ring on Next; then
+    // Next, to the start of the following step.
+    void goOn(int number);
     template<typename T>
     T *named(const char *name) const
     {
@@ -423,6 +451,175 @@ bool TestTutorial::sceneRingInView() const
     return ring && countItems(scene, QStringLiteral("tutorialRing")) == 1
             && canvas->viewport()->rect().contains(
                     canvas->mapFromScene(ring->sceneBoundingRect()).boundingRect());
+}
+
+void TestTutorial::chooseLanguage(const QString &code)
+{
+    auto *languageMenu = named<QMenu>("languageMenu");
+    clickMenuBarItem(*window, languageMenu);
+    clickMenuItem(languageMenu,
+                  window->findChild<QAction *>(QStringLiteral("languageAction_") + code));
+}
+
+void TestTutorial::clickScene(QPointF scenePos, Qt::MouseButton button)
+{
+    const QPoint at = viewportPoint(canvas, scenePos);
+    QVERIFY2(canvas->viewport()->rect().contains(at), "out of view");
+    QTest::mouseClick(canvas->viewport(), button, {}, at);
+}
+
+void TestTutorial::dropOnRing(std::optional<QPointF> at)
+{
+    const TutorialAction *action = tutorial().nextAction();
+    QVERIFY(action);
+    const RingTargets rings = controller->ringTargets();
+    QVERIFY(!rings.paletteId.isEmpty());
+    QCOMPARE(rings.scene.size(), 1);
+    const QPointF scenePos = at.value_or(rings.scene[0].center());
+    QVERIFY(rings.scene[0].contains(scenePos));
+    const QPoint point = viewportPoint(canvas, scenePos);
+    QVERIFY2(canvas->viewport()->rect().contains(point), "out of view");
+    if (action->kind == TutorialAction::Kind::PlaceDevice)
+        dropPreset(canvas, palette, rings.paletteId, point);
+    else
+        dropLoad(canvas, palette, rings.paletteId, point);
+}
+
+// Each branch checks that it moved on, so that a failed click can't loop.
+void TestTutorial::wireOnRings()
+{
+    while (tutorial().nextAction() && tutorial().nextAction()->kind == TutorialAction::Kind::Wire) {
+        const TutorialAction wire = *tutorial().nextAction();
+        const RingTargets rings = controller->ringTargets();
+        if (rings.widgets == QList<QWidget *>{ toolButton("editToolBar", "wireAction") }) {
+            clickToolButton("editToolBar", "wireAction");
+            QVERIFY(scene->isWireMode());
+        } else if (rings.widgets == QList<QWidget *>{ named<QComboBox>("wireSectionCombo") }) {
+            chooseSection(wire.section);
+            QCOMPARE(scene->wireSection(), wire.section);
+        } else {
+            QCOMPARE(rings.scene.size(), 2);
+            clickScene(rings.scene[0].center());
+            clickScene(rings.scene[1].center());
+            QVERIFY2(hasWire(wire.from, wire.to, wire.section),
+                     qPrintable(wire.from + QStringLiteral(" → ") + wire.to));
+        }
+    }
+}
+
+void TestTutorial::switchOnRing()
+{
+    const TutorialAction *action = tutorial().nextAction();
+    QVERIFY(action);
+    QCOMPARE(action->kind, TutorialAction::Kind::Switch);
+    const TutorialAction wanted = *action;
+    const RingTargets rings = controller->ringTargets();
+    QCOMPARE(rings.scene.size(), 1);
+    clickScene(rings.scene[0].center());
+    QVERIFY2(window->simulation().isOn(id(wanted.target)) == wanted.on, qPrintable(wanted.target));
+}
+
+void TestTutorial::chooseOnRing(const char *actionName)
+{
+    const RingTargets rings = controller->ringTargets();
+    QCOMPARE(rings.scene.size(), 1);
+    clickScene(rings.scene[0].center(), Qt::RightButton);
+    auto *menu = named<QMenu>("deviceContextMenu");
+    QVERIFY(menu);
+    QTRY_VERIFY(menu->isVisible());
+    auto *action = named<QAction>(actionName);
+    QVERIFY2(action && menu->actions().contains(action), actionName);
+    clickMenuItem(menu, action);
+    QTRY_VERIFY(!menu->isVisible());
+}
+
+void TestTutorial::deleteWireOnRing()
+{
+    const TutorialAction *action = tutorial().nextAction();
+    QVERIFY(action);
+    QCOMPARE(action->kind, TutorialAction::Kind::DeleteWire);
+    const QString a = tutorial().terminalId(action->from);
+    const QString b = tutorial().terminalId(action->to);
+    const auto wire = std::ranges::find_if(window->project().wires(), [&](const Wire &w) {
+        return (w.from == a && w.to == b) || (w.from == b && w.to == a);
+    });
+    QVERIFY(wire != window->project().wires().end());
+    const QString wireId = wire->id;
+    const RingTargets rings = controller->ringTargets();
+    QCOMPARE(rings.scene, QList<QRectF>{ scene->itemSceneRect(wireId) });
+    const auto *item = dynamic_cast<WireItem *>(sceneItem(scene, wireId));
+    QVERIFY(item);
+    // The middle of the longest segment in view where the click hits this wire alone, as in
+    // tst_wiring.
+    const QPolygonF route = item->route();
+    QList<QLineF> segments;
+    for (qsizetype i = 1; i < route.size(); ++i)
+        segments << QLineF(route[i - 1], route[i]);
+    std::ranges::stable_sort(segments, std::ranges::greater{}, &QLineF::length);
+    bool clicked = false;
+    for (const QLineF &segment : segments) {
+        const QPoint pos = viewportPoint(canvas, segment.center());
+        if (!canvas->viewport()->rect().contains(pos))
+            continue;
+        const QRectF pixel = canvas->mapToScene(QRect(pos, QSize(1, 1))).boundingRect();
+        QStringList wires;
+        for (QGraphicsItem *hit : scene->items(pixel)) {
+            if (dynamic_cast<WireItem *>(hit))
+                wires << hit->data(EditorScene::IdKey).toString();
+        }
+        if (wires == QStringList{ wireId }) {
+            clickScene(segment.center());
+            clicked = true;
+            break;
+        }
+    }
+    QVERIFY2(clicked, "no segment in view free of other wires");
+    QCOMPARE(scene->selectedWireId(), wireId);
+    QCOMPARE(QApplication::focusWidget(), canvas);
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Delete);
+    QVERIFY(!window->project().wire(wireId));
+}
+
+void TestTutorial::clickRingedWidget(QWidget *expected)
+{
+    QVERIFY(expected);
+    QCOMPARE(controller->ringTargets().widgets, QList<QWidget *>{ expected });
+    QTest::mouseClick(expected, Qt::LeftButton);
+}
+
+void TestTutorial::checkTextsShowWhole()
+{
+    QCoreApplication::processEvents(); // the panel's relayout is posted
+    const auto *scroll = named<QWidget>("tutorialPanel")->findChild<QScrollArea *>();
+    QVERIFY(scroll);
+    for (const char *name : { "tutorialStepLabel", "tutorialTitleLabel", "tutorialTextLabel",
+                              "tutorialInstructionLabel" }) {
+        const auto *label = named<QLabel>(name);
+        QVERIFY2(label->height() >= label->heightForWidth(label->width()), name);
+        const QRect shown(label->mapTo(scroll->viewport(), QPoint()), label->size());
+        QVERIFY2(scroll->viewport()->rect().contains(shown), name);
+    }
+    for (const char *name : { "tutorialBackButton", "tutorialNextButton", "tutorialSaveButton",
+                              "tutorialSkipButton" }) {
+        const auto *button = named<QPushButton>(name);
+        if (button->isVisible())
+            QVERIFY2(button->width() >= button->sizeHint().width(), name);
+    }
+}
+
+void TestTutorial::goOn(int number)
+{
+    QCOMPARE(tutorial().step(), number - 1);
+    QVERIFY(tutorial().isStepDone());
+    auto *next = named<QPushButton>("tutorialNextButton");
+    QCOMPARE(controller->ringTargets().widgets, QList<QWidget *>{ next });
+    checkTextsShowWhole();
+    if (QTest::currentTestFailed())
+        return;
+    QVERIFY(saveScreenshot(*window, QStringLiteral("f11"),
+                           QStringLiteral("step-%1").arg(number, 2, 10, QLatin1Char('0'))));
+    QTest::mouseClick(next, Qt::LeftButton);
+    QCOMPARE(tutorial().step(), number);
 }
 
 void TestTutorial::startShowsStepOne()
@@ -1154,6 +1351,287 @@ void TestTutorial::fitAfterTheTutorialFitsThePanel()
     QTRY_VERIFY(!named<RingOverlay>("tutorialRingOverlay"));
     named<QAction>("fitAction")->trigger();
     QVERIFY(!canvas->viewport()->rect().contains(canvas->mapFromScene(spot).boundingRect()));
+}
+
+// All 18 steps in Russian by the learner's own drags and clicks, following the rings; Next only
+// once a step is done. Each step's actions and facts are a function, so that a failed check stops
+// the walk.
+void TestTutorial::roadmapScenarioWalksTheTutorial()
+{
+    Project &project = window->project();
+    const Simulation &simulation = window->simulation();
+    chooseLanguage(QStringLiteral("ru"));
+    QCOMPARE(currentLanguage(), Language::Russian);
+    chooseTutorial();
+    controller = window->findChild<TutorialController *>();
+    QVERIFY(controller);
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Шаг 1 из 18"));
+
+    const auto placedAt = [&](const char *designation, int module) {
+        const PlacedDevice *device = project.device(id(QString::fromLatin1(designation)));
+        return device && device->row == 0 && device->module == module;
+    };
+    const auto socketOf = [&](const char *type) {
+        const auto load
+                = std::ranges::find(project.loads(), QString::fromLatin1(type), &PlacedLoad::type);
+        return load == project.loads().end() ? QString() : load->socket;
+    };
+    const auto loads = { "ceiling-lamp#1",    "ceiling-lamp#2", "tv#1",
+                         "air-conditioner#1", "kettle#1",       "microwave#1" };
+    const auto electronics
+            = { "ceiling-lamp#1", "ceiling-lamp#2", "tv#1", "air-conditioner#1", "microwave#1" };
+    QWidget *surgeButton = toolButton("simulationToolBar", "surgeAction");
+
+    const QList<std::function<void()>> steps = {
+        // 1 The panel: there is nothing to do.
+        [&] { QVERIFY(project.devices().isEmpty()); },
+        // 2 Main breaker
+        [&] {
+            dropOnRing();
+            QVERIFY(placedAt("QF1", 0));
+        },
+        // 3 Voltage relay
+        [&] {
+            dropOnRing();
+            QVERIFY(placedAt("KV1", 2));
+        },
+        // 4 RCD
+        [&] {
+            dropOnRing();
+            QVERIFY(placedAt("QD1", 4));
+        },
+        // 5 Line breakers
+        [&] {
+            for (int i = 0; i < 3; ++i)
+                dropOnRing();
+            QVERIFY(placedAt("QF2", 6));
+            QVERIFY(placedAt("QF3", 7));
+            QVERIFY(placedAt("QF4", 8));
+            QCOMPARE(project.devices().size(), 6);
+        },
+        // 6 Wire the feed
+        [&] {
+            wireOnRings();
+            QVERIFY(hasWire(QStringLiteral("supply:L"), QStringLiteral("QF1:1"), 10));
+            QVERIFY(hasWire(QStringLiteral("supply:N"), QStringLiteral("QF1:3"), 10));
+            QVERIFY(hasWire(QStringLiteral("supply:PE"), QStringLiteral("pebar:1"), 10));
+            QCOMPARE(project.wires().size(), 3);
+        },
+        // 7 Through the relay
+        [&] {
+            wireOnRings();
+            QVERIFY(hasWire(QStringLiteral("QF1:2"), QStringLiteral("KV1:1"), 10));
+            QVERIFY(hasWire(QStringLiteral("QF1:4"), QStringLiteral("KV1:N1"), 10));
+            QVERIFY(hasWire(QStringLiteral("KV1:2"), QStringLiteral("QD1:1"), 10));
+            QVERIFY(hasWire(QStringLiteral("KV1:N2"), QStringLiteral("QD1:N1"), 10));
+            QCOMPARE(project.wires().size(), 7);
+        },
+        // 8 To the lines
+        [&] {
+            wireOnRings();
+            QVERIFY(hasWire(QStringLiteral("QD1:2"), QStringLiteral("QF2:1"), 10));
+            QVERIFY(hasWire(QStringLiteral("QF2:1"), QStringLiteral("QF3:1"), 10));
+            QVERIFY(hasWire(QStringLiteral("QF3:1"), QStringLiteral("QF4:1"), 10));
+            QVERIFY(hasWire(QStringLiteral("QD1:N2"), QStringLiteral("nbar:1"), 10));
+            QCOMPARE(project.wires().size(), 11);
+        },
+        // 9 Lighting line
+        [&] {
+            dropOnRing();
+            dropOnRing();
+            wireOnRings();
+            const PlacedLoad *lamp1 = project.load(id(QStringLiteral("ceiling-lamp#1")));
+            const PlacedLoad *lamp2 = project.load(id(QStringLiteral("ceiling-lamp#2")));
+            QVERIFY(lamp1 && lamp2);
+            QCOMPARE(lamp1->position, QPointF(0, 270));
+            QCOMPARE(lamp2->position, QPointF(45, 270));
+            QVERIFY(hasWire(QStringLiteral("QF2:2"), QStringLiteral("ceiling-lamp#1:L"), 1.5));
+            QVERIFY(hasWire(QStringLiteral("nbar:2"), QStringLiteral("ceiling-lamp#1:N"), 1.5));
+            QVERIFY(hasWire(QStringLiteral("pebar:2"), QStringLiteral("ceiling-lamp#1:PE"), 1.5));
+            for (const char *terminal : { "L", "N", "PE" }) {
+                QVERIFY2(hasWire(QStringLiteral("ceiling-lamp#1:") + QLatin1String(terminal),
+                                 QStringLiteral("ceiling-lamp#2:") + QLatin1String(terminal), 1.5),
+                         terminal);
+            }
+            QCOMPARE(project.wires().size(), 17);
+        },
+        // 10 Socket lines: the tutorial has placed and wired the sockets; the learner plugs in.
+        [&] {
+            QCOMPARE(project.wires().size(), 29);
+            dropOnRing();
+            dropOnRing();
+            QVERIFY(project.load(id(QStringLiteral("socket#3"))));
+            const PlacedLoad socket3 = *project.load(id(QStringLiteral("socket#3")));
+            // On the ringed socket, above each plug place: it goes into the place nearest.
+            for (int place = 1; place <= 2; ++place) {
+                dropOnRing(QPointF(project.plugPlaceRect(socket3, place).center().x(),
+                                   controller->ringTargets().scene.value(0).center().y()));
+            }
+            QCOMPARE(socketOf("tv"), id(QStringLiteral("socket#1")));
+            QCOMPARE(socketOf("air-conditioner"), id(QStringLiteral("socket#2")));
+            QCOMPARE(project.pluggedInto(socket3.id),
+                     (QStringList{ id(QStringLiteral("kettle#1")),
+                                   id(QStringLiteral("microwave#1")) }));
+        },
+        // 11 Power on
+        [&] {
+            clickToolButton("simulationToolBar", "speed10Action");
+            switchOnRing(); // QF1
+            QCOMPARE(tutorial().nextAction()->kind, TutorialAction::Kind::Wait);
+            QTRY_VERIFY_WITH_TIMEOUT(tutorial().nextAction()->kind == TutorialAction::Kind::Switch,
+                                     20000);
+            while (tutorial().nextAction() && !QTest::currentTestFailed())
+                switchOnRing();
+            QCOMPARE(simulation.relayState(id(QStringLiteral("KV1"))), RelayState::Closed);
+            for (const char *device : { "QF1", "QD1", "QF2", "QF3", "QF4" })
+                QVERIFY2(simulation.isOn(id(QString::fromLatin1(device))), device);
+            for (const char *load : loads) {
+                QVERIFY2(simulation.isOn(id(QString::fromLatin1(load))), load);
+                QVERIFY2(simulation.isEnergized(id(QString::fromLatin1(load))), load);
+            }
+        },
+        // 12 Overload, at ×60 as the text suggests
+        [&] {
+            dropOnRing();
+            QCOMPARE(socketOf("washing-machine"), id(QStringLiteral("socket#4")));
+            switchOnRing();
+            clickToolButton("simulationToolBar", "speed60Action");
+            const QString qf4 = id(QStringLiteral("QF4"));
+            QTRY_COMPARE_WITH_TIMEOUT(simulation.tripCause(qf4), TripCause::Overload, 30000);
+            switchOnRing(); // the washing machine off
+            switchOnRing(); // QF4
+            QVERIFY(!simulation.isOn(id(QStringLiteral("washing-machine#1"))));
+            QVERIFY(simulation.isOn(qf4));
+            QVERIFY(simulation.isEnergized(id(QStringLiteral("kettle#1"))));
+        },
+        // 13 Short circuit
+        [&] {
+            chooseOnRing("shortCircuitAction");
+            const QString qf3 = id(QStringLiteral("QF3"));
+            QTRY_COMPARE(simulation.tripCause(qf3), TripCause::ShortCircuit);
+            chooseOnRing("removeFaultAction");
+            switchOnRing();
+            QCOMPARE(simulation.fault(id(QStringLiteral("socket#1"))), Fault::None);
+            QVERIFY(simulation.isOn(qf3));
+            QVERIFY(simulation.isEnergized(id(QStringLiteral("tv#1"))));
+        },
+        // 14 Leakage
+        [&] {
+            chooseOnRing("leakageAction");
+            const QString qd1 = id(QStringLiteral("QD1"));
+            QTRY_COMPARE(simulation.tripCause(qd1), TripCause::Leakage);
+            chooseOnRing("removeFaultAction");
+            switchOnRing();
+            QCOMPARE(simulation.fault(id(QStringLiteral("kettle#1"))), Fault::None);
+            QVERIFY(simulation.isOn(qd1));
+            QVERIFY(simulation.isEnergized(id(QStringLiteral("kettle#1"))));
+        },
+        // 15 Bypassed relay
+        [&] {
+            wireOnRings();
+            QVERIFY(hasWire(QStringLiteral("QF1:2"), QStringLiteral("QD1:1"), 10));
+            clickRingedWidget(surgeButton);
+            QVERIFY(simulation.isSurging());
+            for (const char *load : electronics)
+                QTRY_VERIFY2(simulation.isBurned(id(QString::fromLatin1(load))), load);
+            QVERIFY(!simulation.isBurned(id(QStringLiteral("kettle#1"))));
+        },
+        // 16 Repair
+        [&] {
+            deleteWireOnRing();
+            chooseOnRing("replaceAction"); // the TV; the tutorial replaces the rest
+            QVERIFY(!hasWire(QStringLiteral("QF1:2"), QStringLiteral("QD1:1"), 10));
+            for (const char *load : loads)
+                QVERIFY2(!simulation.isBurned(id(QString::fromLatin1(load))), load);
+        },
+        // 17 Relay at work
+        [&] {
+            QTRY_VERIFY_WITH_TIMEOUT(tutorial().nextAction()->kind == TutorialAction::Kind::Surge,
+                                     20000);
+            clickRingedWidget(surgeButton);
+            QCOMPARE(simulation.relayState(id(QStringLiteral("KV1"))), RelayState::CutOff);
+            QTRY_VERIFY_WITH_TIMEOUT(tutorial().isStepDone(), 20000);
+            QVERIFY(!simulation.isSurging());
+            QCOMPARE(simulation.relayState(id(QStringLiteral("KV1"))), RelayState::Closed);
+            for (const char *load : loads)
+                QVERIFY2(!simulation.isBurned(id(QString::fromLatin1(load))), load);
+        },
+    };
+    for (int number = 1; number <= steps.size(); ++number) {
+        steps.at(number - 1)();
+        if (QTest::currentTestFailed())
+            return;
+        goOn(number);
+        if (QTest::currentTestFailed())
+            return;
+        QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Шаг %1 из 18").arg(number + 1));
+    }
+
+    // 18 Done: saving ends the tutorial.
+    auto *save = named<QPushButton>("tutorialSaveButton");
+    QCOMPARE(named<QPushButton>("tutorialNextButton")->text(), QStringLiteral("Завершить"));
+    QCOMPARE(controller->ringTargets().widgets, QList<QWidget *>{ save });
+    checkTextsShowWhole();
+    if (QTest::currentTestFailed())
+        return;
+    QVERIFY(saveScreenshot(*window, "f11", "step-18"));
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("panel.panel"));
+    // A learner types once the caret shows in the file name field: the dialog can report itself
+    // active before its field has the focus, and keys sent before then leave "/" selected.
+    const bool opened = onModal<QFileDialog>(
+            [&](QFileDialog &d) {
+                QTRY_VERIFY(d.focusWidget() && d.focusWidget()->hasFocus());
+                typeInFileDialog(d, path);
+            },
+            [&] { clickRingedWidget(save); }, "saveDialog");
+    QVERIFY(opened);
+    QTRY_VERIFY(!named<QDockWidget>("tutorialDock"));
+    controller = nullptr;
+    QVERIFY(!window->isTutorialRunning());
+    QVERIFY(Settings::savedTutorialEnded());
+    QVERIFY(QFileInfo::exists(path));
+    QCOMPARE(window->filePath(), path);
+    QVERIFY(!window->isWindowModified());
+    QCOMPARE(window->undoStack().count(), 0);
+    QCOMPARE(countItems(scene, QStringLiteral("tutorialRing")), 0);
+
+    // The editor allows everything again: a drop on a free slot places a device.
+    const QPoint freeSlot = viewportPoint(canvas, scene->slotRect(0, 10, 1).center());
+    QVERIFY(canvas->viewport()->rect().contains(freeSlot));
+    dropPreset(canvas, palette, "breaker-1p-c16", freeSlot);
+    QCOMPARE(project.devices().size(), 7);
+    QCOMPARE(project.designation(project.devices().last().id), QStringLiteral("QF5"));
+    QCOMPARE(project.devices().last().module, 10);
+    QVERIFY(window->isWindowModified());
+    QVERIFY(saveScreenshot(*window, "f11", "scenario-end"));
+}
+
+// Steps 6, 11, 15 and 17 at their start in Kazakh and in English, with every text whole.
+void TestTutorial::scenarioInKazakhAndEnglish()
+{
+    struct Case
+    {
+        const char *code;
+        const char *stepLabel; // of step 6
+    };
+    for (const Case &language : { Case{ "kk", "Қадам 6 / 18" }, Case{ "en", "Step 6 of 18" } }) {
+        const QString code = QString::fromLatin1(language.code);
+        chooseLanguage(code);
+        for (const int number : { 6, 11, 15, 17 }) {
+            QVERIFY(start(number - 1));
+            QCOMPARE(tutorial().step(), number - 1);
+            if (number == 6)
+                QCOMPARE(text("tutorialStepLabel"), QString::fromUtf8(language.stepLabel));
+            checkTextsShowWhole();
+            if (QTest::currentTestFailed())
+                return;
+            QVERIFY(saveScreenshot(
+                    *window, "f11",
+                    QStringLiteral("%1-%2").arg(code).arg(number, 2, 10, QLatin1Char('0'))));
+        }
+    }
 }
 
 QTEST_MAIN(TestTutorial)

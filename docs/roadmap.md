@@ -24,7 +24,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F09 | Protection and faults | ☑ |
 | F10 | Project files | ☑ |
 | F10a | Voltage relay | ☑ |
-| F11 | Tutorial: single-phase apartment panel | ☐ |
+| F11 | Tutorial: single-phase apartment panel | ☑ |
 | F12 | Properties and engineering details | ☐ |
 | F13 | Parts list | ☐ |
 | F14 | Panel printout | ☐ |
