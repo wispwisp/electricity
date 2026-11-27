@@ -672,7 +672,7 @@ QString TestEngineering::clippedCaption()
         if (label->isVisible() && !label->wordWrap() && label->width() < label->sizeHint().width())
             return label->text();
     }
-    return QString();
+    return {};
 }
 
 void TestEngineering::russianAndKazakhCaptionsFit()
