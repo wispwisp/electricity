@@ -162,6 +162,12 @@ QString eventText(const Project &project, const SimulationEvent &event)
                     .arg(std::lround(event.voltage));
         return {};
     case Kind::Cleared:
+    case Kind::SwitchedOn:
+    case Kind::SwitchedOff:
+    case Kind::FaultChanged:
+    case Kind::FaultResistanceSet:
+    case Kind::RelayClosed:
+    case Kind::RelayLostPower:
         break;
     }
     return {};

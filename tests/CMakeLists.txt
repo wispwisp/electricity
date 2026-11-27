@@ -21,6 +21,7 @@ add_core_test(tst_voltagerelay core/tst_voltagerelay.cpp)
 add_core_test(tst_engineering core/tst_engineering.cpp)
 add_core_test(tst_surge core/tst_surge.cpp)
 add_core_test(tst_tutorial core/tst_tutorial.cpp)
+add_core_test(tst_results core/tst_results.cpp)
 
 add_test(NAME qt_version_pin_accepts_pinned
          COMMAND ${CMAKE_COMMAND} -DQt6_VERSION=6.12.0 -P ${PROJECT_SOURCE_DIR}/cmake/QtVersion.cmake)

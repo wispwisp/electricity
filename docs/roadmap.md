@@ -26,7 +26,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F10a | Voltage relay | ☑ |
 | F11 | Tutorial: single-phase apartment panel | ☑ |
 | F12 | Engineering values | ☑ |
-| F12b | Reading the results | ☐ |
+| F12b | Reading the results | ◐ |
 | F13 | Parts list | ☐ |
 | F14 | Panel printout | ☐ |
 | F15 | Single-line diagram | ☐ |
@@ -306,6 +306,9 @@ and in Russian and Kazakh.
 ## F12b. Reading the results
 
 Split from F12 on 2026-11-27.
+Design:
+[docs/superpowers/specs/2026-11-27-f12b-reading-results-design.md](superpowers/specs/2026-11-27-f12b-reading-results-design.md);
+decisions in [0035](adr/0035-reading-the-results.md).
 
 **Goal:** the event log dock and the currents table, to read results closely.
 

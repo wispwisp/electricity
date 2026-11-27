@@ -51,7 +51,14 @@ struct SimulationEvent
         Cleared,
         CutOff, // a voltage relay opened on a bad voltage
         Surge,
-        BurnedOut
+        BurnedOut,
+        // log-only, emitted by logged() alone
+        SwitchedOn, // a device or load the user switched on (not a reset)
+        SwitchedOff,
+        FaultChanged,       // fault: the new one, None removes it
+        FaultResistanceSet, // resistance
+        RelayClosed,        // a voltage relay closing after its power-up delay; voltage: its input
+        RelayLostPower // a waiting or closed relay losing power (a cut-off one: Cleared CutOff)
     };
     Kind kind = Kind::Tripped;
     // Cleared: the condition it ends, Tripped, Overloaded (a wire's or an RCD's heat), Dangerous,
@@ -66,6 +73,8 @@ struct SimulationEvent
     double voltage = 0;
     double limit = 0; // A: In, IΔn or the wire's ampacity; V: the relay limit crossed (CutOff)
     double time = 0;  // s, elapsed() when it happened
+    Fault fault = Fault::None; // FaultChanged
+    double resistance = 0;     // Ω, FaultResistanceSet
 };
 
 // The live circuit of a project: on/off settings, trips, faults, heat, voltage relays and burned
@@ -144,6 +153,9 @@ signals:
     void heated();
     // after the solved() or heated() of the solve or step that settled it
     void occurred(const SimulationEvent &event);
+    // every event of occurred() and the log-only kinds, in the order they happened; for an event of
+    // occurred(), right after it
+    void logged(const SimulationEvent &event);
 
 private:
     struct LoadResult

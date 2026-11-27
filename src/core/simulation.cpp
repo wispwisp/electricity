@@ -159,6 +159,12 @@ bool Simulation::setOn(const QString &id, bool on)
         return false;
     const bool wasTripped = clearTrip(id);
     const bool changes = wasTripped || isOn(id) != on;
+    // a reset is logged as the Cleared event that ends the trip
+    if (changes && !wasTripped)
+        m_events.append({ .kind = on ? SimulationEvent::Kind::SwitchedOn
+                                     : SimulationEvent::Kind::SwitchedOff,
+                          .id = id,
+                          .time = m_elapsed });
     m_on.insert(id, on);
     if (changes)
         solve();
@@ -210,6 +216,10 @@ bool Simulation::setFault(const QString &loadId, Fault fault)
     const bool changes = this->fault(loadId) != fault;
     m_faults.insert(loadId, fault);
     if (changes) {
+        m_events.append({ .kind = SimulationEvent::Kind::FaultChanged,
+                          .id = loadId,
+                          .time = m_elapsed,
+                          .fault = fault });
         m_faultResistances.remove(loadId);
         solve();
     }
@@ -242,8 +252,13 @@ bool Simulation::setFaultResistance(const QString &loadId, double ohms)
         return false;
     const bool changes = faultResistance(loadId) != ohms;
     m_faultResistances.insert(loadId, ohms);
-    if (changes)
+    if (changes) {
+        m_events.append({ .kind = SimulationEvent::Kind::FaultResistanceSet,
+                          .id = loadId,
+                          .time = m_elapsed,
+                          .resistance = ohms });
         solve();
+    }
     return true;
 }
 
@@ -659,9 +674,16 @@ void Simulation::relayEvent(const QString &id, const VoltageRelaySpec &spec,
         if (before == RelayState::CutOff)
             m_events.append(
                     { .kind = Kind::Cleared, .ends = Kind::CutOff, .id = id, .time = m_elapsed });
+        else
+            m_events.append({ .kind = Kind::RelayLostPower, .id = id, .time = m_elapsed });
+        break;
+    case RelayChange::Closed:
+        m_events.append({ .kind = Kind::RelayClosed,
+                          .id = id,
+                          .voltage = relay.voltage(),
+                          .time = m_elapsed });
         break;
     case RelayChange::None:
-    case RelayChange::Closed:
         break;
     }
 }
@@ -749,8 +771,12 @@ void Simulation::storeResults()
 void Simulation::emitEvents()
 {
     const QList<SimulationEvent> events = std::exchange(m_events, {});
-    for (const SimulationEvent &event : events)
-        emit occurred(event);
+    for (const SimulationEvent &event : events) {
+        // the log-only kinds come last in the enum
+        if (event.kind < SimulationEvent::Kind::SwitchedOn)
+            emit occurred(event);
+        emit logged(event);
+    }
 }
 
 QList<SimulationEvent> Simulation::earliestThermalTrips(double &seconds) const
