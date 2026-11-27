@@ -221,94 +221,94 @@
 <context>
     <name>EditorScene</name>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="308"/>
-        <location filename="../src/app/editorscene.cpp" line="708"/>
-        <location filename="../src/app/editorscene.cpp" line="721"/>
+        <location filename="../src/app/editorscene.cpp" line="318"/>
+        <location filename="../src/app/editorscene.cpp" line="719"/>
+        <location filename="../src/app/editorscene.cpp" line="732"/>
         <source>Click a terminal to start a wire.</source>
         <translation>Щёлкните клемму, чтобы начать провод.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="334"/>
+        <location filename="../src/app/editorscene.cpp" line="344"/>
         <source>Supply</source>
         <translation>Ввод</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="335"/>
+        <location filename="../src/app/editorscene.cpp" line="345"/>
         <location filename="../src/app/tutorialtext.cpp" line="55"/>
         <source>Short circuit</source>
         <translation>Короткое замыкание</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="336"/>
+        <location filename="../src/app/editorscene.cpp" line="346"/>
         <location filename="../src/app/tutorialtext.cpp" line="57"/>
         <source>Leakage</source>
         <translation>Утечка тока</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="337"/>
+        <location filename="../src/app/editorscene.cpp" line="347"/>
         <location filename="../src/app/tutorialtext.cpp" line="59"/>
         <source>Earth fault</source>
         <translation>Замыкание на корпус</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="338"/>
+        <location filename="../src/app/editorscene.cpp" line="348"/>
         <location filename="../src/app/tutorialtext.cpp" line="63"/>
         <source>Remove fault</source>
         <translation>Убрать неисправность</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="339"/>
+        <location filename="../src/app/editorscene.cpp" line="349"/>
         <location filename="../src/app/tutorialtext.cpp" line="132"/>
         <source>Replace</source>
         <translation>Заменить</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="502"/>
+        <location filename="../src/app/editorscene.cpp" line="512"/>
         <source>The test button works only when the RCD is on and has power</source>
         <translation>Кнопка «Тест» работает, только когда УЗО включено и под напряжением</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="683"/>
+        <location filename="../src/app/editorscene.cpp" line="693"/>
         <source>Click the second terminal. Esc cancels.</source>
         <translation>Щёлкните вторую клемму. Esc — отмена.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="713"/>
+        <location filename="../src/app/editorscene.cpp" line="724"/>
         <source>These terminals are already joined by a wire.</source>
         <translation>Эти клеммы уже соединены проводом.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="759"/>
+        <location filename="../src/app/editorscene.cpp" line="770"/>
         <source>This bar hole already has a wire.</source>
         <translation>В этом гнезде шины уже есть провод.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="760"/>
+        <location filename="../src/app/editorscene.cpp" line="771"/>
         <source>This terminal already has two wires.</source>
         <translation>К этой клемме уже подключены два провода.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="780"/>
+        <location filename="../src/app/editorscene.cpp" line="791"/>
         <source>Devices go on a DIN rail inside the enclosure.</source>
         <translation>Аппараты ставятся на DIN-рейку внутри щита.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="786"/>
+        <location filename="../src/app/editorscene.cpp" line="797"/>
         <source>No room here: another device is in the way.</source>
         <translation>Здесь нет места: мешает другой аппарат.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="859"/>
+        <location filename="../src/app/editorscene.cpp" line="870"/>
         <source>Loads go outside the enclosure.</source>
         <translation>Нагрузки размещаются вне щита.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="862"/>
+        <location filename="../src/app/editorscene.cpp" line="873"/>
         <source>No room here: something is in the way.</source>
         <translation>Здесь нет места: что-то мешает.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="865"/>
+        <location filename="../src/app/editorscene.cpp" line="876"/>
         <source>This socket already has two appliances.</source>
         <translation>В эту розетку уже включены два прибора.</translation>
     </message>
@@ -429,237 +429,242 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="463"/>
+        <location filename="../src/app/mainwindow.cpp" line="476"/>
         <source>Skip the tutorial? You can start it again from Help → Tutorial.</source>
         <translation>Пропустить обучение? Его можно начать снова: Справка → Обучение.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="474"/>
-        <location filename="../src/app/mainwindow.cpp" line="565"/>
-        <location filename="../src/app/mainwindow.cpp" line="570"/>
+        <location filename="../src/app/mainwindow.cpp" line="489"/>
+        <location filename="../src/app/mainwindow.cpp" line="581"/>
+        <location filename="../src/app/mainwindow.cpp" line="586"/>
         <source>Tutorial</source>
         <translation>Обучение</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="529"/>
+        <location filename="../src/app/mainwindow.cpp" line="544"/>
         <source>File</source>
         <translation>Файл</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="530"/>
+        <location filename="../src/app/mainwindow.cpp" line="545"/>
         <source>New</source>
         <translation>Создать</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="531"/>
+        <location filename="../src/app/mainwindow.cpp" line="546"/>
         <source>Open…</source>
         <translation>Открыть…</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="532"/>
+        <location filename="../src/app/mainwindow.cpp" line="547"/>
         <source>Open Recent</source>
         <translation>Недавние файлы</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="533"/>
-        <location filename="../src/app/mainwindow.cpp" line="636"/>
+        <location filename="../src/app/mainwindow.cpp" line="548"/>
+        <location filename="../src/app/mainwindow.cpp" line="652"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="534"/>
+        <location filename="../src/app/mainwindow.cpp" line="549"/>
         <source>Save As…</source>
         <translation>Сохранить как…</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="535"/>
+        <location filename="../src/app/mainwindow.cpp" line="550"/>
         <source>Quit</source>
         <translation>Выход</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="537"/>
-        <location filename="../src/app/mainwindow.cpp" line="538"/>
+        <location filename="../src/app/mainwindow.cpp" line="552"/>
+        <location filename="../src/app/mainwindow.cpp" line="553"/>
         <source>Edit</source>
         <translation>Правка</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="539"/>
+        <location filename="../src/app/mainwindow.cpp" line="554"/>
         <source>Undo</source>
         <translation>Отменить</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="540"/>
+        <location filename="../src/app/mainwindow.cpp" line="555"/>
         <source>Redo</source>
         <translation>Повторить</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="541"/>
+        <location filename="../src/app/mainwindow.cpp" line="556"/>
         <source>Wire</source>
         <translation>Провод</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="542"/>
+        <location filename="../src/app/mainwindow.cpp" line="557"/>
         <source>Draw wires: click one terminal, then another.</source>
         <translation>Провода: щёлкните одну клемму, затем другую.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="543"/>
+        <location filename="../src/app/mainwindow.cpp" line="558"/>
         <source>Section of new wires</source>
         <translation>Сечение новых проводов</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="548"/>
+        <location filename="../src/app/mainwindow.cpp" line="563"/>
         <source>Simulation</source>
         <translation>Симуляция</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="549"/>
+        <location filename="../src/app/mainwindow.cpp" line="564"/>
         <source>Time</source>
         <translation>Время</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="550"/>
+        <location filename="../src/app/mainwindow.cpp" line="565"/>
         <source>Pause</source>
         <translation>Пауза</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="551"/>
+        <location filename="../src/app/mainwindow.cpp" line="566"/>
         <location filename="../src/app/tutorialtext.cpp" line="135"/>
         <source>Voltage surge</source>
         <translation>Скачок напряжения</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="553"/>
+        <location filename="../src/app/mainwindow.cpp" line="568"/>
         <source>Raises the supply to 350 V for 10 s, as when the neutral breaks in the building.</source>
         <translation>Поднимает напряжение на вводе до 350 В на 10 с, как при обрыве нуля в доме.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="555"/>
+        <location filename="../src/app/mainwindow.cpp" line="570"/>
         <source>Delete</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="556"/>
+        <location filename="../src/app/mainwindow.cpp" line="571"/>
         <source>View</source>
         <translation>Вид</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="557"/>
+        <location filename="../src/app/mainwindow.cpp" line="572"/>
         <source>Fit to window</source>
         <translation>По размеру окна</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="558"/>
+        <location filename="../src/app/mainwindow.cpp" line="573"/>
         <source>Show currents</source>
         <translation>Показывать токи</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="559"/>
+        <location filename="../src/app/mainwindow.cpp" line="574"/>
         <source>Settings</source>
         <translation>Настройки</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="560"/>
+        <location filename="../src/app/mainwindow.cpp" line="575"/>
         <source>Theme</source>
         <translation>Тема</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="561"/>
+        <location filename="../src/app/mainwindow.cpp" line="576"/>
         <source>Dark</source>
         <translation>Тёмная</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="562"/>
+        <location filename="../src/app/mainwindow.cpp" line="577"/>
         <source>Light</source>
         <translation>Светлая</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="563"/>
+        <location filename="../src/app/mainwindow.cpp" line="578"/>
+        <source>Show engineering details</source>
+        <translation>Показывать инженерные параметры</translation>
+    </message>
+    <message>
+        <location filename="../src/app/mainwindow.cpp" line="579"/>
         <source>Language</source>
         <translation>Язык</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="564"/>
+        <location filename="../src/app/mainwindow.cpp" line="580"/>
         <source>Help</source>
         <translation>Справка</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="566"/>
+        <location filename="../src/app/mainwindow.cpp" line="582"/>
         <source>Components</source>
         <translation>Компоненты</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="567"/>
+        <location filename="../src/app/mainwindow.cpp" line="583"/>
         <source>Properties</source>
         <translation>Свойства</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="595"/>
+        <location filename="../src/app/mainwindow.cpp" line="611"/>
         <source>Supply %1 V</source>
         <translation>Ввод %1 В</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="608"/>
+        <location filename="../src/app/mainwindow.cpp" line="624"/>
         <source>Ready</source>
         <translation>Готово</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="631"/>
+        <location filename="../src/app/mainwindow.cpp" line="647"/>
         <source>Save changes to the new project?</source>
         <translation>Сохранить изменения в новом проекте?</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="632"/>
+        <location filename="../src/app/mainwindow.cpp" line="648"/>
         <source>Save changes to %1?</source>
         <translation>Сохранить изменения в %1?</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="638"/>
+        <location filename="../src/app/mainwindow.cpp" line="654"/>
         <source>Don&apos;t Save</source>
         <translation>Не сохранять</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="640"/>
+        <location filename="../src/app/mainwindow.cpp" line="656"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="667"/>
+        <location filename="../src/app/mainwindow.cpp" line="683"/>
         <source>%1 was saved by a newer version of Electricity. Update the app to open it.</source>
         <translation>%1 сохранён более новой версией Electricity. Обновите программу, чтобы открыть его.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="673"/>
+        <location filename="../src/app/mainwindow.cpp" line="689"/>
         <source>%1 is not an Electricity panel file, or it is damaged.</source>
         <translation>%1 — не файл щита Electricity, или он повреждён.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="737"/>
+        <location filename="../src/app/mainwindow.cpp" line="753"/>
         <source>Can&apos;t save %1: %2</source>
         <translation>Не удалось сохранить %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="757"/>
+        <location filename="../src/app/mainwindow.cpp" line="773"/>
         <source>Untitled</source>
         <translation>Без имени</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="765"/>
+        <location filename="../src/app/mainwindow.cpp" line="781"/>
         <source>Save As</source>
         <translation>Сохранить как</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="765"/>
+        <location filename="../src/app/mainwindow.cpp" line="781"/>
         <source>Open</source>
         <translation>Открыть</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="766"/>
+        <location filename="../src/app/mainwindow.cpp" line="782"/>
         <source>Panel projects (*.panel)</source>
         <translation>Проекты щитов (*.panel)</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="811"/>
+        <location filename="../src/app/mainwindow.cpp" line="827"/>
         <source>Can&apos;t find %1; it was moved or deleted.</source>
         <translation>Не удаётся найти %1: файл перемещён или удалён.</translation>
     </message>
@@ -680,147 +685,185 @@
 <context>
     <name>PropertiesPanel</name>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="240"/>
+        <location filename="../src/app/propertiespanel.cpp" line="314"/>
         <source>Select a device on the panel to see its properties.</source>
         <translation>Выберите аппарат на щите, чтобы увидеть его свойства.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="241"/>
+        <location filename="../src/app/propertiespanel.cpp" line="315"/>
         <source>Enclosure</source>
         <translation>Корпус щита</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="242"/>
+        <location filename="../src/app/propertiespanel.cpp" line="317"/>
+        <source>Engineering</source>
+        <translation>Инженерные параметры</translation>
+    </message>
+    <message>
+        <location filename="../src/app/propertiespanel.cpp" line="318"/>
+        <source>Thermal time constant</source>
+        <translation>Тепловая постоянная времени</translation>
+    </message>
+    <message>
+        <location filename="../src/app/propertiespanel.cpp" line="319"/>
+        <location filename="../src/app/propertiespanel.cpp" line="325"/>
+        <source> s</source>
+        <translation> с</translation>
+    </message>
+    <message>
+        <location filename="../src/app/propertiespanel.cpp" line="320"/>
+        <source>Upper limit</source>
+        <translation>Верхний предел</translation>
+    </message>
+    <message>
+        <location filename="../src/app/propertiespanel.cpp" line="321"/>
+        <location filename="../src/app/propertiespanel.cpp" line="323"/>
+        <source> V</source>
+        <translation> В</translation>
+    </message>
+    <message>
+        <location filename="../src/app/propertiespanel.cpp" line="322"/>
+        <source>Lower limit</source>
+        <translation>Нижний предел</translation>
+    </message>
+    <message>
+        <location filename="../src/app/propertiespanel.cpp" line="324"/>
+        <source>Back-on delay</source>
+        <translation>Задержка включения</translation>
+    </message>
+    <message>
+        <location filename="../src/app/propertiespanel.cpp" line="326"/>
         <source>Wire</source>
         <translation>Провод</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="243"/>
+        <location filename="../src/app/propertiespanel.cpp" line="327"/>
         <source>Section</source>
         <translation>Сечение</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="244"/>
+        <location filename="../src/app/propertiespanel.cpp" line="328"/>
         <source>Length</source>
         <translation>Длина</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="245"/>
+        <location filename="../src/app/propertiespanel.cpp" line="329"/>
         <source> m</source>
         <translation> м</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="247"/>
+        <location filename="../src/app/propertiespanel.cpp" line="331"/>
         <source>Applies to the whole cable: every wire between the same two places.</source>
         <translation>Применяется ко всему кабелю: ко всем проводам между теми же двумя местами.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="248"/>
+        <location filename="../src/app/propertiespanel.cpp" line="332"/>
         <source>Power</source>
         <translation>Мощность</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="249"/>
+        <location filename="../src/app/propertiespanel.cpp" line="333"/>
         <source> W</source>
         <translation> Вт</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="250"/>
+        <location filename="../src/app/propertiespanel.cpp" line="334"/>
         <source>Plugged in</source>
         <translation>В розетке</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="251"/>
+        <location filename="../src/app/propertiespanel.cpp" line="335"/>
         <source>Rating</source>
         <translation>Номинал</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="252"/>
+        <location filename="../src/app/propertiespanel.cpp" line="336"/>
         <source>Poles</source>
         <translation>Полюсы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="253"/>
+        <location filename="../src/app/propertiespanel.cpp" line="337"/>
         <source>Curve</source>
         <translation>Характеристика</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="254"/>
+        <location filename="../src/app/propertiespanel.cpp" line="338"/>
         <source>Residual current</source>
         <translation>Ток утечки</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="255"/>
+        <location filename="../src/app/propertiespanel.cpp" line="339"/>
         <source>Limits</source>
         <translation>Пределы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="256"/>
+        <location filename="../src/app/propertiespanel.cpp" line="340"/>
         <source>Size, modules</source>
         <translation>Размер, модулей</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="306"/>
+        <location filename="../src/app/propertiespanel.cpp" line="417"/>
         <source>Off above %1 V and below %2 V; back on %3 s after the voltage is normal</source>
         <translation>Отключает выше %1 В и ниже %2 В; включает через %3 с после возврата напряжения в норму</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="326"/>
+        <location filename="../src/app/propertiespanel.cpp" line="437"/>
         <source>Plugged into %1</source>
         <translation>Подключено к: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="327"/>
+        <location filename="../src/app/propertiespanel.cpp" line="438"/>
         <source>Not plugged in</source>
         <translation>Не подключено к розетке</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="334"/>
+        <location filename="../src/app/propertiespanel.cpp" line="445"/>
         <source>%1, %2 W</source>
         <translation>%1, %2 Вт</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="336"/>
+        <location filename="../src/app/propertiespanel.cpp" line="447"/>
         <source>Nothing plugged in</source>
         <translation>Ничего не подключено</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="365"/>
+        <location filename="../src/app/propertiespanel.cpp" line="316"/>
+        <location filename="../src/app/propertiespanel.cpp" line="476"/>
         <source>Supply</source>
         <translation>Ввод</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="367"/>
+        <location filename="../src/app/propertiespanel.cpp" line="478"/>
         <source>N bar</source>
         <translation>Шина N</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="369"/>
+        <location filename="../src/app/propertiespanel.cpp" line="480"/>
         <source>PE bar</source>
         <translation>Шина PE</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="398"/>
+        <location filename="../src/app/propertiespanel.cpp" line="509"/>
         <source>Remove the wires from terminals %1 first.</source>
         <translation>Сначала отключите провода от клемм %1.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="402"/>
+        <location filename="../src/app/propertiespanel.cpp" line="513"/>
         <source>Not enough room next to the device for more poles.</source>
         <translation>Рядом с аппаратом не хватает места для дополнительных полюсов.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="418"/>
+        <location filename="../src/app/propertiespanel.cpp" line="568"/>
         <source>Remove the wires from the bar holes that would be removed first.</source>
         <translation>Сначала отключите провода от гнёзд шин, которые будут убраны.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="420"/>
+        <location filename="../src/app/propertiespanel.cpp" line="570"/>
         <source>Move the loads below the enclosure first: they would run into other loads.</source>
         <translation>Сначала передвиньте нагрузки под щитом: они наткнутся на другие нагрузки.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="422"/>
+        <location filename="../src/app/propertiespanel.cpp" line="572"/>
         <source>Move or delete the devices on the rows that would be removed first.</source>
         <translation>Сначала переместите или удалите аппараты с рядов, которые будут убраны.</translation>
     </message>
@@ -853,7 +896,7 @@
 <context>
     <name>QFileDialog</name>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="719"/>
+        <location filename="../src/app/mainwindow.cpp" line="735"/>
         <location filename="../src/app/qtstrings.cpp" line="58"/>
         <source>%1 already exists.
 Do you want to replace it?</source>
@@ -1688,7 +1731,7 @@ Do you want to delete it anyway?</source>
         <translation>Сначала выберите %1.</translation>
     </message>
     <message>
-        <location filename="../src/app/tutorialcontroller.cpp" line="30"/>
+        <location filename="../src/app/tutorialcontroller.cpp" line="31"/>
         <source>Done. Press Next to go on.</source>
         <translation>Готово. Нажмите «Далее».</translation>
     </message>

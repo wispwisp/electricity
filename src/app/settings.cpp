@@ -49,6 +49,16 @@ void saveShowCurrents(bool shown)
     open().setValue(QStringLiteral("showCurrents"), shown);
 }
 
+bool savedEngineeringDetails()
+{
+    return open().value(QStringLiteral("engineeringDetails"), false).toBool();
+}
+
+void saveEngineeringDetails(bool shown)
+{
+    open().setValue(QStringLiteral("engineeringDetails"), shown);
+}
+
 // Given a folder that doesn't exist, the file dialog would open its parent with the folder's name
 // typed in as the file name.
 QString savedFileFolder()

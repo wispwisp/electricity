@@ -20,6 +20,9 @@ void saveTheme(Theme::Mode mode);
 // True when unset.
 bool savedShowCurrents();
 void saveShowCurrents(bool shown);
+// False when unset.
+bool savedEngineeringDetails();
+void saveEngineeringDetails(bool shown);
 // The folder of the file opened or saved last; when unset or no longer there, Documents, or home
 // without Documents.
 QString savedFileFolder();

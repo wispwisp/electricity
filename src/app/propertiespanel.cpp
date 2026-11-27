@@ -42,6 +42,15 @@ QComboBox *namedCombo(const char *name, QWidget *parent)
     combo->setObjectName(QString::fromLatin1(name));
     return combo;
 }
+
+QSpinBox *namedSpin(const char *name, int min, int max, QWidget *parent)
+{
+    auto *spin = new QSpinBox(parent);
+    spin->setObjectName(QString::fromLatin1(name));
+    spin->setRange(min, max);
+    spin->setKeyboardTracking(false);
+    return spin;
+}
 } // namespace
 
 PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, EditorScene &scene,
@@ -87,11 +96,48 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
     polesLayout->addWidget(m_polesValue);
     m_deviceForm->addRow(m_polesCaption, polesField);
     m_curveCaption = new QLabel(m_deviceBox);
-    m_curve = namedLabel("curveValueLabel", m_deviceBox);
-    m_deviceForm->addRow(m_curveCaption, m_curve);
+    // The curve is plain text, or a drop-down with the engineering details.
+    m_curveField = new QWidget(m_deviceBox);
+    auto *curveLayout = new QVBoxLayout(m_curveField);
+    curveLayout->setContentsMargins(0, 0, 0, 0);
+    m_curve = namedLabel("curveValueLabel", m_curveField);
+    m_curveCombo = namedCombo("curveCombo", m_curveField);
+    curveLayout->addWidget(m_curve);
+    curveLayout->addWidget(m_curveCombo);
+    m_deviceForm->addRow(m_curveCaption, m_curveField);
     m_residualCaption = new QLabel(m_deviceBox);
     m_residual = namedLabel("residualValueLabel", m_deviceBox);
     m_deviceForm->addRow(m_residualCaption, m_residual);
+    m_deviceEngineering = new QWidget(m_deviceBox);
+    auto *engineeringLayout = new QVBoxLayout(m_deviceEngineering);
+    engineeringLayout->setContentsMargins(0, 0, 0, 0);
+    m_deviceEngineeringTitle = namedLabel("deviceEngineeringLabel", m_deviceEngineering);
+    m_deviceEngineeringTitle->setFont(bold);
+    engineeringLayout->addWidget(m_deviceEngineeringTitle);
+    m_engineeringForm = new QFormLayout;
+    m_engineeringForm->setRowWrapPolicy(QFormLayout::WrapAllRows);
+    engineeringLayout->addLayout(m_engineeringForm);
+    m_timeConstantCaption = new QLabel(m_deviceEngineering);
+    m_timeConstant = namedSpin("timeConstantSpin", int(MinDeviceTimeConstant),
+                               int(MaxDeviceTimeConstant), m_deviceEngineering);
+    m_engineeringForm->addRow(m_timeConstantCaption, m_timeConstant);
+    m_relayUpperCaption = new QLabel(m_deviceEngineering);
+    m_relayUpper = namedSpin("relayUpperSpin", int(MinRelayUpper), int(MaxRelayUpper),
+                             m_deviceEngineering);
+    m_engineeringForm->addRow(m_relayUpperCaption, m_relayUpper);
+    m_relayLowerCaption = new QLabel(m_deviceEngineering);
+    m_relayLower = namedSpin("relayLowerSpin", int(MinRelayLower), int(MaxRelayLower),
+                             m_deviceEngineering);
+    m_engineeringForm->addRow(m_relayLowerCaption, m_relayLower);
+    m_reconnectDelayCaption = new QLabel(m_deviceEngineering);
+    m_reconnectDelay = namedSpin("reconnectDelaySpin", int(MinReconnectDelay),
+                                 int(MaxReconnectDelay), m_deviceEngineering);
+    m_engineeringForm->addRow(m_reconnectDelayCaption, m_reconnectDelay);
+    deviceLayout->addWidget(m_deviceEngineering);
+    // Hidden from the start: showing the device box must not show these for a moment, which would
+    // resize the docks.
+    m_deviceEngineering->hide();
+    m_curveCombo->hide();
     // Wrapped, so below the form, as in the load box.
     m_relayLimitsCaption = new QLabel(m_deviceBox);
     m_relayLimits = namedLabel("relayLimitsLabel", m_deviceBox);
@@ -173,6 +219,15 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
         m_size->addItem(QString::number(enclosure.modules), enclosure.id);
     enclosureForm->addRow(m_sizeCaption, m_size);
     layout->addWidget(m_enclosureBox);
+
+    m_supplyBox = new QWidget(this);
+    m_supplyBox->setObjectName(QStringLiteral("supplyBox"));
+    auto *supplyLayout = new QVBoxLayout(m_supplyBox);
+    supplyLayout->setContentsMargins(0, 0, 0, 0);
+    m_supplyTitle = new QLabel(m_supplyBox);
+    m_supplyTitle->setFont(bold);
+    supplyLayout->addWidget(m_supplyTitle);
+    layout->addWidget(m_supplyBox);
     layout->addStretch();
     m_wireBox->setObjectName(QStringLiteral("wireBox"));
 
@@ -185,6 +240,15 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
         const QString poles = m_poles->itemText(index);
         editDevice([poles](PlacedDevice &device) { device.poles = poles; });
     });
+    connect(m_curveCombo, &QComboBox::activated, this, [this](int index) {
+        const QString curve = m_curveCombo->itemText(index);
+        editDevice([curve](PlacedDevice &device) { device.parameters["curve"] = curve; });
+    });
+    connect(m_timeConstant, &QSpinBox::valueChanged, this, &PropertiesPanel::changeTimeConstant);
+    connect(m_relayUpper, &QSpinBox::valueChanged, this, &PropertiesPanel::changeRelayUpper);
+    connect(m_relayLower, &QSpinBox::valueChanged, this, &PropertiesPanel::changeRelayLower);
+    connect(m_reconnectDelay, &QSpinBox::valueChanged, this,
+            &PropertiesPanel::changeReconnectDelay);
     connect(m_size, &QComboBox::activated, this, &PropertiesPanel::changeSize);
     connect(m_section, &QComboBox::activated, this, &PropertiesPanel::changeSection);
     connect(m_power, &QSpinBox::valueChanged, this, &PropertiesPanel::changePower);
@@ -198,6 +262,8 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
     connect(&m_project, &Project::changed, this, &PropertiesPanel::refresh);
     m_power->installEventFilter(this);
     m_length->installEventFilter(this);
+    for (QSpinBox *spin : { m_timeConstant, m_relayUpper, m_relayLower, m_reconnectDelay })
+        spin->installEventFilter(this);
     retranslate();
 }
 
@@ -205,6 +271,14 @@ void PropertiesPanel::sendTypedValues()
 {
     m_power->interpretText();
     m_length->interpretText();
+    for (QSpinBox *spin : { m_timeConstant, m_relayUpper, m_relayLower, m_reconnectDelay })
+        spin->interpretText();
+}
+
+void PropertiesPanel::setEngineeringDetails(bool shown)
+{
+    m_engineeringDetails = shown;
+    refresh();
 }
 
 void PropertiesPanel::setActionGate(ActionGate *gate)
@@ -239,6 +313,16 @@ void PropertiesPanel::retranslate()
 {
     m_hint->setText(tr("Select a device on the panel to see its properties."));
     m_enclosureTitle->setText(tr("Enclosure"));
+    m_supplyTitle->setText(tr("Supply"));
+    m_deviceEngineeringTitle->setText(tr("Engineering"));
+    m_timeConstantCaption->setText(tr("Thermal time constant"));
+    m_timeConstant->setSuffix(tr(" s"));
+    m_relayUpperCaption->setText(tr("Upper limit"));
+    m_relayUpper->setSuffix(tr(" V"));
+    m_relayLowerCaption->setText(tr("Lower limit"));
+    m_relayLower->setSuffix(tr(" V"));
+    m_reconnectDelayCaption->setText(tr("Back-on delay"));
+    m_reconnectDelay->setSuffix(tr(" s"));
     m_wireTitle->setText(tr("Wire"));
     m_sectionCaption->setText(tr("Section"));
     m_lengthCaption->setText(tr("Length"));
@@ -265,16 +349,20 @@ void PropertiesPanel::refresh()
     const Wire *wire = m_project.wire(m_scene.selectedWireId());
     const PlacedLoad *load = m_project.load(m_scene.selectedLoadId());
     const bool enclosure = !type && !wire && !load && m_scene.isEnclosureSelected();
-    m_hint->setVisible(!type && !wire && !load && !enclosure);
+    const bool supply = !type && !wire && !load && !enclosure && m_scene.isSupplySelected();
+    m_hint->setVisible(!type && !wire && !load && !enclosure && !supply);
     m_deviceBox->setVisible(type);
     m_loadBox->setVisible(load);
     m_wireBox->setVisible(wire);
     m_enclosureBox->setVisible(enclosure);
+    m_supplyBox->setVisible(supply);
     // Only now: hiding a field that has the focus sends its typed value, which goes to these.
+    m_deviceId.clear();
     m_loadId.clear();
     m_wireId.clear();
 
     if (type) {
+        m_deviceId = device->id;
         m_designation->setText(m_project.designation(device->id));
         m_typeName->setText(catalogText(type->name));
         const QSignalBlocker ratingBlocker(m_rating);
@@ -295,21 +383,44 @@ void PropertiesPanel::refresh()
 
         const bool hasCurve = device->parameters.contains("curve");
         m_curve->setText(device->parameters["curve"].toString());
-        m_deviceForm->setRowVisible(m_curve, hasCurve);
+        m_curve->setVisible(!m_engineeringDetails);
+        m_curveCombo->setVisible(m_engineeringDetails);
+        const QSignalBlocker curveBlocker(m_curveCombo);
+        m_curveCombo->clear();
+        for (const auto &value : type->allowedValues["curve"].toArray())
+            m_curveCombo->addItem(value.toString());
+        m_curveCombo->setCurrentText(device->parameters["curve"].toString());
+        m_deviceForm->setRowVisible(m_curveField, hasCurve);
         const bool hasResidual = device->parameters.contains("residualCurrent");
         m_residual->setText(
                 QStringLiteral("%1 mA").arg(device->parameters["residualCurrent"].toInt()));
         m_deviceForm->setRowVisible(m_residual, hasResidual);
-        if (type->voltageRelay) {
-            const VoltageRelaySpec &spec = *type->voltageRelay;
+        const std::optional<VoltageRelaySpec> relay = m_project.relaySpec(*device);
+        const bool hasTimeConstant = type->protection.has_value();
+        m_deviceEngineering->setVisible(m_engineeringDetails && (hasTimeConstant || relay));
+        const QSignalBlocker timeConstantBlocker(m_timeConstant);
+        const QSignalBlocker upperBlocker(m_relayUpper);
+        const QSignalBlocker lowerBlocker(m_relayLower);
+        const QSignalBlocker delayBlocker(m_reconnectDelay);
+        m_engineeringForm->setRowVisible(m_timeConstant, hasTimeConstant);
+        m_engineeringForm->setRowVisible(m_relayUpper, relay.has_value());
+        m_engineeringForm->setRowVisible(m_relayLower, relay.has_value());
+        m_engineeringForm->setRowVisible(m_reconnectDelay, relay.has_value());
+        if (hasTimeConstant)
+            m_timeConstant->setValue(int(m_project.timeConstant(*device)));
+        if (relay) {
+            m_relayUpper->setValue(int(relay->upper));
+            m_relayLower->setValue(int(relay->lower));
+            m_reconnectDelay->setValue(int(relay->reconnectDelay));
+            const VoltageRelaySpec &spec = *relay;
             m_relayLimits->setText(
                     tr("Off above %1 V and below %2 V; back on %3 s after the voltage is normal")
                             .arg(spec.upper)
                             .arg(spec.lower)
                             .arg(spec.reconnectDelay));
         }
-        m_relayLimitsCaption->setVisible(type->voltageRelay.has_value());
-        m_relayLimits->setVisible(type->voltageRelay.has_value());
+        m_relayLimitsCaption->setVisible(relay.has_value());
+        m_relayLimits->setVisible(relay.has_value());
     } else if (load) {
         m_loadId = load->id;
         const LoadType *loadType = m_project.catalog().loadType(load->type);
@@ -382,7 +493,7 @@ QString PropertiesPanel::loadName(const PlacedLoad &load) const
 
 void PropertiesPanel::editDevice(const std::function<void(PlacedDevice &)> &change)
 {
-    const PlacedDevice *current = m_project.device(m_scene.selectedDeviceId());
+    const PlacedDevice *current = m_project.device(m_deviceId);
     if (!current)
         return;
     PlacedDevice after = *current;
@@ -401,6 +512,45 @@ void PropertiesPanel::editDevice(const std::function<void(PlacedDevice &)> &chan
     else
         emit hint(tr("Not enough room next to the device for more poles."));
     refresh();
+}
+
+void PropertiesPanel::changeTimeConstant(int seconds)
+{
+    const PlacedDevice *current = m_project.device(m_deviceId);
+    if (current && seconds != m_project.timeConstant(*current))
+        editDevice([seconds](PlacedDevice &device) { device.timeConstant = seconds; });
+    else
+        refresh();
+}
+
+void PropertiesPanel::changeRelayUpper(int volts)
+{
+    const PlacedDevice *current = m_project.device(m_deviceId);
+    const auto spec = current ? m_project.relaySpec(*current) : std::nullopt;
+    if (spec && volts != spec->upper)
+        editDevice([volts](PlacedDevice &device) { device.relayUpper = volts; });
+    else
+        refresh();
+}
+
+void PropertiesPanel::changeRelayLower(int volts)
+{
+    const PlacedDevice *current = m_project.device(m_deviceId);
+    const auto spec = current ? m_project.relaySpec(*current) : std::nullopt;
+    if (spec && volts != spec->lower)
+        editDevice([volts](PlacedDevice &device) { device.relayLower = volts; });
+    else
+        refresh();
+}
+
+void PropertiesPanel::changeReconnectDelay(int seconds)
+{
+    const PlacedDevice *current = m_project.device(m_deviceId);
+    const auto spec = current ? m_project.relaySpec(*current) : std::nullopt;
+    if (spec && seconds != spec->reconnectDelay)
+        editDevice([seconds](PlacedDevice &device) { device.relayReconnectDelay = seconds; });
+    else
+        refresh();
 }
 
 void PropertiesPanel::changeSize(int index)

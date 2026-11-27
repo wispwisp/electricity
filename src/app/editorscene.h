@@ -75,6 +75,9 @@ public:
     // "" if none
     [[nodiscard]] QString selectedLoadId() const;
     [[nodiscard]] bool isEnclosureSelected() const;
+    [[nodiscard]] bool isSupplySelected() const;
+    // Off also deselects the supply.
+    void setSupplySelectable(bool selectable);
     // nearest terminal within 4 units, "" if none
     [[nodiscard]] QString terminalAt(QPointF scenePos) const;
     // off cancels a wire in progress and hides the overlays

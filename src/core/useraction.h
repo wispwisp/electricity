@@ -27,10 +27,12 @@ struct UserAction
         EditWire,     // id
         DeleteWire,   // id
         EditEnclosure,
-        Switch,    // id, on (the setting it would get)
-        PressTest, // id
-        SetFault,  // id, fault (None removes)
-        Replace,   // id
+        EditSupply,
+        Switch,             // id, on (the setting it would get)
+        PressTest,          // id
+        SetFault,           // id, fault (None removes)
+        SetFaultResistance, // id
+        Replace,            // id
         Surge,
         New,
         Open,

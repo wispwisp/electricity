@@ -218,6 +218,7 @@ private slots:
     void lockedKinds();
     void otherKindsAreNotNow_data();
     void otherKindsAreNotNow();
+    void refusesEngineeringEdits();
     void waitAndDoneRefuseEverything();
     void embeddedScriptLoads();
     void everyTextIsRegistered();
@@ -692,6 +693,19 @@ void TstTutorial::otherKindsAreNotNow()
     const auto t = tutorial({ stepOf({ placeDevice(u"breaker-2p-c40"_s, 0) }) });
     QVERIFY(t->goTo(0));
     UserAction a = attempt(kind);
+    QCOMPARE(t->check(a).reason, Reason::NotNow);
+}
+
+void TstTutorial::refusesEngineeringEdits()
+{
+    const auto t = tutorial({ stepOf({ placeDevice(u"breaker-2p-c40"_s, 0) }) });
+    QVERIFY(t->goTo(0));
+    UserAction a = attempt(UKind::EditSupply);
+    QCOMPARE(t->check(a).reason, Reason::NotNow);
+    a = attempt(UKind::SetFaultResistance);
+    a.id = u"l1"_s;
+    QCOMPARE(t->check(a).reason, Reason::NotNow);
+    a = attempt(UKind::EditDevice);
     QCOMPARE(t->check(a).reason, Reason::NotNow);
 }
 

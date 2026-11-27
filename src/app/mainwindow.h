@@ -115,6 +115,7 @@ private:
     QAction *m_showCurrentsAction = nullptr;
     QMenu *m_settingsMenu = nullptr;
     QMenu *m_themeMenu = nullptr;
+    QAction *m_engineeringDetailsAction = nullptr;
     QMenu *m_languageMenu = nullptr;
     QAction *m_darkAction = nullptr;
     QAction *m_lightAction = nullptr;

@@ -110,6 +110,7 @@ private slots:
     void faultAndReplaceAsk();
     void propertiesAsk_data();
     void propertiesAsk();
+    void engineeringEditsAsk();
     void deleteAsks_data();
     void deleteAsks();
     void surgeAsks();
@@ -632,6 +633,31 @@ void TestGate::propertiesAsk()
     QCOMPARE(combo ? combo->currentText() : spin->text(), shown);
     QCOMPARE(window->undoStack().count(), 0);
     QCOMPARE(message(), QStringLiteral("refused"));
+}
+
+void TestGate::engineeringEditsAsk()
+{
+    Project &project = window->project();
+    addTutorialDevices(project);
+    addTutorialWires(project);
+    zoomOut();
+    select(QStringLiteral("d4"));
+    window->findChild<QAction *>(QStringLiteral("engineeringDetailsAction"))->setChecked(true);
+    auto *spin = named<QAbstractSpinBox>("timeConstantSpin");
+    QVERIFY(spin && spin->isVisible());
+    const QString shown = spin->text();
+
+    window->setActionGate(&gate);
+    gate.answer = QStringLiteral("refused");
+    typeInto(spin, QStringLiteral("40"));
+    const UserAction *asked = lastAsked(gate, Kind::EditDevice);
+    QVERIFY(asked);
+    QCOMPARE(asked->id, QStringLiteral("d4"));
+    QVERIFY(!project.device(QStringLiteral("d4"))->timeConstant);
+    QCOMPARE(spin->text(), shown);
+    QCOMPARE(window->undoStack().count(), 0);
+    QCOMPARE(message(), QStringLiteral("refused"));
+    window->findChild<QAction *>(QStringLiteral("engineeringDetailsAction"))->setChecked(false);
 }
 
 void TestGate::deleteAsks_data()

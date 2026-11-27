@@ -280,6 +280,16 @@ bool EditorScene::isEnclosureSelected() const
     return m_enclosure->isSelected();
 }
 
+bool EditorScene::isSupplySelected() const
+{
+    return m_supply->isSelected();
+}
+
+void EditorScene::setSupplySelectable(bool selectable)
+{
+    m_supply->setFlag(QGraphicsItem::ItemIsSelectable, selectable);
+}
+
 QString EditorScene::terminalAt(QPointF scenePos) const
 {
     QString nearest;

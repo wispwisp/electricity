@@ -29,6 +29,8 @@ public:
                     QWidget *parent = nullptr);
     // Sends a value still being typed in Power or Length to its object, as Enter would.
     void sendTypedValues();
+    // Shows the engineering rows and the supply's box; off shows the basic panel.
+    void setEngineeringDetails(bool shown);
     // Asked before every edit; nullptr lets everything through.
     void setActionGate(ActionGate *gate);
 
@@ -43,6 +45,10 @@ private:
     void refresh();
     void retranslate();
     void editDevice(const std::function<void(PlacedDevice &)> &change);
+    void changeTimeConstant(int seconds);
+    void changeRelayUpper(int volts);
+    void changeRelayLower(int volts);
+    void changeReconnectDelay(int seconds);
     void changeSize(int index);
     void changeSection(int index);
     void changePower(int power);
@@ -68,15 +74,29 @@ private:
     QComboBox *m_poles;
     QLabel *m_polesValue;
     QLabel *m_curveCaption;
+    QWidget *m_curveField;
     QLabel *m_curve;
+    QComboBox *m_curveCombo;
     QLabel *m_residualCaption;
     QLabel *m_residual;
+    QWidget *m_deviceEngineering;
+    QLabel *m_deviceEngineeringTitle;
+    QFormLayout *m_engineeringForm;
+    QLabel *m_timeConstantCaption;
+    QSpinBox *m_timeConstant;
+    QLabel *m_relayUpperCaption;
+    QSpinBox *m_relayUpper;
+    QLabel *m_relayLowerCaption;
+    QSpinBox *m_relayLower;
+    QLabel *m_reconnectDelayCaption;
+    QSpinBox *m_reconnectDelay;
     QLabel *m_relayLimitsCaption;
     QLabel *m_relayLimits;
-    // The load and the wire whose values refresh() last filled in. A typed value arrives when its
-    // field loses the focus, which can happen around a click that selects something else, and a
+    // The device, load and wire whose values refresh() last filled in. A typed value arrives when
+    // its field loses the focus, which can happen around a click that selects something else, and a
     // selection change sends one still being typed first. So edits go to these rather than to the
     // selection.
+    QString m_deviceId;
     QString m_loadId;
     QString m_wireId;
     QWidget *m_loadBox;
@@ -101,4 +121,7 @@ private:
     QLabel *m_enclosureTitle;
     QLabel *m_sizeCaption;
     QComboBox *m_size;
+    QWidget *m_supplyBox;
+    QLabel *m_supplyTitle;
+    bool m_engineeringDetails = false;
 };
