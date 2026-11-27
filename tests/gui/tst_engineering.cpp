@@ -55,6 +55,7 @@ private slots:
     void clickOnTrippedSupplyStillResets();
     void wireRowsShowDefaults();
     void editsPanelWireLength();
+    void basicViewKeepsAShortCableLength();
     void aluminiumOnTheSocketWire();
     void customRatingResetsOnSectionChange();
     void undoOfMaterialRestoresCustomRating();
@@ -62,6 +63,7 @@ private slots:
     void loadRowsAndPowerFactor();
     void faultResistanceRowFollowsTheFault();
     void supplyBoxEdits();
+    void russianAndKazakhCaptionsFit();
     void scenarioWeakSupplyAndCurve();
 
 private:
@@ -84,6 +86,8 @@ private:
     void chooseFile(const char *action, const QString &path);
     void clickHandle(const QString &id);
     void switchLanguage(const char *action);
+    // After the retranslated layout settles: the text of a caption narrower than it needs.
+    QString clippedCaption();
     template<typename T>
     T *named(const char *name) const
     {
@@ -355,7 +359,7 @@ void TestEngineering::turningOffDeselectsTheSupply()
     clickSupply();
     QVERIFY(scene->isSupplySelected());
     QVERIFY(named<QWidget>("supplyBox")->isVisible());
-    QVERIFY(saveScreenshot(*window, "f12", "supply"));
+    QVERIFY(saveScreenshot(*window, "f12", "supply-selected"));
 
     turnDetailsOn(); // the same menu item, now off
     QVERIFY(!named<QAction>("engineeringDetailsAction")->isChecked());
@@ -447,6 +451,20 @@ void TestEngineering::editsPanelWireLength()
     QCOMPARE(window->undoStack().count(), undoCount + 1);
     window->undoStack().undo();
     QCOMPARE(project.wire(id)->length, 0.3);
+}
+
+void TestEngineering::basicViewKeepsAShortCableLength()
+{
+    addPanel();
+    turnDetailsOn();
+    const QString id = selectWire(QStringLiteral("d4:2"), QStringLiteral("l3:L"));
+    typeInto(named<QDoubleSpinBox>("lengthSpin"), QStringLiteral("0.2"));
+    QCOMPARE(window->project().wire(id)->length, 0.2);
+
+    turnDetailsOn(); // the same menu item, now off
+    select(id);
+    QCOMPARE(named<QDoubleSpinBox>("lengthSpin")->value(), 0.2);
+    QCOMPARE(window->project().wire(id)->length, 0.2);
 }
 
 void TestEngineering::aluminiumOnTheSocketWire()
@@ -645,6 +663,38 @@ void TestEngineering::switchLanguage(const char *action)
     auto *languageMenu = named<QMenu>("languageMenu");
     clickMenuBarItem(*window, languageMenu);
     clickMenuItem(languageMenu, named<QAction>(action));
+}
+
+QString TestEngineering::clippedCaption()
+{
+    QTest::qWait(50);
+    for (const QLabel *label : named<QWidget>("propertiesPanel")->findChildren<QLabel *>()) {
+        if (label->isVisible() && !label->wordWrap() && label->width() < label->sizeHint().width())
+            return label->text();
+    }
+    return QString();
+}
+
+void TestEngineering::russianAndKazakhCaptionsFit()
+{
+    addPanel();
+    turnDetailsOn();
+    const auto checkBoth = [this](const char *language) {
+        chooseFault(QStringLiteral("l3"), "shortCircuitAction");
+        QCOMPARE(scene->selectedLoadId(), QStringLiteral("l3"));
+        QVERIFY(named<QDoubleSpinBox>("faultResistanceSpin")->isVisible());
+        QCOMPARE(clippedCaption(), QString());
+        QVERIFY(saveScreenshot(*window, "f12", QStringLiteral("load-") + QLatin1String(language)));
+        clickSupply();
+        QVERIFY(scene->isSupplySelected());
+        QCOMPARE(clippedCaption(), QString());
+        QVERIFY(saveScreenshot(*window, "f12",
+                               QStringLiteral("supply-") + QLatin1String(language)));
+    };
+    switchLanguage("languageAction_ru");
+    checkBoth("ru");
+    switchLanguage("languageAction_kk");
+    checkBoth("kk");
 }
 
 void TestEngineering::scenarioWeakSupplyAndCurve()

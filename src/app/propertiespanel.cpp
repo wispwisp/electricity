@@ -25,6 +25,8 @@
 #include <QUndoStack>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
 namespace {
 // The length spin's smallest value: a cable to a load as always, a panel wire from 0.1 m.
 constexpr double MinLoadWireLength = 0.5;
@@ -587,7 +589,8 @@ void PropertiesPanel::refresh()
         m_cableNote->setVisible(toLoad);
         {
             const QSignalBlocker lengthBlocker(m_length);
-            m_length->setMinimum(m_engineeringDetails ? MinPanelWireLength : MinLoadWireLength);
+            m_length->setMinimum(m_engineeringDetails ? MinPanelWireLength
+                                                      : std::min(MinLoadWireLength, wire->length));
             m_length->setValue(wire->length);
         }
         m_wireEngineering->setVisible(m_engineeringDetails);
