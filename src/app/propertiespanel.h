@@ -68,7 +68,7 @@ private:
     // fault is set, so it follows the simulation. A field being typed in keeps its text unless
     // forced.
     void refreshFault(bool force = false);
-    // Pushes the supply settings, or refuses them with a hint.
+    // Pushes the supply settings, unless the gate refuses them; its hint then shows.
     void editSupply(const SupplySettings &after);
     // Pushes the wire with its section, material or rating changed, or refuses it with a hint.
     void editWire(const Wire &after);

@@ -21,7 +21,8 @@ This refines 0014, 0016, 0024, 0030 and 0031.
 - The curve stays a device parameter. The catalog now allows B, C and D for
   breakers and RCBOs; their three trip bands already exist.
 - Range checks live in `Project`, so the editor, the gate and the file loader
-  share them.
+  share them; the fault resistance range is the exception, as it is live state
+  checked in `Simulation`.
 - Aluminium is a wire material: the catalog has an `aluminiumRatings` list
   (ПУЭ РК annex 1 table 5, two single-core wires in one pipe; no 1.5 mm²) and
   the resistivity is 0.028 Ω·mm²/m (copper 0.0175).
@@ -30,6 +31,10 @@ This refines 0014, 0016, 0024, 0030 and 0031.
 - A relay's settings are applied at each solve through
   `VoltageRelay::setSpec`. A delay already running keeps its remaining time;
   new settings apply from the next change of state.
+- Loads draw power at the nominal 230 V whatever the supply voltage is set to.
+  The "energized" and RCD-test checks stay at half of 230 V.
+- Two new gate kinds, `EditSupply` and `SetFaultResistance`, are refused by the
+  tutorial like the other edits it does not teach.
 - ADR 0030's rule "wire τ never below the breakers'" can no longer be
   guaranteed with per-wire values, so it becomes a note under the field.
 - The supply is selectable while details are on, and its values show in the
