@@ -33,6 +33,8 @@ private slots:
     void cleanup();
     void basicViewHidesEngineering();
     void settingShowsDeviceRows();
+    void basicRowsStayAboveEngineering();
+    void turningOffKeepsDeviceValues();
     void editsCurveAndTimeConstant();
     void editsRelaySettings();
     void typedTimeConstantGoesToItsDevice();
@@ -197,6 +199,33 @@ void TestEngineering::settingShowsDeviceRows()
     QCOMPARE(named<QSpinBox>("relayLowerSpin")->value(), 170);
     QCOMPARE(named<QSpinBox>("reconnectDelaySpin")->value(), 15);
     QVERIFY(saveScreenshot(*window, "f12", "device"));
+}
+
+void TestEngineering::basicRowsStayAboveEngineering()
+{
+    addPanel(true);
+    turnDetailsOn();
+    auto *panel = named<QWidget>("propertiesPanel");
+    const auto top
+            = [&](const char *name) { return named<QWidget>(name)->mapTo(panel, QPoint()).y(); };
+    select(QStringLiteral("d6"));
+    QVERIFY(top("relayLimitsLabel") < top("deviceEngineeringLabel"));
+    select(QStringLiteral("d4"));
+    QVERIFY(top("curveCombo") < top("deviceEngineeringLabel"));
+}
+
+void TestEngineering::turningOffKeepsDeviceValues()
+{
+    addPanel();
+    turnDetailsOn();
+    select(QStringLiteral("d4"));
+    typeInto(named<QSpinBox>("timeConstantSpin"), QStringLiteral("40"));
+    turnDetailsOn(); // the same menu item, now off
+    QVERIFY(!named<QAction>("engineeringDetailsAction")->isChecked());
+    QVERIFY(!named<QSpinBox>("timeConstantSpin")->isVisible());
+    QVERIFY(!named<QLabel>("deviceEngineeringLabel")->isVisible());
+    QCOMPARE(window->project().device(QStringLiteral("d4"))->timeConstant,
+             std::optional<double>(40));
 }
 
 void TestEngineering::editsCurveAndTimeConstant()

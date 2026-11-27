@@ -133,7 +133,6 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
     m_reconnectDelay = namedSpin("reconnectDelaySpin", int(MinReconnectDelay),
                                  int(MaxReconnectDelay), m_deviceEngineering);
     m_engineeringForm->addRow(m_reconnectDelayCaption, m_reconnectDelay);
-    deviceLayout->addWidget(m_deviceEngineering);
     // Hidden from the start: showing the device box must not show these for a moment, which would
     // resize the docks.
     m_deviceEngineering->hide();
@@ -144,6 +143,7 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
     m_relayLimits->setWordWrap(true);
     deviceLayout->addWidget(m_relayLimitsCaption);
     deviceLayout->addWidget(m_relayLimits);
+    deviceLayout->addWidget(m_deviceEngineering); // under the basic rows
     layout->addWidget(m_deviceBox);
 
     m_loadBox = new QWidget(this);
