@@ -60,7 +60,13 @@ QString terminalName(const QString &terminalId)
 
 PlacedDevice deviceFromPreset(const Preset &preset, int row, int module)
 {
-    return { QString(), preset.type, preset.poles, preset.parameters, row, module };
+    PlacedDevice device;
+    device.type = preset.type;
+    device.poles = preset.poles;
+    device.parameters = preset.parameters;
+    device.row = row;
+    device.module = module;
+    return device;
 }
 
 QString ratingText(const PlacedDevice &device)
@@ -120,6 +126,44 @@ int Project::moduleWidth(const PlacedDevice &device) const
     return variant ? variant->modules : 0;
 }
 
+double Project::timeConstant(const PlacedDevice &device) const
+{
+    const DeviceType *type = m_catalog.deviceType(device.type);
+    if (!type || !type->protection)
+        return 0;
+    return device.timeConstant.value_or(type->protection->timeConstant);
+}
+
+std::optional<VoltageRelaySpec> Project::relaySpec(const PlacedDevice &device) const
+{
+    const DeviceType *type = m_catalog.deviceType(device.type);
+    if (!type || !type->voltageRelay)
+        return std::nullopt;
+    VoltageRelaySpec spec = *type->voltageRelay;
+    if (device.relayUpper) {
+        spec.upperRecover = *device.relayUpper - (spec.upper - spec.upperRecover);
+        spec.upper = *device.relayUpper;
+    }
+    if (device.relayLower) {
+        spec.lowerRecover = *device.relayLower + (spec.lowerRecover - spec.lower);
+        spec.lower = *device.relayLower;
+    }
+    if (device.relayReconnectDelay)
+        spec.reconnectDelay = *device.relayReconnectDelay;
+    return spec;
+}
+
+double Project::largestBreakerTimeConstant() const
+{
+    double largest = 0;
+    for (const PlacedDevice &d : m_devices) {
+        const DeviceType *type = m_catalog.deviceType(d.type);
+        if (type && type->protection && type->protection->tripFactor)
+            largest = std::max(largest, timeConstant(d));
+    }
+    return largest;
+}
+
 Placement Project::placement(const PlacedDevice &device) const
 {
     const DeviceType *type = m_catalog.deviceType(device.type);
@@ -131,6 +175,20 @@ Placement Project::placement(const PlacedDevice &device) const
         if (!type->allowedValues.value(it.key()).toArray().contains(it.value()))
             return Placement::Invalid;
     }
+
+    const auto outside = [](const std::optional<double> &value, double min, double max) {
+        return value && !(*value >= min && *value <= max); // also a NaN
+    };
+    if ((device.timeConstant && !type->protection)
+        || outside(device.timeConstant, MinDeviceTimeConstant, MaxDeviceTimeConstant))
+        return Placement::Invalid;
+    if ((device.relayUpper || device.relayLower || device.relayReconnectDelay)
+        && !type->voltageRelay)
+        return Placement::Invalid;
+    if (outside(device.relayUpper, MinRelayUpper, MaxRelayUpper)
+        || outside(device.relayLower, MinRelayLower, MaxRelayLower)
+        || outside(device.relayReconnectDelay, MinReconnectDelay, MaxReconnectDelay))
+        return Placement::Invalid;
 
     if (device.row < 0 || device.row >= m_enclosure->rows)
         return Placement::NoRail;

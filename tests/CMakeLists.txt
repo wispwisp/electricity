@@ -18,6 +18,7 @@ add_core_test(tst_nodalsolver core/tst_nodalsolver.cpp)
 add_core_test(tst_simulation core/tst_simulation.cpp)
 add_core_test(tst_protection core/tst_protection.cpp)
 add_core_test(tst_voltagerelay core/tst_voltagerelay.cpp)
+add_core_test(tst_engineering core/tst_engineering.cpp)
 add_core_test(tst_surge core/tst_surge.cpp)
 add_core_test(tst_tutorial core/tst_tutorial.cpp)
 

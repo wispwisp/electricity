@@ -156,6 +156,20 @@ private slots:
         relay.see(231);
         QCOMPARE(relay.timeLeft(), 3.0);
     }
+
+    void setSpecKeepsRunningDelay()
+    {
+        VoltageRelay relay = waiting();
+        relay.advance(2);
+        VoltageRelaySpec changed = spec();
+        changed.powerUpDelay = 50;
+        relay.setSpec(changed);
+        QCOMPARE(relay.timeLeft(), 3.0);
+
+        changed.upper = 220;
+        relay.setSpec(changed);
+        QCOMPARE(relay.see(230), RelayChange::CutOffAbove);
+    }
 };
 
 QTEST_APPLESS_MAIN(TestVoltageRelay)

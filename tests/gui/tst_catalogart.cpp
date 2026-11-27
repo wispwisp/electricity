@@ -327,8 +327,9 @@ void TestCatalogArt::trippedLookOnBothThemes()
         for (const DeviceType &type : catalog.deviceTypes) {
             for (const DeviceVariant &variant : type.variants) {
                 auto *item = new DeviceItem(catalog, QStringLiteral("d"));
-                item->setDevice(PlacedDevice{ {}, type.id, variant.poles, {}, 0, 0 },
-                                type.designation);
+                item->setDevice(
+                        PlacedDevice{ {}, type.id, variant.poles, {}, 0, 0, {}, {}, {}, {} },
+                        type.designation);
                 item->setTripped(true);
                 QVERIFY(!item->tripMarkRect().isEmpty());
                 item->setPos(x, 0);

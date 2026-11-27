@@ -23,8 +23,17 @@ struct PlacedDevice
     QJsonObject parameters; // full rating parameters, e.g. {"curve":"C","ratedCurrent":16}
     int row = 0;
     int module = 0;
+    std::optional<double> timeConstant;        // s; none: the type's protection τ
+    std::optional<double> relayUpper;          // V; none: the type's
+    std::optional<double> relayLower;          // V
+    std::optional<double> relayReconnectDelay; // s
     friend bool operator==(const PlacedDevice &, const PlacedDevice &) = default;
 };
+
+inline constexpr double MinDeviceTimeConstant = 1, MaxDeviceTimeConstant = 1000; // s
+inline constexpr double MinRelayUpper = 220, MaxRelayUpper = 280;                // V
+inline constexpr double MinRelayLower = 120, MaxRelayLower = 210;                // V
+inline constexpr double MinReconnectDelay = 3, MaxReconnectDelay = 600;          // s
 
 enum class Placement : std::uint8_t {
     Fits,
@@ -113,6 +122,14 @@ public:
     [[nodiscard]] const PlacedDevice *device(QStringView id) const;
     // variant modules, 0 if unknown
     [[nodiscard]] int moduleWidth(const PlacedDevice &device) const;
+    // own, else the type's; 0 without protection
+    [[nodiscard]] double timeConstant(const PlacedDevice &device) const;
+    // the type's spec with the device's three values over it, recovery thresholds keeping the
+    // type's gaps; none unless a voltage relay
+    [[nodiscard]] std::optional<VoltageRelaySpec> relaySpec(const PlacedDevice &device) const;
+    // s: the largest timeConstant() among devices whose type trips on heat (protection with a
+    // tripFactor); 0 if none
+    [[nodiscard]] double largestBreakerTimeConstant() const;
     // a device with the same id is ignored
     [[nodiscard]] Placement placement(const PlacedDevice &device) const;
     // "" if absent

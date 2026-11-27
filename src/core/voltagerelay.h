@@ -22,6 +22,8 @@ class VoltageRelay
 {
 public:
     explicit VoltageRelay(const VoltageRelaySpec &spec = {});
+    // from the next see(); a running delay keeps its time left
+    void setSpec(const VoltageRelaySpec &spec);
     RelayChange see(double volts);         // the input voltage now; acts at once where due
     RelayChange advance(double seconds);   // runs the running delay; seconds <= timeLeft()
     [[nodiscard]] double timeLeft() const; // s until the running delay ends; infinity if none

@@ -10,6 +10,11 @@ VoltageRelay::VoltageRelay(const VoltageRelaySpec &spec)
 {
 }
 
+void VoltageRelay::setSpec(const VoltageRelaySpec &spec)
+{
+    m_spec = spec;
+}
+
 RelayChange VoltageRelay::see(double volts)
 {
     m_voltage = volts;

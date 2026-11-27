@@ -66,11 +66,10 @@ std::optional<double> residualLimit(const PlacedDevice &device)
     return milliamperes.toDouble() / 1000;
 }
 
-// The voltage relay settings of the device's type; nullptr if it isn't a voltage relay.
-const VoltageRelaySpec *relaySpec(const Project &project, const PlacedDevice &device)
+// The voltage relay settings of the device; none if it isn't a voltage relay.
+std::optional<VoltageRelaySpec> relaySpec(const Project &project, const PlacedDevice &device)
 {
-    const DeviceType *type = project.catalog().deviceType(device.type);
-    return type && type->voltageRelay ? &*type->voltageRelay : nullptr;
+    return project.relaySpec(device);
 }
 
 // A voltage relay's L in and N in: the tops of its first contact and its first link. None for
@@ -152,7 +151,7 @@ bool Simulation::setOn(const QString &id, bool on)
     const PlacedDevice *device = m_project.device(id);
     const PlacedLoad *load = m_project.load(id);
     const LoadType *type = load ? m_project.catalog().loadType(load->type) : nullptr;
-    if (device ? relaySpec(m_project, *device) != nullptr : !(type && type->places.isEmpty()))
+    if (device ? relaySpec(m_project, *device).has_value() : !(type && type->places.isEmpty()))
         return false;
     const bool wasTripped = clearTrip(id);
     const bool changes = wasTripped || isOn(id) != on;
@@ -516,12 +515,13 @@ bool Simulation::seeRelays()
 {
     bool opened = false;
     for (const PlacedDevice &d : m_project.devices()) {
-        const VoltageRelaySpec *spec = relaySpec(m_project, d);
+        const std::optional<VoltageRelaySpec> spec = relaySpec(m_project, d);
         if (!spec)
             continue;
         auto relay = m_relays.find(d.id);
         if (relay == m_relays.end())
             relay = m_relays.insert(d.id, VoltageRelay(*spec));
+        relay->setSpec(*spec);
         const RelayState before = relay->state();
         const RelayChange change = relay->see(relayVoltage(d.id));
         if (before == RelayState::Closed && relay->state() != RelayState::Closed)
@@ -560,7 +560,7 @@ bool Simulation::advanceRelays(double seconds)
 {
     bool switched = false;
     for (const PlacedDevice &d : m_project.devices()) {
-        const VoltageRelaySpec *spec = relaySpec(m_project, d);
+        const std::optional<VoltageRelaySpec> spec = relaySpec(m_project, d);
         const auto relay = m_relays.find(d.id);
         if (!spec || relay == m_relays.end())
             continue;
@@ -723,7 +723,8 @@ QList<SimulationEvent> Simulation::earliestThermalTrips(double &seconds) const
 {
     QList<SimulationEvent> due;
     const auto consider = [&](const QString &id, double current, double rated,
-                              const ProtectionSpec &protection, const QString &curve) {
+                              const ProtectionSpec &protection, double timeConstant,
+                              const QString &curve) {
         if (!protection.tripFactor)
             return;
         const double limit = std::pow(*protection.tripFactor * rated, 2);
@@ -732,9 +733,8 @@ QList<SimulationEvent> Simulation::earliestThermalTrips(double &seconds) const
         if (squared <= limit)
             return;
         const double heat = m_heat.value(id);
-        const double t = heat >= limit
-                ? 0
-                : protection.timeConstant * std::log((squared - heat) / (squared - limit));
+        const double t
+                = heat >= limit ? 0 : timeConstant * std::log((squared - heat) / (squared - limit));
         if (t > seconds)
             return;
         if (t < seconds)
@@ -752,13 +752,13 @@ QList<SimulationEvent> Simulation::earliestThermalTrips(double &seconds) const
     if (const ProtectionSpec *protection = supplyBreakerProtection();
         protection && !m_trips.contains(SupplyBreakerId))
         consider(SupplyBreakerId.toString(), supplyBreakerCurrent(), supply.upstreamRating,
-                 *protection, supply.upstreamCurve);
+                 *protection, protection->timeConstant, supply.upstreamCurve);
     for (const PlacedDevice &d : m_project.devices()) {
         const DeviceType *type = m_project.catalog().deviceType(d.type);
         if (type && type->protection && isOn(d.id))
             consider(d.id, m_deviceCurrents.value(d.id),
                      d.parameters.value(u"ratedCurrent").toDouble(), *type->protection,
-                     d.parameters.value(u"curve").toString());
+                     m_project.timeConstant(d), d.parameters.value(u"curve").toString());
     }
     return due;
 }
@@ -783,7 +783,7 @@ void Simulation::advance(double seconds)
         if (!type || !type->protection)
             continue;
         const double current = m_deviceCurrents.value(d.id);
-        const double h = heat(d.id, current, type->protection->timeConstant);
+        const double h = heat(d.id, current, m_project.timeConstant(d));
         if (type->protection->tripFactor)
             continue;
         // an RCD never trips on heat; it only warns
