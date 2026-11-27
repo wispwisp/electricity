@@ -71,9 +71,35 @@ bool hasId(const QString &id, QChar prefix)
     return id.startsWith(prefix) && digits.match(id.sliced(1)).hasMatch();
 }
 
-// Each turns the JSON object of version v into version v + 1; none while the version is 1.
+// The number in o[key] into value; true if absent (value kept) or a number, false if another type.
+bool readOptionalNumber(const QJsonObject &o, const QString &key, double &value)
+{
+    if (!o.contains(key))
+        return true;
+    if (!o[key].isDouble())
+        return false;
+    value = o[key].toDouble();
+    return true;
+}
+
+bool readOptionalNumber(const QJsonObject &o, const QString &key, std::optional<double> &value)
+{
+    double number = 0;
+    if (!o.contains(key))
+        return true;
+    if (!readOptionalNumber(o, key, number))
+        return false;
+    value = number;
+    return true;
+}
+
+// Each turns the JSON object of version v into version v + 1.
 using Upgrade = QJsonObject (*)(const QJsonObject &);
-const std::vector<Upgrade> UpgradeSteps;
+const std::vector<Upgrade> UpgradeSteps{ [](const QJsonObject &root) {
+    QJsonObject upgraded = root;
+    upgraded[u"version"_s] = 2;
+    return upgraded;
+} };
 
 std::optional<Problem> readDevices(const QJsonObject &root, Project &project)
 {
@@ -92,6 +118,11 @@ std::optional<Problem> readDevices(const QJsonObject &root, Project &project)
             return refused(where, u"bad id"_s);
         if (!o[u"parameters"_s].isObject() || !readInt(o, u"row"_s, d.row)
             || !readInt(o, u"module"_s, d.module))
+            return refused(where, u"missing or malformed field"_s);
+        if (!readOptionalNumber(o, u"timeConstant"_s, d.timeConstant)
+            || !readOptionalNumber(o, u"relayUpper"_s, d.relayUpper)
+            || !readOptionalNumber(o, u"relayLower"_s, d.relayLower)
+            || !readOptionalNumber(o, u"relayReconnectDelay"_s, d.relayReconnectDelay))
             return refused(where, u"missing or malformed field"_s);
         if (project.addDevice(d).isEmpty())
             return refused(where, u"device is not valid here"_s);
@@ -115,6 +146,8 @@ std::optional<Problem> readLoads(const QJsonObject &root, Project &project)
         if (!hasId(l.id, u'l'))
             return refused(where, u"bad id"_s);
         if (!o[u"x"_s].isDouble() || !o[u"y"_s].isDouble() || !readInt(o, u"power"_s, l.power))
+            return refused(where, u"missing or malformed field"_s);
+        if (!readOptionalNumber(o, u"powerFactor"_s, l.powerFactor))
             return refused(where, u"missing or malformed field"_s);
         l.position = { o[u"x"_s].toDouble(), o[u"y"_s].toDouble() };
         if (o.contains(u"socket"_s) != o.contains(u"place"_s)
@@ -161,6 +194,15 @@ std::optional<Problem> readWires(const QJsonObject &root, Project &project)
             w.conductor = Conductor::PE;
         else
             return refused(where, u"unknown conductor"_s);
+        const QString material
+                = o.contains(u"material"_s) ? readString(o, u"material"_s) : u"copper"_s;
+        if (material == u"aluminium")
+            w.material = Material::Aluminium;
+        else if (material != u"copper")
+            return refused(where, u"unknown material"_s);
+        if (!readOptionalNumber(o, u"ampacity"_s, w.ampacity)
+            || !readOptionalNumber(o, u"timeConstant"_s, w.timeConstant))
+            return refused(where, u"missing or malformed field"_s);
         if (project.addWire(w).isEmpty())
             return refused(where, u"wire is not valid here"_s);
     }
@@ -169,8 +211,21 @@ std::optional<Problem> readWires(const QJsonObject &root, Project &project)
 
 std::optional<Problem> readDesign(const QJsonObject &root, Project &project)
 {
-    if (readString(root[u"supply"_s].toObject(), u"type"_s) != project.supply().id)
+    const QJsonObject supply = root[u"supply"_s].toObject();
+    if (readString(supply, u"type"_s) != project.supply().id)
         return refused(u"supply"_s, u"unknown type"_s);
+    SupplySettings settings = project.defaultSupplySettings();
+    const QJsonObject upstream = supply[u"upstreamBreaker"_s].toObject();
+    if (!readOptionalNumber(supply, u"voltage"_s, settings.voltage)
+        || !readOptionalNumber(supply, u"impedance"_s, settings.impedance)
+        || (supply.contains(u"upstreamBreaker"_s) && !supply[u"upstreamBreaker"_s].isObject())
+        || !readOptionalNumber(upstream, u"ratedCurrent"_s, settings.upstreamRating)
+        || (upstream.contains(u"curve"_s) && !upstream[u"curve"_s].isString()))
+        return refused(u"supply"_s, u"missing or malformed field"_s);
+    if (upstream.contains(u"curve"_s))
+        settings.upstreamCurve = upstream[u"curve"_s].toString();
+    if (!project.setSupplySettings(settings))
+        return refused(u"supply"_s, u"settings not valid"_s);
     const QJsonArray enclosures = root[u"enclosures"_s].toArray();
     if (enclosures.size() != 1
         || !project.setEnclosure(readString(enclosures[0].toObject(), u"type"_s)))
@@ -217,6 +272,12 @@ QString conductorName(Conductor c)
     return {};
 }
 
+void writeOptional(QJsonObject &o, const char *key, const std::optional<double> &value)
+{
+    if (value)
+        o[QLatin1StringView(key)] = *value;
+}
+
 } // namespace
 
 OpenResult readProject(const QByteArray &data, Project &project)
@@ -256,6 +317,10 @@ QByteArray writeProject(const Project &project, const QStringList &on)
         QJsonObject o{ { "id", d.id },       { "type", d.type },
                        { "poles", d.poles }, { "parameters", d.parameters },
                        { "row", d.row },     { "module", d.module } };
+        writeOptional(o, "timeConstant", d.timeConstant);
+        writeOptional(o, "relayUpper", d.relayUpper);
+        writeOptional(o, "relayLower", d.relayLower);
+        writeOptional(o, "relayReconnectDelay", d.relayReconnectDelay);
         if (on.contains(d.id))
             o["on"] = true;
         devices.append(o);
@@ -271,22 +336,40 @@ QByteArray writeProject(const Project &project, const QStringList &on)
             o["socket"] = l.socket;
             o["place"] = l.place;
         }
+        if (l.powerFactor != 1)
+            o["powerFactor"] = l.powerFactor;
         if (on.contains(l.id) && !isSocket(project.catalog(), l.type))
             o["on"] = true;
         loads.append(o);
     }
     QJsonArray wires;
     for (const Wire &w : project.wires()) {
-        wires.append(QJsonObject{ { "id", w.id },
-                                  { "from", w.from },
-                                  { "to", w.to },
-                                  { "section", w.section },
-                                  { "conductor", conductorName(w.conductor) },
-                                  { "length", w.length } });
+        QJsonObject o{ { "id", w.id },
+                       { "from", w.from },
+                       { "to", w.to },
+                       { "section", w.section },
+                       { "conductor", conductorName(w.conductor) },
+                       { "length", w.length } };
+        if (w.material == Material::Aluminium)
+            o["material"] = u"aluminium"_s;
+        writeOptional(o, "ampacity", w.ampacity);
+        writeOptional(o, "timeConstant", w.timeConstant);
+        wires.append(o);
     }
+    QJsonObject supply{ { "type", project.supply().id } };
+    const SupplySettings &settings = project.supplySettings();
+    const SupplySettings defaults = project.defaultSupplySettings();
+    if (settings.voltage != defaults.voltage)
+        supply["voltage"] = settings.voltage;
+    if (settings.impedance != defaults.impedance)
+        supply["impedance"] = settings.impedance;
+    if (settings.upstreamCurve != defaults.upstreamCurve
+        || settings.upstreamRating != defaults.upstreamRating)
+        supply["upstreamBreaker"] = QJsonObject{ { "curve", settings.upstreamCurve },
+                                                 { "ratedCurrent", settings.upstreamRating } };
     const QJsonObject root{ { "format", FormatName },
                             { "version", ProjectFileVersion },
-                            { "supply", QJsonObject{ { "type", project.supply().id } } },
+                            { "supply", supply },
                             { "enclosures",
                               QJsonArray{ QJsonObject{ { "type", project.enclosure().id } } } },
                             { "devices", devices },

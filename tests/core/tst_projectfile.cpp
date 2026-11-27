@@ -98,7 +98,7 @@ private:
     void fill(Project &p, QStringList &on);
 private slots:
     void roundTripKeepsDesignAndSwitches();
-    void writesVersion1Format();
+    void writesVersion2Format();
     void refuses_data();
     void refuses();
     void ignoresUnknownFields();
@@ -108,6 +108,9 @@ private slots:
     void saveFailureKeepsExistingFile();
     void openMissingFileIsNotPanelFile();
     void opensVersion1Fixture();
+    void opensVersion1FixtureWithDefaults();
+    void opensVersion2Fixture();
+    void roundTripKeepsEngineeringValues();
     void relayIsNeverSavedOn();
 };
 
@@ -149,7 +152,7 @@ void TestProjectFile::roundTripKeepsDesignAndSwitches()
     QCOMPARE(copy.addLoad(load("kettle", { 500, 0 })), u"l4"_s);
 }
 
-void TestProjectFile::writesVersion1Format()
+void TestProjectFile::writesVersion2Format()
 {
     Project source(embeddedCatalog());
     QStringList on;
@@ -157,7 +160,7 @@ void TestProjectFile::writesVersion1Format()
     const QJsonObject o = QJsonDocument::fromJson(writeProject(source, on)).object();
 
     QCOMPARE(o["format"].toString(), u"electricity-panel"_s);
-    QCOMPARE(o["version"].toInt(), 1);
+    QCOMPARE(o["version"].toInt(), 2);
     QCOMPARE(o["supply"].toObject()["type"].toString(), u"supply-1p"_s);
     QCOMPARE(o["enclosures"].toArray().size(), 1);
     QVERIFY(!o.contains(u"view"_s));
@@ -177,6 +180,17 @@ void TestProjectFile::writesVersion1Format()
     QVERIFY(!socket.contains(u"on"_s));
     QVERIFY(loads[2].toObject()["on"].toBool());
     QCOMPARE(o["wires"].toArray().size(), 1);
+
+    const QStringList deviceKeys{ u"timeConstant"_s, u"relayUpper"_s, u"relayLower"_s,
+                                  u"relayReconnectDelay"_s };
+    const QStringList wireKeys{ u"material"_s, u"ampacity"_s, u"timeConstant"_s };
+    for (const QString &key : deviceKeys)
+        QVERIFY(!devices[0].toObject().contains(key));
+    for (const QString &key : wireKeys)
+        QVERIFY(!o["wires"].toArray()[0].toObject().contains(key));
+    for (const QJsonValue l : loads)
+        QVERIFY(!l.toObject().contains(u"powerFactor"_s));
+    QCOMPARE(o["supply"].toObject().keys(), QStringList{ u"type"_s });
 }
 
 void TestProjectFile::refuses_data()
@@ -209,7 +223,7 @@ void TestProjectFile::refuses_data()
     row("no version", top(u"version"_s, gone), S::NotPanelFile, "version");
     row("version 0", top(u"version"_s, 0), S::NotPanelFile, "version");
     row("version 1.5", top(u"version"_s, 1.5), S::NotPanelFile, "version");
-    row("newer", top(u"version"_s, 2), S::NewerVersion, "version");
+    row("newer", top(u"version"_s, 3), S::NewerVersion, "version");
     row("unknown supply", top(u"supply"_s, QJsonObject{ { "type", "supply-3p" } }), S::Refused,
         "supply");
     row("two enclosures",
@@ -259,6 +273,28 @@ void TestProjectFile::refuses_data()
     row("length -1", field(u"wires"_s, 0, u"length"_s, -1), S::Refused, "wires[0]");
     row("length 500.5", field(u"wires"_s, 0, u"length"_s, 500.5), S::Refused, "wires[0]");
     row("unknown conductor", field(u"wires"_s, 0, u"conductor"_s, u"X"_s), S::Refused, "wires[0]");
+    row("device time constant 0", field(u"devices"_s, 0, u"timeConstant"_s, 0), S::Refused,
+        "devices[0]");
+    row("wire material gold", field(u"wires"_s, 0, u"material"_s, u"gold"_s), S::Refused,
+        "wires[0]");
+    row("aluminium on 1.5 mm2", changed([](QJsonObject &o) {
+            setField(o, u"wires"_s, 0, u"section"_s, 1.5);
+            setField(o, u"wires"_s, 0, u"material"_s, u"aluminium"_s);
+        }),
+        S::Refused, "wires[0]");
+    row("wire ampacity as text", field(u"wires"_s, 0, u"ampacity"_s, u"x"_s), S::Refused,
+        "wires[0]");
+    row("load power factor 0.3", field(u"loads"_s, 0, u"powerFactor"_s, 0.3), S::Refused,
+        "loads[0]");
+    row("supply voltage 400",
+        top(u"supply"_s, QJsonObject{ { "type", "supply-1p" }, { "voltage", 400 } }), S::Refused,
+        "supply");
+    row("upstream curve K",
+        top(u"supply"_s,
+            QJsonObject{ { "type", "supply-1p" },
+                         { "upstreamBreaker",
+                           QJsonObject{ { "curve", "K" }, { "ratedCurrent", 50 } } } }),
+        S::Refused, "supply");
 }
 
 void TestProjectFile::refuses()
@@ -432,6 +468,93 @@ void TestProjectFile::opensVersion1Fixture()
     QCOMPARE(wires[0].section, 10.0);
     QCOMPARE(wires[0].conductor, Conductor::L);
     QCOMPARE(wires[0].length, 0.3);
+}
+
+void TestProjectFile::opensVersion1FixtureWithDefaults()
+{
+    Project project(embeddedCatalog());
+    QCOMPARE(openProject(TEST_DATA_DIR "/v1-tutorial.panel"_L1, project).status,
+             OpenResult::Status::Opened);
+    QCOMPARE(project.supplySettings(), project.defaultSupplySettings());
+    for (const PlacedDevice &d : project.devices()) {
+        QVERIFY(!d.timeConstant && !d.relayUpper && !d.relayLower && !d.relayReconnectDelay);
+    }
+    for (const Wire &w : project.wires()) {
+        QCOMPARE(w.material, Material::Copper);
+        QVERIFY(!w.ampacity && !w.timeConstant);
+    }
+    for (const PlacedLoad &l : project.loads())
+        QCOMPARE(l.powerFactor, 1.0);
+}
+
+void TestProjectFile::opensVersion2Fixture()
+{
+    Project project(embeddedCatalog());
+    const OpenResult r = openProject(TEST_DATA_DIR "/v2-engineering.panel"_L1, project);
+    QCOMPARE(r.status, OpenResult::Status::Opened);
+    QCOMPARE(project.devices().size(), 5);
+    QCOMPARE(project.loads().size(), 10);
+    QCOMPARE(project.wires().size(), 27);
+
+    const PlacedDevice &qf3 = project.devices()[3];
+    QCOMPARE(qf3.id, u"d4"_s);
+    QCOMPARE(qf3.parameters["curve"].toString(), u"B"_s);
+    QCOMPARE(qf3.timeConstant, std::optional<double>(40));
+    for (const PlacedDevice &d : project.devices()) {
+        if (d.id != u"d4"_s)
+            QVERIFY(!d.timeConstant);
+    }
+
+    for (const Wire &w : project.wires()) {
+        if (w.id == u"w16"_s || w.id == u"w17"_s) {
+            QCOMPARE(w.section, 2.5);
+            QCOMPARE(w.material, Material::Aluminium);
+            QCOMPARE(w.ampacity, std::optional<double>(18));
+        } else {
+            QCOMPARE(w.material, Material::Copper);
+            QVERIFY(!w.ampacity);
+        }
+        QVERIFY(!w.timeConstant);
+    }
+
+    for (const PlacedLoad &l : project.loads())
+        QCOMPARE(l.powerFactor, l.id == u"l9"_s ? 0.95 : 1.0);
+    QCOMPARE(project.loads()[8].type, u"kettle"_s);
+
+    const SupplySettings s = project.supplySettings();
+    QCOMPARE(s.voltage, 220.0);
+    QCOMPARE(s.impedance, 1.5);
+    QCOMPARE(s.upstreamCurve, u"C"_s);
+    QCOMPARE(s.upstreamRating, 40.0);
+}
+
+void TestProjectFile::roundTripKeepsEngineeringValues()
+{
+    Project source(embeddedCatalog());
+    QStringList on;
+    fill(source, on);
+    PlacedDevice d = source.devices()[0];
+    d.timeConstant = 30;
+    QVERIFY(source.updateDevice(d));
+    Wire w = source.wires()[0];
+    w.section = 2.5;
+    w.material = Material::Aluminium;
+    w.ampacity = 18;
+    w.timeConstant = 60;
+    QVERIFY(source.updateWire(w));
+    PlacedLoad l = source.loads()[0];
+    l.powerFactor = 0.8;
+    QVERIFY(source.updateLoad(l));
+    QVERIFY(source.setSupplySettings({ 210, 1.2, u"B"_s, 40 }));
+
+    Project copy(embeddedCatalog());
+    const OpenResult r = readProject(writeProject(source, on), copy);
+    QCOMPARE(r.status, OpenResult::Status::Opened);
+    compareModels(source, copy);
+    QCOMPARE(copy.supplySettings(), source.supplySettings());
+    QCOMPARE(copy.devices()[0].timeConstant, std::optional<double>(30));
+    QCOMPARE(copy.wires()[0].material, Material::Aluminium);
+    QCOMPARE(copy.loads()[0].powerFactor, 0.8);
 }
 
 // The relay has no switch: it is never saved on, and an "on" in a file doesn't switch it.
