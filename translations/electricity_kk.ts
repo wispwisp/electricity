@@ -212,6 +212,7 @@
 <context>
     <name>CurrentText</name>
     <message>
+        <location filename="../src/app/resultspanel.cpp" line="52"/>
         <location filename="../src/app/currenttext.cpp" line="19"/>
         <location filename="../src/app/eventtext.cpp" line="36"/>
         <source>%1 A</source>
@@ -221,94 +222,94 @@
 <context>
     <name>EditorScene</name>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="318"/>
-        <location filename="../src/app/editorscene.cpp" line="719"/>
-        <location filename="../src/app/editorscene.cpp" line="732"/>
+        <location filename="../src/app/editorscene.cpp" line="330"/>
+        <location filename="../src/app/editorscene.cpp" line="731"/>
+        <location filename="../src/app/editorscene.cpp" line="744"/>
         <source>Click a terminal to start a wire.</source>
         <translation>Сымды бастау үшін клемманы басыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="344"/>
+        <location filename="../src/app/editorscene.cpp" line="356"/>
         <source>Supply</source>
         <translation>Кіріс</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="345"/>
+        <location filename="../src/app/editorscene.cpp" line="357"/>
         <location filename="../src/app/tutorialtext.cpp" line="55"/>
         <source>Short circuit</source>
         <translation>Қысқа тұйықталу</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="346"/>
+        <location filename="../src/app/editorscene.cpp" line="358"/>
         <location filename="../src/app/tutorialtext.cpp" line="57"/>
         <source>Leakage</source>
         <translation>Ток ағуы</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="347"/>
+        <location filename="../src/app/editorscene.cpp" line="359"/>
         <location filename="../src/app/tutorialtext.cpp" line="59"/>
         <source>Earth fault</source>
         <translation>Корпусқа тұйықталу</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="348"/>
+        <location filename="../src/app/editorscene.cpp" line="360"/>
         <location filename="../src/app/tutorialtext.cpp" line="63"/>
         <source>Remove fault</source>
         <translation>Ақауды жою</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="349"/>
+        <location filename="../src/app/editorscene.cpp" line="361"/>
         <location filename="../src/app/tutorialtext.cpp" line="132"/>
         <source>Replace</source>
         <translation>Ауыстыру</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="512"/>
+        <location filename="../src/app/editorscene.cpp" line="524"/>
         <source>The test button works only when the RCD is on and has power</source>
         <translation>«Тест» батырмасы УЗО қосулы және кернеуде болғанда ғана істейді</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="693"/>
+        <location filename="../src/app/editorscene.cpp" line="705"/>
         <source>Click the second terminal. Esc cancels.</source>
         <translation>Екінші клемманы басыңыз. Esc — болдырмау.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="724"/>
+        <location filename="../src/app/editorscene.cpp" line="736"/>
         <source>These terminals are already joined by a wire.</source>
         <translation>Бұл клеммалар сыммен жалғанған.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="770"/>
+        <location filename="../src/app/editorscene.cpp" line="782"/>
         <source>This bar hole already has a wire.</source>
         <translation>Шинаның бұл ұясында сым бар.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="771"/>
+        <location filename="../src/app/editorscene.cpp" line="783"/>
         <source>This terminal already has two wires.</source>
         <translation>Бұл клеммаға екі сым қосылып қойған.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="791"/>
+        <location filename="../src/app/editorscene.cpp" line="803"/>
         <source>Devices go on a DIN rail inside the enclosure.</source>
         <translation>Аппараттар қалқан ішіндегі DIN-рейкаға орнатылады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="797"/>
+        <location filename="../src/app/editorscene.cpp" line="809"/>
         <source>No room here: another device is in the way.</source>
         <translation>Мұнда орын жоқ: басқа аппарат кедергі жасайды.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="870"/>
+        <location filename="../src/app/editorscene.cpp" line="882"/>
         <source>Loads go outside the enclosure.</source>
         <translation>Жүктемелер қалқаннан тыс орналасады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="873"/>
+        <location filename="../src/app/editorscene.cpp" line="885"/>
         <source>No room here: something is in the way.</source>
         <translation>Мұнда орын жоқ: бірдеңе кедергі жасайды.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="876"/>
+        <location filename="../src/app/editorscene.cpp" line="888"/>
         <source>This socket already has two appliances.</source>
         <translation>Бұл розеткаға екі құрылғы қосылып қойған.</translation>
     </message>
@@ -336,140 +337,140 @@
         <translation>%1 мА</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="92"/>
-        <location filename="../src/app/eventtext.cpp" line="192"/>
+        <location filename="../src/app/eventtext.cpp" line="79"/>
+        <location filename="../src/app/eventtext.cpp" line="179"/>
         <source>Stairwell breaker</source>
         <translation>Қабат қалқанының автоматы</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="95"/>
+        <location filename="../src/app/eventtext.cpp" line="82"/>
         <source>%1 tripped: leakage %2, trips at %3</source>
         <translation>%1: ток ағуынан ажыратылды, %2, шегі %3</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="98"/>
+        <location filename="../src/app/eventtext.cpp" line="85"/>
         <source>%1 tripped: test button</source>
         <translation>%1: «Тест» батырмасынан ажыратылды</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="107"/>
+        <location filename="../src/app/eventtext.cpp" line="94"/>
         <source>%1 tripped: short circuit, %2 on %3</source>
         <translation>%1: қысқа тұйықталудан ажыратылды, %2, номиналы %3</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="108"/>
+        <location filename="../src/app/eventtext.cpp" line="95"/>
         <source>%1 tripped: overload, %2 on %3</source>
         <translation>%1: асқын жүктемеден ажыратылды, %2, номиналы %3</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="117"/>
+        <location filename="../src/app/eventtext.cpp" line="104"/>
         <source>Wire %1 overheating: %2 on %3, allowed %4</source>
         <translation>%1 сымы қызып барады: %2, қимасы %3, рұқсат етілгені %4</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="119"/>
+        <location filename="../src/app/eventtext.cpp" line="106"/>
         <source>Wire %1 overloaded: %2 on %3, allowed %4</source>
         <translation>%1 сымы асқын жүктелген: %2, қимасы %3, рұқсат етілгені %4</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="129"/>
+        <location filename="../src/app/eventtext.cpp" line="116"/>
         <source>%1: %2 through a person, no RCD turned it off</source>
         <translation>%1: адам арқылы %2 өтіп жатыр, ешбір УЗО ажыратпады</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="131"/>
+        <location filename="../src/app/eventtext.cpp" line="118"/>
         <source>%1: its case is live, %2</source>
         <translation>%1: корпуста %2 кернеу бар</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="132"/>
+        <location filename="../src/app/eventtext.cpp" line="119"/>
         <source>%1 V</source>
         <translation>%1 В</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="148"/>
+        <location filename="../src/app/eventtext.cpp" line="135"/>
         <source>%1 overloaded: %2 on %3, a voltage relay doesn&apos;t protect against overload</source>
         <translation>%1: асқын жүктеме %2, номиналы %3, кернеу релесі асқын жүктемеден қорғамайды</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="151"/>
+        <location filename="../src/app/eventtext.cpp" line="138"/>
         <source>%1 overloaded: %2 on %3, an RCD doesn&apos;t protect against overload</source>
         <translation>%1: асқын жүктеме %2, номиналы %3, УЗО асқын жүктемеден қорғамайды</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="158"/>
+        <location filename="../src/app/eventtext.cpp" line="145"/>
         <source>Voltage surge: %1 V</source>
         <translation>Кернеу секірісі: %1 В</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="162"/>
+        <location filename="../src/app/eventtext.cpp" line="149"/>
         <source>%1 switched off: %2 V, above %3 V</source>
         <translation>%1: ажыратылды, %2 В — %3 В-тан жоғары</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="163"/>
+        <location filename="../src/app/eventtext.cpp" line="150"/>
         <source>%1 switched off: %2 V, below %3 V</source>
         <translation>%1: ажыратылды, %2 В — %3 В-тан төмен</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="170"/>
+        <location filename="../src/app/eventtext.cpp" line="157"/>
         <source>%1 burned out at %2 V</source>
         <translation>%1: құрылғы %2 В кезінде күйіп кетті</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="191"/>
+        <location filename="../src/app/eventtext.cpp" line="178"/>
         <source>%1 reset</source>
         <translation>%1: қайта қосылды</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="195"/>
+        <location filename="../src/app/eventtext.cpp" line="182"/>
         <source>%1 replaced</source>
         <translation>%1: құрылғы ауыстырылды</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="197"/>
+        <location filename="../src/app/eventtext.cpp" line="184"/>
         <source>Wire %1 back to normal</source>
         <translation>%1 сымы қалыпқа келді</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="198"/>
+        <location filename="../src/app/eventtext.cpp" line="185"/>
         <source>%1 no longer overloaded</source>
         <translation>%1: асқын жүктеме жойылды</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="200"/>
+        <location filename="../src/app/eventtext.cpp" line="187"/>
         <source>%1 no longer dangerous</source>
         <translation>%1: қауіп жойылды</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="203"/>
+        <location filename="../src/app/eventtext.cpp" line="190"/>
         <location filename="../src/app/eventtext.cpp" line="292"/>
         <source>%1 lost power</source>
         <translation>%1: қуат жоғалды</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="205"/>
+        <location filename="../src/app/eventtext.cpp" line="192"/>
         <location filename="../src/app/eventtext.cpp" line="304"/>
         <source>Voltage back to normal: %1 V</source>
         <translation>Кернеу қалыпқа келді: %1 В</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="216"/>
+        <location filename="../src/app/eventtext.cpp" line="203"/>
         <source>%1: short circuit</source>
         <translation>%1: қысқа тұйықталу</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="218"/>
+        <location filename="../src/app/eventtext.cpp" line="205"/>
         <source>%1: leakage</source>
         <translation>%1: ток ағуы</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="220"/>
+        <location filename="../src/app/eventtext.cpp" line="207"/>
         <source>%1: earth fault</source>
         <translation>%1: корпусқа тұйықталу</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="224"/>
+        <location filename="../src/app/eventtext.cpp" line="211"/>
         <source>%1: fault removed</source>
         <translation>%1: ақау жойылды</translation>
     </message>
@@ -499,7 +500,7 @@
         <translation>%1: қосылды, %2 В</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="202"/>
+        <location filename="../src/app/eventtext.cpp" line="189"/>
         <location filename="../src/app/eventtext.cpp" line="306"/>
         <source>%1 switched back on</source>
         <translation>%1: қуат қайта қосылды</translation>
@@ -508,242 +509,247 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="476"/>
+        <location filename="../src/app/mainwindow.cpp" line="501"/>
         <source>Skip the tutorial? You can start it again from Help → Tutorial.</source>
         <translation>Оқытуды өткізіп жіберу керек пе? Оны қайта бастауға болады: Анықтама → Оқыту.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="489"/>
-        <location filename="../src/app/mainwindow.cpp" line="581"/>
-        <location filename="../src/app/mainwindow.cpp" line="586"/>
+        <location filename="../src/app/mainwindow.cpp" line="514"/>
+        <location filename="../src/app/mainwindow.cpp" line="606"/>
+        <location filename="../src/app/mainwindow.cpp" line="612"/>
         <source>Tutorial</source>
         <translation>Оқыту</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="544"/>
+        <location filename="../src/app/mainwindow.cpp" line="569"/>
         <source>File</source>
         <translation>Файл</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="545"/>
+        <location filename="../src/app/mainwindow.cpp" line="570"/>
         <source>New</source>
         <translation>Жаңа</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="546"/>
+        <location filename="../src/app/mainwindow.cpp" line="571"/>
         <source>Open…</source>
         <translation>Ашу…</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="547"/>
+        <location filename="../src/app/mainwindow.cpp" line="572"/>
         <source>Open Recent</source>
         <translation>Соңғы файлдар</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="548"/>
-        <location filename="../src/app/mainwindow.cpp" line="652"/>
+        <location filename="../src/app/mainwindow.cpp" line="573"/>
+        <location filename="../src/app/mainwindow.cpp" line="678"/>
         <source>Save</source>
         <translation>Сақтау</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="549"/>
+        <location filename="../src/app/mainwindow.cpp" line="574"/>
         <source>Save As…</source>
         <translation>Басқаша сақтау…</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="550"/>
+        <location filename="../src/app/mainwindow.cpp" line="575"/>
         <source>Quit</source>
         <translation>Шығу</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="552"/>
-        <location filename="../src/app/mainwindow.cpp" line="553"/>
+        <location filename="../src/app/mainwindow.cpp" line="577"/>
+        <location filename="../src/app/mainwindow.cpp" line="578"/>
         <source>Edit</source>
         <translation>Өңдеу</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="554"/>
+        <location filename="../src/app/mainwindow.cpp" line="579"/>
         <source>Undo</source>
         <translation>Болдырмау</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="555"/>
+        <location filename="../src/app/mainwindow.cpp" line="580"/>
         <source>Redo</source>
         <translation>Қайталау</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="556"/>
+        <location filename="../src/app/mainwindow.cpp" line="581"/>
         <source>Wire</source>
         <translation>Сым</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="557"/>
+        <location filename="../src/app/mainwindow.cpp" line="582"/>
         <source>Draw wires: click one terminal, then another.</source>
         <translation>Сымдар: бір клемманы, содан кейін екіншісін басыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="558"/>
+        <location filename="../src/app/mainwindow.cpp" line="583"/>
         <source>Section of new wires</source>
         <translation>Жаңа сымдардың қимасы</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="563"/>
+        <location filename="../src/app/mainwindow.cpp" line="588"/>
         <source>Simulation</source>
         <translation>Симуляция</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="564"/>
+        <location filename="../src/app/mainwindow.cpp" line="589"/>
         <source>Time</source>
         <translation>Уақыт</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="565"/>
+        <location filename="../src/app/mainwindow.cpp" line="590"/>
         <source>Pause</source>
         <translation>Үзіліс</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="566"/>
+        <location filename="../src/app/mainwindow.cpp" line="591"/>
         <location filename="../src/app/tutorialtext.cpp" line="135"/>
         <source>Voltage surge</source>
         <translation>Кернеу секірісі</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="568"/>
+        <location filename="../src/app/mainwindow.cpp" line="593"/>
         <source>Raises the supply to 350 V for 10 s, as when the neutral breaks in the building.</source>
         <translation>Кірістегі кернеуді 10 с бойы 350 В-қа көтереді, үйде нөл үзілгендегідей.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="570"/>
+        <location filename="../src/app/mainwindow.cpp" line="595"/>
         <source>Delete</source>
         <translation>Жою</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="571"/>
+        <location filename="../src/app/mainwindow.cpp" line="596"/>
         <source>View</source>
         <translation>Көрініс</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="572"/>
+        <location filename="../src/app/mainwindow.cpp" line="597"/>
         <source>Fit to window</source>
         <translation>Терезе өлшеміне сыйғызу</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="573"/>
+        <location filename="../src/app/mainwindow.cpp" line="598"/>
         <source>Show currents</source>
         <translation>Токтарды көрсету</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="574"/>
+        <location filename="../src/app/mainwindow.cpp" line="599"/>
         <source>Settings</source>
         <translation>Баптаулар</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="575"/>
+        <location filename="../src/app/mainwindow.cpp" line="600"/>
         <source>Theme</source>
         <translation>Тақырып</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="576"/>
+        <location filename="../src/app/mainwindow.cpp" line="601"/>
         <source>Dark</source>
         <translation>Қараңғы</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="577"/>
+        <location filename="../src/app/mainwindow.cpp" line="602"/>
         <source>Light</source>
         <translation>Ашық</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="578"/>
+        <location filename="../src/app/mainwindow.cpp" line="603"/>
         <source>Show engineering details</source>
         <translation>Инженерлік параметрлерді көрсету</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="579"/>
+        <location filename="../src/app/mainwindow.cpp" line="604"/>
         <source>Language</source>
         <translation>Тіл</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="580"/>
+        <location filename="../src/app/mainwindow.cpp" line="605"/>
         <source>Help</source>
         <translation>Анықтама</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="582"/>
+        <location filename="../src/app/mainwindow.cpp" line="607"/>
         <source>Components</source>
         <translation>Компоненттер</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="583"/>
+        <location filename="../src/app/mainwindow.cpp" line="608"/>
         <source>Properties</source>
         <translation>Қасиеттер</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="611"/>
+        <location filename="../src/app/mainwindow.cpp" line="609"/>
+        <source>Results</source>
+        <translation>Нәтижелер</translation>
+    </message>
+    <message>
+        <location filename="../src/app/mainwindow.cpp" line="637"/>
         <source>Supply %1 V</source>
         <translation>Кіріс %1 В</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="624"/>
+        <location filename="../src/app/mainwindow.cpp" line="650"/>
         <source>Ready</source>
         <translation>Дайын</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="647"/>
+        <location filename="../src/app/mainwindow.cpp" line="673"/>
         <source>Save changes to the new project?</source>
         <translation>Жаңа жобадағы өзгерістерді сақтау керек пе?</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="648"/>
+        <location filename="../src/app/mainwindow.cpp" line="674"/>
         <source>Save changes to %1?</source>
         <translation>%1 файлындағы өзгерістерді сақтау керек пе?</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="654"/>
+        <location filename="../src/app/mainwindow.cpp" line="680"/>
         <source>Don&apos;t Save</source>
         <translation>Сақтамау</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="656"/>
+        <location filename="../src/app/mainwindow.cpp" line="682"/>
         <source>Cancel</source>
         <translation>Бас тарту</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="683"/>
+        <location filename="../src/app/mainwindow.cpp" line="709"/>
         <source>%1 was saved by a newer version of Electricity. Update the app to open it.</source>
         <translation>%1 Electricity бағдарламасының жаңарақ нұсқасында сақталған. Оны ашу үшін бағдарламаны жаңартыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="689"/>
+        <location filename="../src/app/mainwindow.cpp" line="715"/>
         <source>%1 is not an Electricity panel file, or it is damaged.</source>
         <translation>%1 — Electricity қалқанының файлы емес немесе ол бүлінген.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="753"/>
+        <location filename="../src/app/mainwindow.cpp" line="788"/>
         <source>Can&apos;t save %1: %2</source>
         <translation>%1 сақталмады: %2</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="773"/>
+        <location filename="../src/app/mainwindow.cpp" line="808"/>
         <source>Untitled</source>
         <translation>Атаусыз</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="781"/>
+        <location filename="../src/app/mainwindow.cpp" line="816"/>
         <source>Save As</source>
         <translation>Басқаша сақтау</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="781"/>
+        <location filename="../src/app/mainwindow.cpp" line="816"/>
         <source>Open</source>
         <translation>Ашу</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="782"/>
+        <location filename="../src/app/mainwindow.cpp" line="817"/>
         <source>Panel projects (*.panel)</source>
         <translation>Қалқан жобалары (*.panel)</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="827"/>
+        <location filename="../src/app/mainwindow.cpp" line="862"/>
         <source>Can&apos;t find %1; it was moved or deleted.</source>
         <translation>%1 табылмады: файл жылжытылған немесе жойылған.</translation>
     </message>
@@ -1050,7 +1056,7 @@
 <context>
     <name>QFileDialog</name>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="735"/>
+        <location filename="../src/app/mainwindow.cpp" line="770"/>
         <location filename="../src/app/qtstrings.cpp" line="58"/>
         <source>%1 already exists.
 Do you want to replace it?</source>
@@ -1452,6 +1458,184 @@ Do you want to delete it anyway?</source>
         <location filename="../src/app/qtstrings.cpp" line="109"/>
         <source>Restore Defaults</source>
         <translation>Әдепкі мәндерге қайтару</translation>
+    </message>
+</context>
+<context>
+    <name>ResultsPanel</name>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="59"/>
+        <source>short circuit</source>
+        <translation>қысқа тұйықталу</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="61"/>
+        <source>leakage</source>
+        <translation>ток ағуы</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="63"/>
+        <source>earth fault</source>
+        <translation>корпусқа тұйықталу</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="74"/>
+        <source>tripped: short circuit</source>
+        <translation>ажыратылды: қысқа тұйықталу</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="76"/>
+        <source>tripped: leakage</source>
+        <translation>ажыратылды: ток ағуы</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="78"/>
+        <source>tripped: test button</source>
+        <translation>ажыратылды: «Тест» батырмасы</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="83"/>
+        <source>tripped: overload</source>
+        <translation>ажыратылды: асқын жүктеме</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="161"/>
+        <source>Log</source>
+        <translation>Журнал</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="162"/>
+        <source>Currents</source>
+        <translation>Токтар</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="163"/>
+        <source>Clear</source>
+        <translation>Тазарту</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="164"/>
+        <source>Time</source>
+        <translation>Уақыт</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="164"/>
+        <source>Event</source>
+        <translation>Оқиға</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="166"/>
+        <source>Object</source>
+        <translation>Нысан</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="166"/>
+        <source>Current</source>
+        <translation>Ток</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="166"/>
+        <source>Limit</source>
+        <translation>Шек</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="166"/>
+        <source>Load</source>
+        <translation>Жүктелу</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="166"/>
+        <source>Voltage</source>
+        <translation>Кернеу</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="166"/>
+        <source>State</source>
+        <translation>Күйі</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="191"/>
+        <source>%1 s</source>
+        <translation>%1 с</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="219"/>
+        <source>Devices</source>
+        <translation>Аппараттар</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="219"/>
+        <source>Wires</source>
+        <translation>Сымдар</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="219"/>
+        <source>Loads</source>
+        <translation>Жүктемелер</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="261"/>
+        <source>%1 V</source>
+        <translation>%1 В</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="277"/>
+        <source>Supply</source>
+        <translation>Кіріс</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="305"/>
+        <source>on</source>
+        <translation>қосулы</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="307"/>
+        <source>off</source>
+        <translation>ажыратулы</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="311"/>
+        <source>overloaded</source>
+        <translation>асқын жүктеме</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="313"/>
+        <source>overheating</source>
+        <translation>қызып барады</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="315"/>
+        <source>normal</source>
+        <translation>қалыпты</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="317"/>
+        <source>waiting</source>
+        <translation>күту</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="319"/>
+        <source>cut off</source>
+        <translation>кернеу бойынша ажыратылды</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="321"/>
+        <source>no power</source>
+        <translation>қуат жоқ</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="323"/>
+        <source>surge</source>
+        <translation>кернеу секірісі</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="325"/>
+        <source>burned out</source>
+        <translation>күйіп кетті</translation>
+    </message>
+    <message>
+        <location filename="../src/app/resultspanel.cpp" line="329"/>
+        <source>dangerous: %1</source>
+        <translation>қауіпті: %1</translation>
     </message>
 </context>
 <context>

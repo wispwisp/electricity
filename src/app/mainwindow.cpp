@@ -9,6 +9,7 @@
 #include "app/language.h"
 #include "app/palettewidget.h"
 #include "app/propertiespanel.h"
+#include "app/resultspanel.h"
 #include "app/sectiontext.h"
 #include "app/settings.h"
 #include "app/svgpixmap.h"
@@ -127,6 +128,23 @@ MainWindow::MainWindow(QWidget *parent)
     resizeDocks({ m_propertiesDock }, { kPropertiesWidth }, Qt::Horizontal);
     connect(m_properties, &PropertiesPanel::hint, bar,
             [bar](const QString &text) { bar->showMessage(text, kHintTimeout); });
+
+    // Under the canvas only: the side docks keep the bottom corners.
+    setCorner(Qt::BottomLeftCorner, Qt::LeftDockWidgetArea);
+    setCorner(Qt::BottomRightCorner, Qt::RightDockWidgetArea);
+    m_resultsDock = new QDockWidget(this);
+    m_resultsDock->setObjectName(QStringLiteral("resultsDock"));
+    m_results = new ResultsPanel(*m_project, simulation(), m_resultsDock);
+    m_resultsDock->setWidget(m_results);
+    m_resultsDock->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable);
+    addDockWidget(Qt::BottomDockWidgetArea, m_resultsDock);
+    m_resultsDock->toggleViewAction()->setObjectName(QStringLiteral("resultsAction"));
+    connect(m_results, &ResultsPanel::objectClicked, this, [this, canvas](const QString &id) {
+        m_scene->select(id);
+        const QRectF rect = m_scene->itemSceneRect(id);
+        if (!rect.isEmpty())
+            canvas->ensureVisible(rect);
+    });
 
     m_undoAction = new QAction(this);
     m_undoAction->setObjectName(QStringLiteral("undoAction"));
@@ -273,6 +291,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_viewMenu->setObjectName(QStringLiteral("viewMenu"));
     m_viewMenu->addAction(m_fitAction);
     m_viewMenu->addAction(m_showCurrentsAction);
+    m_viewMenu->addAction(m_resultsDock->toggleViewAction());
 
     m_editToolBar = addToolBar(QString());
     m_editToolBar->setObjectName(QStringLiteral("editToolBar"));
@@ -365,10 +384,12 @@ MainWindow::MainWindow(QWidget *parent)
     m_engineeringDetailsAction->setChecked(Settings::savedEngineeringDetails());
     m_properties->setEngineeringDetails(m_engineeringDetailsAction->isChecked());
     m_scene->setSupplySelectable(m_engineeringDetailsAction->isChecked());
+    showResults(m_engineeringDetailsAction->isChecked());
     connect(m_engineeringDetailsAction, &QAction::toggled, this, [this](bool shown) {
         Settings::saveEngineeringDetails(shown);
         m_scene->setSupplySelectable(shown);
         m_properties->setEngineeringDetails(shown);
+        showResults(shown);
     });
 
     m_languageMenu = menuBar()->addMenu(QString());
@@ -404,10 +425,11 @@ MainWindow::MainWindow(QWidget *parent)
 }
 
 // The scene refers to the project, which as the older child would otherwise be deleted first. The
-// properties panel refers to both.
+// properties and results panels refer to both.
 MainWindow::~MainWindow()
 {
     delete m_propertiesDock;
+    delete m_resultsDock;
     delete m_scene;
 }
 
@@ -469,8 +491,10 @@ void MainWindow::startTutorial(int step)
             clearTransientState();
             showIdleText();
         });
-        connect(m_tutorial, &TutorialController::stepChanged, this,
-                [](int step) { Settings::saveTutorialStep(step); });
+        connect(m_tutorial, &TutorialController::stepChanged, this, [this](int step) {
+            Settings::saveTutorialStep(step);
+            m_results->clearLog();
+        });
         connect(m_tutorial, &TutorialController::skipRequested, this, [this] {
             QMessageBox box(QMessageBox::Question, QStringLiteral("Electricity"),
                             tr("Skip the tutorial? You can start it again from Help → Tutorial."),
@@ -581,6 +605,7 @@ void MainWindow::retranslateUi()
     m_tutorialAction->setText(tr("Tutorial"));
     m_dock->setWindowTitle(tr("Components"));
     m_propertiesDock->setWindowTitle(tr("Properties"));
+    m_resultsDock->setWindowTitle(tr("Results"));
     m_scene->retranslate();
     if (m_tutorial) {
         m_tutorialDock->setWindowTitle(tr("Tutorial"));
@@ -714,6 +739,13 @@ void MainWindow::clearTransientState()
     if (!m_scene->wireStart().isEmpty())
         m_scene->escapeWireTool(); // the tool stays on
     m_conditions.clear();
+    m_results->clearLog();
+}
+
+void MainWindow::showResults(bool shown)
+{
+    m_resultsDock->setVisible(shown);
+    m_resultsDock->toggleViewAction()->setVisible(shown);
 }
 
 bool MainWindow::save()

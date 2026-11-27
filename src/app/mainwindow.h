@@ -20,6 +20,7 @@ class QMenu;
 class QTimer;
 class QToolBar;
 class QUndoStack;
+class ResultsPanel;
 class TutorialController;
 struct UserAction;
 
@@ -66,6 +67,8 @@ private:
     // Before the project is replaced or rebuilt: drops the selection, a wire in progress and the
     // status-bar conditions, whose ids may come back.
     void clearTransientState();
+    // The Results dock and its View menu item, which exist only with engineering details on.
+    void showResults(bool shown);
     bool save();
     bool saveAs();
     bool saveTo(const QString &path);
@@ -89,6 +92,8 @@ private:
     PaletteWidget *m_palette = nullptr;
     QDockWidget *m_propertiesDock = nullptr;
     PropertiesPanel *m_properties = nullptr;
+    QDockWidget *m_resultsDock = nullptr;
+    ResultsPanel *m_results = nullptr;
     QMenu *m_fileMenu = nullptr;
     QAction *m_newAction = nullptr;
     QAction *m_openAction = nullptr;

@@ -51,19 +51,6 @@ QString ratingAtTrip(const PlacedDevice &device, double ratedCurrent)
     return ratingText(atTrip);
 }
 
-QString conductorLetter(Conductor conductor)
-{
-    switch (conductor) {
-    case Conductor::N:
-        return QStringLiteral("N");
-    case Conductor::PE:
-        return QStringLiteral("PE");
-    case Conductor::L:
-        break;
-    }
-    return QStringLiteral("L");
-}
-
 // What a text says about the event's object: its name, and its device or wire, either as the
 // project has them now (the status bar) or as a log line keeps them.
 struct Subject
@@ -224,6 +211,19 @@ QString faultText(const QString &name, Fault fault)
     return EventText::tr("%1: fault removed").arg(name);
 }
 } // namespace
+
+QString conductorLetter(Conductor conductor)
+{
+    switch (conductor) {
+    case Conductor::N:
+        return QStringLiteral("N");
+    case Conductor::PE:
+        return QStringLiteral("PE");
+    case Conductor::L:
+        break;
+    }
+    return QStringLiteral("L");
+}
 
 QString objectName(const Project &project, const QString &object)
 {

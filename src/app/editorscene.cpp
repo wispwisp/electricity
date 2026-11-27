@@ -290,6 +290,18 @@ void EditorScene::setSupplySelectable(bool selectable)
     m_supply->setFlag(QGraphicsItem::ItemIsSelectable, selectable);
 }
 
+void EditorScene::select(const QString &id)
+{
+    clearSelection();
+    for (QGraphicsItem *item : items()) {
+        if (item->data(IdKey).toString() == id
+            && item->flags().testFlag(QGraphicsItem::ItemIsSelectable)) {
+            item->setSelected(true);
+            return;
+        }
+    }
+}
+
 QString EditorScene::terminalAt(QPointF scenePos) const
 {
     QString nearest;

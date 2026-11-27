@@ -34,3 +34,5 @@ struct LogEntry
 [[nodiscard]] QString objectName(const Project &project, const QString &object);
 // "QF4 → Socket 3", from the names of its ends
 [[nodiscard]] QString wireName(const Project &project, const Wire &wire);
+// "L", "N", "PE"
+[[nodiscard]] QString conductorLetter(Conductor conductor);
