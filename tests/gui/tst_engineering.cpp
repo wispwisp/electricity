@@ -17,6 +17,13 @@
 #include <QAction>
 #include <QComboBox>
 #include <QDoubleSpinBox>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QLineEdit>
+#include <QMenuBar>
+#include <QSettings>
+#include <QTemporaryDir>
+#include <QTimer>
 #include <QGraphicsItem>
 #include <QGroupBox>
 #include <QLabel>
@@ -24,6 +31,7 @@
 #include <QSignalSpy>
 #include <QSpinBox>
 #include <QTest>
+#include <QToolBar>
 #include <QUndoStack>
 
 #include <memory>
@@ -54,6 +62,7 @@ private slots:
     void loadRowsAndPowerFactor();
     void faultResistanceRowFollowsTheFault();
     void supplyBoxEdits();
+    void scenarioWeakSupplyAndCurve();
 
 private:
     void createWindow();
@@ -71,6 +80,10 @@ private:
     void chooseFault(const QString &loadId, const char *action);
     // Clicks into the field and replaces its number with text; Enter only when asked.
     void typeInto(QAbstractSpinBox *spin, const QString &text, bool enter = true);
+    // Clicks the File menu action and types path into the file dialog it opens.
+    void chooseFile(const char *action, const QString &path);
+    void clickHandle(const QString &id);
+    void switchLanguage(const char *action);
     template<typename T>
     T *named(const char *name) const
     {
@@ -80,11 +93,14 @@ private:
     std::unique_ptr<MainWindow> window;
     CanvasView *canvas = nullptr;
     EditorScene *scene = nullptr;
+    QTemporaryDir qtSettings;
 };
 
 void TestEngineering::initTestCase()
 {
     useTemporarySettings();
+    // Qt's file dialog keeps its own state in the native settings, which stay out of the user's.
+    QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, qtSettings.path());
     Settings::saveLanguage(Language::English);
     setupApplication(*qApp);
 }
@@ -585,6 +601,142 @@ void TestEngineering::supplyBoxEdits()
     while (window->undoStack().canUndo())
         window->undoStack().undo();
     QCOMPARE(project.supplySettings(), defaults);
+}
+
+void TestEngineering::chooseFile(const char *action, const QString &path)
+{
+    auto *menu = named<QMenu>("fileMenu");
+    auto *item = named<QAction>(action);
+    QVERIFY2(menu && item, action);
+    bool typed = false;
+    QTimer timer;
+    QObject::connect(&timer, &QTimer::timeout, &timer, [&] {
+        auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+        if (!dialog)
+            return;
+        timer.stop();
+        auto *edit = dialog->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
+        if (QTest::qWaitForWindowActive(dialog) && edit && edit->hasFocus()) {
+            edit->setText(path);
+            typed = true;
+            QTest::keyClick(edit, Qt::Key_Return);
+        }
+        if (dialog->isVisible())
+            dialog->close();
+    });
+    timer.start(10);
+    QMenuBar *bar = window->menuBar();
+    QTest::mouseMove(bar, bar->actionGeometry(menu->menuAction()).center());
+    clickMenuBarItem(*window, menu);
+    clickMenuItem(menu, item);
+    QVERIFY2(typed, action);
+}
+
+void TestEngineering::clickHandle(const QString &id)
+{
+    const auto *item = dynamic_cast<DeviceItem *>(sceneItem(scene, id));
+    QVERIFY2(item, qPrintable(id));
+    QTest::mouseClick(canvas->viewport(), Qt::LeftButton, {},
+                      viewportPoint(canvas, item->mapToScene(item->handleRect().center())));
+}
+
+void TestEngineering::switchLanguage(const char *action)
+{
+    auto *languageMenu = named<QMenu>("languageMenu");
+    clickMenuBarItem(*window, languageMenu);
+    clickMenuItem(languageMenu, named<QAction>(action));
+}
+
+void TestEngineering::scenarioWeakSupplyAndCurve()
+{
+    const QString folder = qtSettings.path();
+    Settings::saveFileFolder(folder);
+    addPanel();
+    canvas->setTransform(QTransform::fromScale(0.6, 0.6));
+    canvas->centerOn(QPointF(140, 300));
+    Project &project = window->project();
+    Simulation &simulation = window->simulation();
+
+    // 1. Details off.
+    select(QStringLiteral("d4"));
+    QVERIFY(!named<QSpinBox>("timeConstantSpin")->isVisible());
+    QVERIFY(!named<QComboBox>("curveCombo")->isVisible());
+    select(QStringLiteral("l3"));
+    QVERIFY(!named<QDoubleSpinBox>("powerFactorSpin")->isVisible());
+    selectWire(QStringLiteral("d4:2"), QStringLiteral("l3:L"));
+    QVERIFY(!named<QComboBox>("materialCombo")->isVisible());
+    QVERIFY(!named<QSpinBox>("ampacitySpin")->isVisible());
+    QVERIFY(!named<QSpinBox>("wireTimeConstantSpin")->isVisible());
+    clickSupply();
+    QVERIFY(!scene->isSupplySelected());
+    QVERIFY(saveScreenshot(*window, "f12", "1-basic"));
+
+    // 2. Details on.
+    turnDetailsOn();
+    select(QStringLiteral("d4"));
+    QVERIFY(named<QComboBox>("curveCombo")->isVisible());
+    QVERIFY(named<QSpinBox>("timeConstantSpin")->isVisible());
+    QVERIFY(saveScreenshot(*window, "f12", "2-details"));
+
+    // 3. A weak supply: C16 does not trip on the short circuit.
+    auto *pause = named<QAction>("pauseAction");
+    QTest::mouseClick(named<QToolBar>("simulationToolBar")->widgetForAction(pause),
+                      Qt::LeftButton);
+    QVERIFY(pause->isChecked());
+    for (const char *id : { "d1", "d2", "d3", "d4", "d5" })
+        clickHandle(QString::fromLatin1(id));
+    clickSupply();
+    QVERIFY(scene->isSupplySelected());
+    typeInto(named<QDoubleSpinBox>("loopImpedanceSpin"), QStringLiteral("2"));
+    QCOMPARE(project.supplySettings().impedance, 2.0);
+    chooseFault(QStringLiteral("l3"), "shortCircuitAction");
+    QCOMPARE(simulation.tripCause(u"d4"), TripCause::None);
+    const double current = simulation.deviceCurrent(u"d4");
+    qInfo() << "QF3 current in step 3:" << current;
+    QVERIFY2(current > 80 && current < 160, qPrintable(QString::number(current)));
+    QVERIFY(saveScreenshot(*window, "f12", "3-weak-supply"));
+    chooseFault(QStringLiteral("l3"), "removeFaultAction");
+
+    // 4. Curve B trips at once.
+    select(QStringLiteral("d4"));
+    chooseComboItem(named<QComboBox>("curveCombo"), QStringLiteral("B"));
+    QCOMPARE(project.device(QStringLiteral("d4"))->parameters["curve"].toString(),
+             QStringLiteral("B"));
+    chooseFault(QStringLiteral("l3"), "shortCircuitAction");
+    QCOMPARE(simulation.tripCause(u"d4"), TripCause::ShortCircuit);
+    QVERIFY(saveScreenshot(*window, "f12", "4-curve-b"));
+    chooseFault(QStringLiteral("l3"), "removeFaultAction");
+
+    // 5. Undo the curve, save, New, Open.
+    window->undoStack().undo();
+    QCOMPARE(project.device(QStringLiteral("d4"))->parameters["curve"].toString(),
+             QStringLiteral("C"));
+    const QString path = folder + QStringLiteral("/f12.panel");
+    chooseFile("saveAsAction", path);
+    QVERIFY(QFileInfo::exists(path));
+    auto *newAction = named<QAction>("newAction");
+    newAction->trigger();
+    QCOMPARE(window->project().supplySettings().impedance, 0.4);
+    chooseFile("openAction", path);
+    QCOMPARE(window->project().supplySettings().impedance, 2.0);
+    QCOMPARE(window->project().device(QStringLiteral("d4"))->parameters["curve"].toString(),
+             QStringLiteral("C"));
+
+    // 6. Russian and Kazakh.
+    select(QStringLiteral("d4"));
+    switchLanguage("languageAction_ru");
+    const auto hasCaption = [this](const QString &text) {
+        for (const QLabel *label : window->findChildren<QLabel *>()) {
+            if (label->isVisible() && label->text() == text)
+                return true;
+        }
+        return false;
+    };
+    QVERIFY(hasCaption(QString::fromUtf8("Тепловая постоянная времени")));
+    QVERIFY(saveScreenshot(*window, "f12", "6-ru"));
+    switchLanguage("languageAction_kk");
+    QVERIFY(hasCaption(QString::fromUtf8("Жылулық уақыт тұрақтысы")));
+    QVERIFY(saveScreenshot(*window, "f12", "6-kk"));
 }
 
 QTEST_MAIN(TestEngineering)
