@@ -691,7 +691,6 @@ void TestEngineering::scenarioWeakSupplyAndCurve()
     chooseFault(QStringLiteral("l3"), "shortCircuitAction");
     QCOMPARE(simulation.tripCause(u"d4"), TripCause::None);
     const double current = simulation.deviceCurrent(u"d4");
-    qInfo() << "QF3 current in step 3:" << current;
     QVERIFY2(current > 80 && current < 160, qPrintable(QString::number(current)));
     QVERIFY(saveScreenshot(*window, "f12", "3-weak-supply"));
     chooseFault(QStringLiteral("l3"), "removeFaultAction");
@@ -731,10 +730,23 @@ void TestEngineering::scenarioWeakSupplyAndCurve()
         }
         return false;
     };
+    // The retranslated layout settles, then every caption shows whole.
+    const auto clippedLabel = [this] {
+        QTest::qWait(50);
+        for (const QLabel *label : named<QWidget>("propertiesPanel")->findChildren<QLabel *>()) {
+            if (label->isVisible() && !label->wordWrap()
+                && label->width() < label->sizeHint().width())
+                return label->text();
+        }
+        return QString();
+    };
     QVERIFY(hasCaption(QString::fromUtf8("Тепловая постоянная времени")));
+    QVERIFY(hasCaption(QString::fromUtf8("Инженерные параметры")));
+    QCOMPARE(clippedLabel(), QString());
     QVERIFY(saveScreenshot(*window, "f12", "6-ru"));
     switchLanguage("languageAction_kk");
     QVERIFY(hasCaption(QString::fromUtf8("Жылулық уақыт тұрақтысы")));
+    QCOMPARE(clippedLabel(), QString());
     QVERIFY(saveScreenshot(*window, "f12", "6-kk"));
 }
 
