@@ -15,9 +15,7 @@ using namespace Qt::StringLiterals;
 namespace {
 
 // The model worked out by hand (ADR 0007, 0008, 0030), with its constants written out.
-constexpr double Contact = 0.001;   // Ω, a closed contact, also the supply N and PE ties
-constexpr double FaultOhms = 0.001; // Ω, a short circuit or an earth fault
-constexpr double PersonOhms = 1000; // Ω, leakage from L to earth
+constexpr double Contact = 0.001; // Ω, a closed contact, also the supply N and PE ties
 
 double wireResistance(double length, double section)
 {
@@ -38,7 +36,6 @@ double baseResistance(double length = 15)
 }
 
 constexpr double BreakerTau = 73; // s, breakers, RCBOs, RCDs and the stairwell breaker
-constexpr double WireTau = 120;   // s
 
 // A load is a fixed resistance U²/P.
 double loadResistance(int power)
