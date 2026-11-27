@@ -292,10 +292,10 @@ void EditorScene::setSupplySelectable(bool selectable)
 
 void EditorScene::select(const QString &id)
 {
-    clearSelection();
     for (QGraphicsItem *item : items()) {
         if (item->data(IdKey).toString() == id
             && item->flags().testFlag(QGraphicsItem::ItemIsSelectable)) {
+            clearSelection();
             item->setSelected(true);
             return;
         }

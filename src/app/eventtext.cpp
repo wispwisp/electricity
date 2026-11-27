@@ -58,6 +58,7 @@ struct Subject
     QString name; // "" if the object is gone
     const PlacedDevice *device = nullptr;
     const Wire *wire = nullptr;
+    QString upstreamCurve; // the stairwell breaker's
 };
 
 // The object's name as the project has it now, a wire's with its conductor when asked; "" if
@@ -71,7 +72,7 @@ QString currentName(const Project &project, const QString &id, bool conductor)
     return objectName(project, id);
 }
 
-QString trippedText(const Project &project, const Subject &subject, const SimulationEvent &event)
+QString trippedText(const Subject &subject, const SimulationEvent &event)
 {
     const bool stairwell = event.id == SupplyBreakerId;
     if (!stairwell && !subject.device)
@@ -86,9 +87,8 @@ QString trippedText(const Project &project, const Subject &subject, const Simula
     default:
         break;
     }
-    const QString rating = stairwell
-            ? project.supplySettings().upstreamCurve + QString::number(event.limit)
-            : ratingAtTrip(*subject.device, event.limit);
+    const QString rating = stairwell ? subject.upstreamCurve + QString::number(event.limit)
+                                     : ratingAtTrip(*subject.device, event.limit);
     const QString current = currentText(event.current);
     return event.cause == TripCause::ShortCircuit
             ? EventText::tr("%1 tripped: short circuit, %2 on %3").arg(name, current, rating)
@@ -125,7 +125,7 @@ QString startText(const Project &project, const Subject &subject, const Simulati
     using Kind = SimulationEvent::Kind;
     switch (event.kind) {
     case Kind::Tripped:
-        return trippedText(project, subject, event);
+        return trippedText(subject, event);
     case Kind::Overloaded:
     case Kind::Overheating:
         if (subject.wire)
@@ -248,7 +248,8 @@ QString eventText(const Project &project, const SimulationEvent &event)
 {
     const Subject subject{ .name = currentName(project, event.id, false),
                            .device = project.device(event.id),
-                           .wire = project.wire(event.id) };
+                           .wire = project.wire(event.id),
+                           .upstreamCurve = project.supplySettings().upstreamCurve };
     return startText(project, subject, event);
 }
 
@@ -259,6 +260,8 @@ LogEntry logEntry(const Project &project, const SimulationEvent &event)
         entry.device = *device;
     if (const Wire *wire = project.wire(event.id))
         entry.wire = *wire;
+    if (event.id == SupplyBreakerId)
+        entry.upstreamCurve = project.supplySettings().upstreamCurve;
     return entry;
 }
 
@@ -270,7 +273,8 @@ QString logText(const Project &project, LogEntry &entry)
         entry.name = now;
     const Subject subject{ .name = entry.name,
                            .device = entry.device ? &*entry.device : nullptr,
-                           .wire = entry.wire ? &*entry.wire : nullptr };
+                           .wire = entry.wire ? &*entry.wire : nullptr,
+                           .upstreamCurve = entry.upstreamCurve };
     const SimulationEvent &event = entry.event;
     switch (event.kind) {
     case Kind::SwitchedOn:

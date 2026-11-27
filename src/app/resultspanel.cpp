@@ -23,6 +23,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <ranges>
 
 namespace {
 
@@ -176,7 +177,19 @@ void ResultsPanel::retranslateUi()
 
 void ResultsPanel::appendLog(const SimulationEvent &event)
 {
-    m_entries.append(logEntry(m_project, event));
+    LogEntry entry = logEntry(m_project, event);
+    // An object removed by the change that ended its condition: the name an earlier line knew.
+    if (entry.name.isEmpty() && !event.id.isEmpty()) {
+        for (const LogEntry &earlier : std::views::reverse(std::as_const(m_entries))) {
+            if (earlier.event.id == event.id && !earlier.name.isEmpty()) {
+                entry.name = earlier.name;
+                break;
+            }
+        }
+        if (entry.name.isEmpty())
+            return;
+    }
+    m_entries.append(entry);
     const int row = m_log->rowCount();
     m_log->insertRow(row);
     QTableWidgetItem *time = newItem(Qt::AlignRight);

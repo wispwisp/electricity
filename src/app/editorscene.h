@@ -78,8 +78,8 @@ public:
     [[nodiscard]] bool isSupplySelected() const;
     // Off also deselects the supply.
     void setSupplySelectable(bool selectable);
-    // Selects the device, wire, load or (while selectable) the supply with this id, alone; clears
-    // the selection for any other id.
+    // Selects the device, wire, load or (while selectable) the supply with this id, alone; any
+    // other id leaves the selection as it is.
     void select(const QString &id);
     // nearest terminal within 4 units, "" if none
     [[nodiscard]] QString terminalAt(QPointF scenePos) const;

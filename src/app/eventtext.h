@@ -23,6 +23,7 @@ struct LogEntry
     std::optional<PlacedDevice> device{};
     std::optional<Wire> wire{};
     QString name{}; // the object's name when last seen; "" when the event has none (a surge)
+    QString upstreamCurve{}; // a stairwell breaker event's, as it was
 };
 // The event with copies of its device or wire from the project as it is now.
 [[nodiscard]] LogEntry logEntry(const Project &project, const SimulationEvent &event);

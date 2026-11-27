@@ -135,6 +135,7 @@ private slots:
     void linesNameObjectsAsNow();
     void deletedObjectKeepsItsLastName();
     void russianTexts();
+    void stairwellLineKeepsItsRating();
     void panelFollowsTheSetting();
     void panelClosesAndReopens();
     void currentsTableRows();
@@ -149,6 +150,8 @@ private slots:
     void statusBarIgnoresActions();
     void logAndTableTranslate();
     void scenarioOverloadAndShort();
+    void goneLoadsLineKeepsItsName();
+    void clickOnGoneObjectKeepsTheSelection();
 
 private:
     void frame();
@@ -510,6 +513,22 @@ void TestResults::clickRow(QTableWidget *table, int row)
     QVERIFY(item);
     table->scrollToItem(item);
     QTest::mouseClick(table->viewport(), Qt::LeftButton, {}, table->visualItemRect(item).center());
+}
+
+void TestResults::stairwellLineKeepsItsRating()
+{
+    Log log(*project, *simulation);
+    addWire(*project, u"supply:L"_s, u"supply:N"_s, 0.3, 2.5);
+    QCOMPARE(simulation->tripCause(SupplyBreakerId), TripCause::ShortCircuit);
+    const qsizetype trip = log.find(SimulationEvent::Kind::Tripped, SupplyBreakerId.toString());
+    QVERIFY(trip >= 0);
+    const QString text = log.text(trip);
+    QVERIFY2(text.endsWith(u" on C50"_s), qPrintable(text));
+
+    SupplySettings settings = project->supplySettings();
+    settings.upstreamCurve = u"B"_s;
+    QVERIFY(project->setSupplySettings(settings));
+    QCOMPARE(log.text(trip), text);
 }
 
 void TestResults::panelFollowsTheSetting()
@@ -892,6 +911,42 @@ void TestResults::scenarioOverloadAndShort()
     QCOMPARE(log->rowCount(), 1);
     newDiscarding();
     QCOMPARE(log->rowCount(), 0);
+}
+
+void TestResults::goneLoadsLineKeepsItsName()
+{
+    createWindow();
+    // a lamp behind a breaker and no RCD, so leakage on it is dangerous
+    Project &target = window->project();
+    target.addDevice(deviceFromPreset(preset(u"breaker-1p-c10"_s), 0, 0));
+    target.addLoad(loadFromType(*target.catalog().loadType(u"ceiling-lamp"_s), QPointF(0, 270)));
+    addWire(target, u"supply:L"_s, u"d1:1"_s, 1, 2.5);
+    addWire(target, u"d1:2"_s, u"l1:L"_s, 15, 1.5);
+    addWire(target, u"l1:N"_s, u"nbar:1"_s, 15, 1.5);
+    addWire(target, u"nbar:2"_s, u"supply:N"_s, 1, 2.5);
+    turnDetailsOn();
+    Simulation &live = window->simulation();
+    QVERIFY(live.setOn(u"d1"_s, true));
+    QVERIFY(live.setFault(u"l1"_s, Fault::Leakage));
+    QVERIFY(live.isDangerous(u"l1"));
+
+    QVERIFY(target.removeLoad(u"l1"));
+    auto *log = named<QTableWidget>("logTable");
+    QCOMPARE(log->item(log->rowCount() - 1, 1)->text(), u"Lamp 1 no longer dangerous"_s);
+}
+
+void TestResults::clickOnGoneObjectKeepsTheSelection()
+{
+    createWindow();
+    addWindowPanel();
+    turnDetailsOn();
+    QVERIFY(window->simulation().setOn(u"l1"_s, true));
+    QVERIFY(window->project().removeLoad(u"l1"));
+    scene->select(u"d5"_s);
+    QCOMPARE(scene->selectedDeviceId(), u"d5"_s);
+
+    clickRow(named<QTableWidget>("logTable"), 0);
+    QCOMPARE(scene->selectedDeviceId(), u"d5"_s);
 }
 
 QTEST_MAIN(TestResults)
