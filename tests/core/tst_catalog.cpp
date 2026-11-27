@@ -509,19 +509,19 @@ void TestCatalog::rejectsInvalidCatalog_data()
     row(
             "aluminium ampacity",
             [](CatalogSources &s) {
-                s.devices = withWires(
-                        s.devices,
-                        withField(wiresWith({ rating(1.5, 19) }), u"aluminiumRatings"_s,
-                                  QJsonArray{ rating(2.5, 0) }));
+                s.devices
+                        = withWires(s.devices,
+                                    withField(wiresWith({ rating(1.5, 19) }), u"aluminiumRatings"_s,
+                                              QJsonArray{ rating(2.5, 0) }));
             },
             u"wires: aluminium ampacity of 2.5 mm\u00b2 must be positive"_s);
     row(
             "aluminium duplicate section",
             [](CatalogSources &s) {
-                s.devices = withWires(
-                        s.devices,
-                        withField(wiresWith({ rating(1.5, 19) }), u"aluminiumRatings"_s,
-                                  QJsonArray{ rating(2.5, 20), rating(2.5, 28) }));
+                s.devices
+                        = withWires(s.devices,
+                                    withField(wiresWith({ rating(1.5, 19) }), u"aluminiumRatings"_s,
+                                              QJsonArray{ rating(2.5, 20), rating(2.5, 28) }));
             },
             u"wires: duplicate aluminium section 2.5"_s);
     row(

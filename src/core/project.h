@@ -92,12 +92,12 @@ inline constexpr double LoadEntryLaneHeight = 9;
 
 struct PlacedLoad
 {
-    QString id;       // stable "l<n>"; empty until added
-    QString type;     // catalog load type id
-    QPointF position; // top-left of the picture, scene units; unused while plugged in
-    int power = 0;    // W; 0 for a socket
-    QString socket;   // the socket a plug-in appliance is plugged into, "" if none
-    int place = 0;    // 1 or 2 while plugged in, else 0
+    QString id;             // stable "l<n>"; empty until added
+    QString type;           // catalog load type id
+    QPointF position;       // top-left of the picture, scene units; unused while plugged in
+    int power = 0;          // W; 0 for a socket
+    QString socket;         // the socket a plug-in appliance is plugged into, "" if none
+    int place = 0;          // 1 or 2 while plugged in, else 0
     double powerFactor = 1; // cos φ, inductive below 1
     friend bool operator==(const PlacedLoad &, const PlacedLoad &) = default;
 };

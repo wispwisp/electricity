@@ -19,18 +19,18 @@
 #include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QLineEdit>
-#include <QMenuBar>
-#include <QSettings>
-#include <QTemporaryDir>
-#include <QTimer>
 #include <QGraphicsItem>
 #include <QGroupBox>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMenu>
+#include <QMenuBar>
+#include <QSettings>
 #include <QSignalSpy>
 #include <QSpinBox>
+#include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 #include <QToolBar>
 #include <QUndoStack>
 
@@ -680,8 +680,7 @@ void TestEngineering::scenarioWeakSupplyAndCurve()
 
     // 3. A weak supply: C16 does not trip on the short circuit.
     auto *pause = named<QAction>("pauseAction");
-    QTest::mouseClick(named<QToolBar>("simulationToolBar")->widgetForAction(pause),
-                      Qt::LeftButton);
+    QTest::mouseClick(named<QToolBar>("simulationToolBar")->widgetForAction(pause), Qt::LeftButton);
     QVERIFY(pause->isChecked());
     for (const char *id : { "d1", "d2", "d3", "d4", "d5" })
         clickHandle(QString::fromLatin1(id));

@@ -162,7 +162,9 @@ struct Catalog
     [[nodiscard]] const DeviceType *deviceType(QStringView id) const; // nullptr if absent
     [[nodiscard]] const SupplyType *supply(QStringView id) const;     // nullptr if absent
     [[nodiscard]] const LoadType *loadType(QStringView id) const;     // nullptr if absent
-    [[nodiscard]] double ampacity(double section, Material material = Material::Copper) const; // A; 0 if the section has none
+    [[nodiscard]] double ampacity(double section,
+                                  Material material
+                                  = Material::Copper) const; // A; 0 if the section has none
 };
 
 struct CatalogSources

@@ -199,7 +199,7 @@ private:
     QHash<QString, TripCause> m_trips; // tripped devices and the stairwell breaker
     QHash<QString, Fault> m_faults;
     QHash<QString, double> m_faultResistances; // Ω, set by the user
-    QHash<QString, double> m_heat; // A², of devices, wires and the stairwell breaker
+    QHash<QString, double> m_heat;             // A², of devices, wires and the stairwell breaker
     QHash<QString, WireHeat> m_wireHeat;
     QSet<QString> m_burned;            // loads
     std::optional<double> m_surgeLeft; // simulated s until the surge ends; none without one
