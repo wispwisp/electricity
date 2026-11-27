@@ -85,6 +85,8 @@ enum class WireCheck : std::uint8_t {
 [[nodiscard]] QString terminalName(const QString &terminalId);                      // "N1"
 
 inline constexpr double LoadCaptionHeight = 9; // the band under a wired load's picture
+inline constexpr double MinPowerFactor = 0.5;  // up to 1
+
 // The band above a wired load's picture that its wires come in by, kept free of other loads.
 inline constexpr double LoadEntryLaneHeight = 9;
 
@@ -96,6 +98,7 @@ struct PlacedLoad
     int power = 0;    // W; 0 for a socket
     QString socket;   // the socket a plug-in appliance is plugged into, "" if none
     int place = 0;    // 1 or 2 while plugged in, else 0
+    double powerFactor = 1; // cos φ, inductive below 1
     friend bool operator==(const PlacedLoad &, const PlacedLoad &) = default;
 };
 

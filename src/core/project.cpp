@@ -723,6 +723,8 @@ LoadPlacement Project::loadPlacement(const PlacedLoad &load) const
     if (!type || load.power < (type->places.isEmpty() ? 1 : 0)
         || load.power > (type->places.isEmpty() ? MaxLoadPower : 0))
         return LoadPlacement::Invalid;
+    if (!(load.powerFactor >= MinPowerFactor && load.powerFactor <= 1))
+        return LoadPlacement::Invalid;
     if (!load.socket.isEmpty()) {
         const PlacedLoad *socket = this->load(load.socket);
         const LoadType *socketType = socket ? m_catalog.loadType(socket->type) : nullptr;

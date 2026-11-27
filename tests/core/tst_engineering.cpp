@@ -32,7 +32,7 @@ double seriesCurrent(double resistance)
 
 // The base circuit from supply L to the N tie, without its load: two 1 m feeder wires, the two
 // load wires, d1's contact and the N tie.
-[[maybe_unused]] double baseResistance(double length = 15)
+double baseResistance(double length = 15)
 {
     return 2 * wireResistance(1, 2.5) + 2 * wireResistance(length, 1.5) + 2 * Contact;
 }
@@ -77,6 +77,11 @@ private slots:
     void effectiveWireValues();
     void aluminiumWiresResistMore();
     void ownRatingAndTimeConstantHeatTheWire();
+    void powerFactorValidated();
+    void powerFactorDrawsMoreCurrent();
+    void faultResistanceLimitsTheShort();
+    void leakageResistanceSetsTheResidual();
+    void faultResistanceFollowsTheFault();
 
 private:
     // ratedCurrent 0 keeps the preset's
@@ -422,6 +427,87 @@ void TestEngineering::ownRatingAndTimeConstantHeatTheWire()
     QVERIFY(m_simulation->wireHeat(u"w2") != WireHeat::Overheating);
     m_simulation->step(2);
     QCOMPARE(m_simulation->wireHeat(u"w2"), WireHeat::Overheating);
+}
+
+void TestEngineering::powerFactorValidated()
+{
+    PlacedLoad load = loadFromType(*embeddedCatalog().loadType(u"cooktop"_s), QPointF(0, 270));
+    for (const auto &[factor, expected] :
+         { std::pair{ 0.49, LoadPlacement::Invalid }, std::pair{ 0.5, LoadPlacement::Fits },
+           std::pair{ 1.01, LoadPlacement::Invalid },
+           std::pair{ std::nan(""), LoadPlacement::Invalid } }) {
+        load.powerFactor = factor;
+        QCOMPARE(m_project->loadPlacement(load), expected);
+    }
+}
+
+void TestEngineering::powerFactorDrawsMoreCurrent()
+{
+    addCooktopCircuit(32, 3000, 15, 2.5);
+    PlacedLoad load = *m_project->load(u"l1");
+    load.powerFactor = 0.8;
+    QVERIFY(m_project->updateLoad(load));
+    m_simulation->setOn(u"d1"_s, true);
+    m_simulation->setOn(u"l1"_s, true);
+    const double series = 2 * wireResistance(1, 2.5) + 2 * wireResistance(15, 2.5) + 2 * Contact;
+    const Complex y = 3000 / (230.0 * 230.0) * Complex(1, -0.75);
+    const double current = std::abs(230.0 / (0.4 + series + 1.0 / y));
+    QVERIFY(near(m_simulation->loadCurrent(u"l1"), current));
+    QVERIFY(near(m_simulation->deviceCurrent(u"d1"), current));
+}
+
+void TestEngineering::faultResistanceLimitsTheShort()
+{
+    addBaseCircuit();
+    m_simulation->setOn(u"d1"_s, true);
+    m_simulation->setFault(u"l1"_s, Fault::ShortCircuit);
+    QVERIFY(!m_simulation->isOn(u"d1"));
+    QCOMPARE(m_simulation->tripCause(u"d1"), TripCause::ShortCircuit);
+
+    m_simulation->setOn(u"d1"_s, false);
+    QVERIFY(m_simulation->setFaultResistance(u"l1"_s, 5));
+    m_simulation->setOn(u"d1"_s, true);
+    QVERIFY(m_simulation->isOn(u"d1"));
+    QVERIFY(near(m_simulation->deviceCurrent(u"d1"), 230 / (0.4 + baseResistance() + 5)));
+}
+
+void TestEngineering::leakageResistanceSetsTheResidual()
+{
+    addRcdCircuit();
+    m_simulation->setFault(u"l1"_s, Fault::Leakage);
+    QVERIFY(m_simulation->setFaultResistance(u"l1"_s, 23000));
+    m_simulation->setOn(u"d1"_s, true);
+    QVERIFY(m_simulation->isOn(u"d1"));
+
+    m_simulation->setOn(u"d1"_s, false);
+    m_simulation->reset({});
+    m_simulation->setFault(u"l1"_s, Fault::Leakage);
+    m_simulation->setOn(u"d1"_s, true);
+    QVERIFY(!m_simulation->isOn(u"d1"));
+    QCOMPARE(m_simulation->tripCause(u"d1"), TripCause::Leakage);
+}
+
+void TestEngineering::faultResistanceFollowsTheFault()
+{
+    addBaseCircuit();
+    QCOMPARE(m_simulation->faultResistance(u"l1"), 0.0);
+    QVERIFY(!m_simulation->setFaultResistance(u"l1"_s, 5));
+    m_simulation->setFault(u"l1"_s, Fault::ShortCircuit);
+    QCOMPARE(m_simulation->faultResistance(u"l1"), 0.001);
+    QVERIFY(m_simulation->setFaultResistance(u"l1"_s, 5));
+    QCOMPARE(m_simulation->faultResistance(u"l1"), 5.0);
+    m_simulation->setFault(u"l1"_s, Fault::Leakage);
+    QCOMPARE(m_simulation->faultResistance(u"l1"), 1000.0);
+    m_simulation->setFault(u"l1"_s, Fault::None);
+    QCOMPARE(m_simulation->faultResistance(u"l1"), 0.0);
+    m_simulation->setFault(u"l1"_s, Fault::ShortCircuit);
+    QVERIFY(!m_simulation->setFaultResistance(u"l1"_s, 0.0005));
+    QVERIFY(!m_simulation->setFaultResistance(u"l1"_s, 100001));
+    QVERIFY(m_simulation->setFaultResistance(u"l1"_s, 5));
+    m_simulation->reset({});
+    QCOMPARE(m_simulation->faultResistance(u"l1"), 0.0);
+    m_simulation->setFault(u"l1"_s, Fault::ShortCircuit);
+    QCOMPARE(m_simulation->faultResistance(u"l1"), 0.001);
 }
 
 QTEST_APPLESS_MAIN(TestEngineering)

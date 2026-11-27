@@ -31,9 +31,10 @@ double resistance(const Wire &wire)
 }
 
 // A load is a fixed resistance U²/P.
-double admittance(const PlacedLoad &load)
+Complex admittance(const PlacedLoad &load)
 {
-    return load.power / (SupplyVoltage * SupplyVoltage);
+    const double tanPhi = std::sqrt(1 - load.powerFactor * load.powerFactor) / load.powerFactor;
+    return load.power / (SupplyVoltage * SupplyVoltage) * Complex(1, -tanPhi);
 }
 
 // The object whose L, N and PE terminals a load uses: its own, or its socket's while plugged in.
@@ -135,6 +136,7 @@ void Simulation::reset(const QStringList &on)
     m_on.clear();
     m_trips.clear();
     m_faults.clear();
+    m_faultResistances.clear();
     m_heat.clear();
     m_wireHeat.clear();
     m_overloaded.clear();
@@ -207,14 +209,41 @@ bool Simulation::setFault(const QString &loadId, Fault fault)
         return false;
     const bool changes = this->fault(loadId) != fault;
     m_faults.insert(loadId, fault);
-    if (changes)
+    if (changes) {
+        m_faultResistances.remove(loadId);
         solve();
+    }
     return true;
 }
 
 Fault Simulation::fault(QStringView loadId) const
 {
     return m_faults.value(loadId);
+}
+
+double Simulation::faultResistance(QStringView loadId) const
+{
+    switch (fault(loadId)) {
+    case Fault::None:
+        return 0;
+    case Fault::Leakage:
+        return m_faultResistances.value(loadId, LeakageResistance);
+    case Fault::ShortCircuit:
+    case Fault::EarthFault:
+        break;
+    }
+    return m_faultResistances.value(loadId, FaultResistance);
+}
+
+bool Simulation::setFaultResistance(const QString &loadId, double ohms)
+{
+    if (fault(loadId) == Fault::None || !(ohms >= MinFaultResistance && ohms <= MaxFaultResistance))
+        return false;
+    const bool changes = faultResistance(loadId) != ohms;
+    m_faultResistances.insert(loadId, ohms);
+    if (changes)
+        solve();
+    return true;
 }
 
 bool Simulation::pressTest(const QString &deviceId)
@@ -431,13 +460,14 @@ void Simulation::solveNetwork()
         case Fault::None:
             break;
         case Fault::ShortCircuit:
-            branches.append({ line, node(terminalId(*source, u"N"_s)), 1 / FaultResistance });
+            branches.append({ line, node(terminalId(*source, u"N"_s)), 1 / faultResistance(l.id) });
             break;
         case Fault::Leakage:
-            branches.append({ line, ReferenceNode, 1 / LeakageResistance });
+            branches.append({ line, ReferenceNode, 1 / faultResistance(l.id) });
             break;
         case Fault::EarthFault:
-            branches.append({ line, node(terminalId(*source, u"PE"_s)), 1 / FaultResistance });
+            branches.append(
+                    { line, node(terminalId(*source, u"PE"_s)), 1 / faultResistance(l.id) });
             break;
         }
     }
@@ -675,7 +705,7 @@ void Simulation::storeResults()
         LoadResult result;
         result.voltage = across(terminals->first, terminals->second);
         if (runs(l.id)) {
-            result.current = result.voltage * admittance(l);
+            result.current = result.voltage * std::abs(admittance(l));
             result.energized = result.voltage > 0.5 * SupplyVoltage;
         }
         m_loads.insert(l.id, result);
@@ -700,7 +730,7 @@ void Simulation::storeResults()
         if (m_dangerous.value(l.id) != f)
             m_events.append({ .kind = SimulationEvent::Kind::Dangerous,
                               .id = l.id,
-                              .current = f == Fault::Leakage ? touch / LeakageResistance : 0,
+                              .current = f == Fault::Leakage ? touch / faultResistance(l.id) : 0,
                               .voltage = touch,
                               .time = m_elapsed });
     }

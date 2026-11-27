@@ -27,6 +27,7 @@ inline constexpr double CopperResistivity = 0.0175; // Ω·mm²/m
 inline constexpr double AluminiumResistivity = 0.028; // Ω·mm²/m
 inline constexpr double FaultResistance = 0.001;  // Ω, short circuit L–N and earth fault L–PE
 inline constexpr double LeakageResistance = 1000; // Ω, L to earth: about a person (ADR 0007)
+inline constexpr double MinFaultResistance = 0.001, MaxFaultResistance = 100000; // Ω
 inline constexpr double TouchVoltageLimit = 50;   // V (ПУЭ 1.7.53)
 inline constexpr double OverheatingFactor = 1.45; // × Iz (ADR 0008)
 // Ω, a voltage relay's own draw, about 2 W at 230 V
@@ -104,6 +105,12 @@ public:
     // solve
     bool setFault(const QString &loadId, Fault fault);
     [[nodiscard]] Fault fault(QStringView loadId) const; // None if never set
+    // Ω: the stored value, else the fault's default; 0 without a fault
+    [[nodiscard]] double faultResistance(QStringView loadId) const;
+    // only on a load with a fault, with ohms in [MinFaultResistance, MaxFaultResistance]; false
+    // (nothing stored) otherwise. Solves unless the value is unchanged. A different fault and
+    // reset() forget it.
+    bool setFaultResistance(const QString &loadId, double ohms);
     // trips an RCD or RCBO that is on and has power (cause Test); false otherwise
     bool pressTest(const QString &deviceId);
     [[nodiscard]] double touchVoltage(QStringView loadId) const; // V; 0 unless its fault acts
@@ -192,6 +199,7 @@ private:
     QHash<QString, bool> m_on;
     QHash<QString, TripCause> m_trips; // tripped devices and the stairwell breaker
     QHash<QString, Fault> m_faults;
+    QHash<QString, double> m_faultResistances; // Ω, set by the user
     QHash<QString, double> m_heat; // A², of devices, wires and the stairwell breaker
     QHash<QString, WireHeat> m_wireHeat;
     QSet<QString> m_burned;            // loads
