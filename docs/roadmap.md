@@ -25,7 +25,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F10 | Project files | ☑ |
 | F10a | Voltage relay | ☑ |
 | F11 | Tutorial: single-phase apartment panel | ☑ |
-| F12 | Engineering values | ☐ |
+| F12 | Engineering values | ☑ |
 | F12b | Reading the results | ☐ |
 | F13 | Parts list | ☐ |
 | F14 | Panel printout | ☐ |
