@@ -26,7 +26,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F10a | Voltage relay | ☑ |
 | F11 | Tutorial: single-phase apartment panel | ☑ |
 | F12 | Engineering values | ☑ |
-| F12b | Reading the results | ◐ |
+| F12b | Reading the results | ☑ |
 | F13 | Parts list | ☐ |
 | F14 | Panel printout | ☐ |
 | F15 | Single-line diagram | ☐ |
@@ -312,8 +312,16 @@ decisions in [0035](adr/0035-reading-the-results.md).
 
 **Goal:** the event log dock and the currents table, to read results closely.
 
-**Scenario test:** trigger an overload and a short, assert the log rows and
-the table's currents; screenshots.
+- With "Show engineering details" on, a bottom Results dock with a Log of
+  simulation events and the user's actions on the running circuit, and a
+  Currents table of each object's current against its limit, plus voltages.
+
+**Scenario test:** on the tutorial panel with KV1, details off hides the
+dock and on shows it; a washing machine overloads QF4 (Load above 100 % in
+orange); the log lists the switch-ons, KV1 switching on at 5 s and QF4's
+overload trip at its time; a short on Socket 1 logs the fault before QF3's
+trip at the same time; a line click selects QF3; the dock closes and View →
+Results brings it back; Russian and Kazakh screenshots; New empties the log.
 
 ## F13. Parts list
 

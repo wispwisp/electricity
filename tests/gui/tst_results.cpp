@@ -6,6 +6,7 @@
 #include "app/eventtext.h"
 #include "app/language.h"
 #include "app/mainwindow.h"
+#include "app/palettewidget.h"
 #include "app/sceneitems.h"
 #include "app/settings.h"
 #include "app/theme.h"
@@ -21,13 +22,19 @@
 #include <QAction>
 #include <QApplication>
 #include <QDockWidget>
+#include <QLocale>
 #include <QMenu>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QScrollBar>
+#include <QSignalSpy>
 #include <QStatusBar>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTest>
+#include <QTimer>
+#include <QToolBar>
 
 #include <memory>
 
@@ -141,8 +148,15 @@ private slots:
     void tutorialStepStartsAnEmptyLog();
     void statusBarIgnoresActions();
     void logAndTableTranslate();
+    void scenarioOverloadAndShort();
 
 private:
+    void frame();
+    void clickLoadButton(const QString &id);
+    void chooseFault(const QString &loadId, const char *action);
+    void clickTab(int index);
+    // New, answering "Don't Save" to the question whether to save the changes
+    void newDiscarding();
     void createWindow();
     // the tutorial panel of the window's project, zoomed to show it all
     void addWindowPanel(bool relay = false);
@@ -395,6 +409,59 @@ void TestResults::addWindowPanel(bool relay)
     addTutorialLoads(target);
     canvas->setTransform(QTransform::fromScale(0.6, 0.6));
     canvas->centerOn(QPointF(140, 300));
+}
+
+void TestResults::frame()
+{
+    canvas->setTransform(QTransform::fromScale(0.6, 0.6));
+    canvas->centerOn(QPointF(140, 300));
+}
+
+void TestResults::clickLoadButton(const QString &id)
+{
+    const auto *item = dynamic_cast<LoadItem *>(sceneItem(scene, id));
+    QVERIFY2(item, qPrintable(id));
+    QTest::mouseClick(canvas->viewport(), Qt::LeftButton, {},
+                      viewportPoint(canvas, item->mapToScene(item->buttonRect().center())));
+    QVERIFY2(window->simulation().isOn(id), qPrintable(id));
+}
+
+void TestResults::chooseFault(const QString &loadId, const char *action)
+{
+    const auto *item = dynamic_cast<LoadItem *>(sceneItem(scene, loadId));
+    QVERIFY(item);
+    QTest::mouseClick(
+            canvas->viewport(), Qt::RightButton, {},
+            viewportPoint(canvas, item->mapToScene(item->shape().boundingRect().center())));
+    auto *menu = named<QMenu>("deviceContextMenu");
+    QVERIFY(menu);
+    QVERIFY(QTest::qWaitFor([menu] { return menu->isVisible(); }));
+    clickMenuItem(menu, named<QAction>(action));
+}
+
+void TestResults::clickTab(int index)
+{
+    QTabBar *bar = named<QTabWidget>("resultsTabs")->tabBar();
+    QTest::mouseClick(bar, Qt::LeftButton, {}, bar->tabRect(index).center());
+    QCOMPARE(named<QTabWidget>("resultsTabs")->currentIndex(), index);
+}
+
+void TestResults::newDiscarding()
+{
+    bool asked = false;
+    QTimer timer;
+    QObject::connect(&timer, &QTimer::timeout, &timer, [&] {
+        auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        if (!box || box->objectName() != u"saveChangesBox"_s)
+            return;
+        timer.stop();
+        asked = true;
+        QTest::mouseClick(box->findChild<QAbstractButton *>(u"saveChangesDiscard"_s),
+                          Qt::LeftButton);
+    });
+    timer.start(10);
+    named<QAction>("newAction")->trigger();
+    QVERIFY(asked);
 }
 
 void TestResults::turnDetailsOn()
@@ -699,6 +766,132 @@ void TestResults::logAndTableTranslate()
     auto *table = named<QTableWidget>("currentsTable");
     QCOMPARE(table->item(0, 0)->text(), u"Ввод"_s);
     QCOMPARE(table->item(rowOf(table, u"d1"_s), 5)->text(), u"вкл."_s);
+}
+
+void TestResults::scenarioOverloadAndShort()
+{
+    createWindow();
+    addWindowPanel(true);
+    Simulation &live = window->simulation();
+    auto *dock = named<QDockWidget>("resultsDock");
+    auto *log = named<QTableWidget>("logTable");
+    auto *table = named<QTableWidget>("currentsTable");
+    const auto logTexts = [log] {
+        QStringList texts;
+        for (int row = 0; row < log->rowCount(); ++row)
+            texts << log->item(row, 1)->text();
+        return texts;
+    };
+
+    // 1. Details off.
+    QVERIFY(!dock->isVisible());
+    QVERIFY(!named<QAction>("resultsAction")->isVisible());
+    QVERIFY(saveScreenshot(*window, "f12b-scenario", "1-off"));
+
+    // 2. Details on.
+    turnDetailsOn();
+    frame();
+    QVERIFY(dock->isVisible());
+    QCOMPARE(named<QTabWidget>("resultsTabs")->count(), 2);
+    QVERIFY(saveScreenshot(*window, "f12b-scenario", "2-on"));
+
+    // 3. The washing machine on QF4's line, everything switched on by clicks, KV1 closes.
+    auto *pause = named<QAction>("pauseAction");
+    QTest::mouseClick(named<QToolBar>("simulationToolBar")->widgetForAction(pause), Qt::LeftButton);
+    QVERIFY(pause->isChecked());
+    const auto *socket4 = dynamic_cast<LoadItem *>(sceneItem(scene, u"l6"_s));
+    QVERIFY(socket4);
+    dropLoad(canvas, named<PaletteWidget>("paletteTree"), u"washing-machine"_s,
+             viewportPoint(canvas, socket4->mapToScene(QPointF(18, 13.5))));
+    const QString machine = window->project().loads().last().id;
+    QCOMPARE(window->project().load(machine)->socket, u"l6"_s);
+    for (const char *id : { "d1", "d2", "d5" })
+        clickHandle(QString::fromLatin1(id));
+    for (const QString &id : { u"l9"_s, u"l10"_s, machine })
+        clickLoadButton(id);
+    QSignalSpy occurred(&live, &Simulation::occurred);
+    live.step(5);
+    QCOMPARE(live.relayState(u"d6"), RelayState::Closed);
+    clickTab(1);
+    const int qf4 = rowOf(table, u"d5"_s);
+    QVERIFY(live.deviceCurrent(u"d5") > 16);
+    QCOMPARE(table->item(qf4, 3)->foreground().color(), Theme::overloadedColor());
+    for (const PlacedLoad &load : window->project().loads())
+        QVERIFY2(!table->item(rowOf(table, load.id), 4)->text().isEmpty(), qPrintable(load.id));
+    QVERIFY(saveScreenshot(*window, "f12b-scenario", "3-currents"));
+
+    // 4. QF4 trips on the overload.
+    for (int i = 0; i < 400 && live.tripCause(u"d5") == TripCause::None; ++i)
+        live.step(1);
+    QCOMPARE(live.tripCause(u"d5"), TripCause::Overload);
+    double tripTime = -1;
+    for (const QList<QVariant> &arguments : occurred) {
+        const auto event = arguments.at(0).value<SimulationEvent>();
+        if (event.kind == SimulationEvent::Kind::Tripped && event.id == u"d5"_s)
+            tripTime = event.time;
+    }
+    QVERIFY(tripTime > 100);
+    clickTab(0);
+    const QStringList texts = logTexts();
+    QCOMPARE(texts.size(), 8);
+    QCOMPARE(texts.mid(0, 6),
+             (QStringList{ u"QF1 switched on"_s, u"QD1 switched on"_s, u"QF4 switched on"_s,
+                           u"Kettle switched on"_s, u"Microwave switched on"_s,
+                           u"Washing machine switched on"_s }));
+    QVERIFY2(QRegularExpression(u"^KV1 switched on: \\d+ V$"_s).match(texts[6]).hasMatch(),
+             qPrintable(texts[6]));
+    QVERIFY2(QRegularExpression(u"^QF4 tripped: overload, .+ on C16$"_s).match(texts[7]).hasMatch(),
+             qPrintable(texts[7]));
+    QCOMPARE(log->item(6, 0)->text(), u"5.0 s"_s);
+    QCOMPARE(log->item(7, 0)->text(), u"%1 s"_s.arg(QLocale(u"en"_s).toString(tripTime, 'f', 1)));
+    QCOMPARE(table->item(rowOf(table, u"d5"_s), 5)->text(), u"tripped: overload"_s);
+    QVERIFY(saveScreenshot(*window, "f12b-scenario", "4-overload"));
+
+    // 5. A short circuit on Socket 1 trips QF3 at once.
+    clickHandle(u"d4"_s);
+    chooseFault(u"l3"_s, "shortCircuitAction");
+    QCOMPARE(live.tripCause(u"d4"), TripCause::ShortCircuit);
+    const int last = log->rowCount() - 1;
+    QCOMPARE(log->item(last - 1, 1)->text(), u"Socket 1: short circuit"_s);
+    QVERIFY2(QRegularExpression(u"^QF3 tripped: short circuit, .+ on C16$"_s)
+                     .match(log->item(last, 1)->text())
+                     .hasMatch(),
+             qPrintable(log->item(last, 1)->text()));
+    QCOMPARE(log->item(last - 1, 0)->text(), log->item(last, 0)->text());
+    QVERIFY(saveScreenshot(*window, "f12b-scenario", "5-short"));
+
+    // 6. A click on the trip line selects QF3; the dock closes and comes back.
+    clickRow(log, last);
+    QCOMPARE(scene->selectedDeviceId(), u"d4"_s);
+    QTest::mouseClick(dock->findChild<QAbstractButton *>(u"qt_dockwidget_closebutton"_s),
+                      Qt::LeftButton);
+    QVERIFY(!dock->isVisible());
+    auto *viewMenu = named<QMenu>("viewMenu");
+    clickMenuBarItem(*window, viewMenu);
+    clickMenuItem(viewMenu, named<QAction>("resultsAction"));
+    QVERIFY(dock->isVisible());
+
+    // 7. Russian and Kazakh, then Clear and New.
+    switchLanguage("languageAction_ru");
+    QTest::qWait(50); // the retranslated layout settles before the screenshots
+    QCOMPARE(logTexts().first(), u"QF1: включение"_s);
+    QVERIFY(saveScreenshot(*window, "f12b-scenario", "7-ru"));
+    clickTab(1);
+    QVERIFY(saveScreenshot(*window, "f12b-scenario", "7-ru-currents"));
+    switchLanguage("languageAction_kk");
+    QTest::qWait(50); // the retranslated layout settles before the screenshots
+    clickTab(0);
+    QCOMPARE(logTexts().first(), u"QF1: қосылды"_s);
+    QVERIFY(saveScreenshot(*window, "f12b-scenario", "7-kk"));
+    clickTab(1);
+    QVERIFY(saveScreenshot(*window, "f12b-scenario", "7-kk-currents"));
+    clickTab(0);
+    QTest::mouseClick(named<QPushButton>("clearLogButton"), Qt::LeftButton);
+    QCOMPARE(log->rowCount(), 0);
+    clickHandle(u"d3"_s);
+    QCOMPARE(log->rowCount(), 1);
+    newDiscarding();
+    QCOMPARE(log->rowCount(), 0);
 }
 
 QTEST_MAIN(TestResults)
