@@ -69,9 +69,9 @@ private:
     // forced.
     void refreshFault(bool force = false);
     // Pushes the supply settings, or refuses them with a hint.
-    void editSupply(SupplySettings after);
+    void editSupply(const SupplySettings &after);
     // Pushes the wire with its section, material or rating changed, or refuses it with a hint.
-    void editWire(Wire after);
+    void editWire(const Wire &after);
     // Whether the gate lets the edit through; a refusal shows as a hint.
     bool allows(UserAction action);
     [[nodiscard]] QString terminalText(const QString &terminalId) const;

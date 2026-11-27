@@ -237,7 +237,8 @@ double Simulation::faultResistance(QStringView loadId) const
 
 bool Simulation::setFaultResistance(const QString &loadId, double ohms)
 {
-    if (fault(loadId) == Fault::None || !(ohms >= MinFaultResistance && ohms <= MaxFaultResistance))
+    if (fault(loadId) == Fault::None || std::isnan(ohms) || ohms < MinFaultResistance
+        || ohms > MaxFaultResistance)
         return false;
     const bool changes = faultResistance(loadId) != ohms;
     m_faultResistances.insert(loadId, ohms);

@@ -74,7 +74,7 @@ private:
     void clickSupply();
     // Selects the wire between two terminals, in either direction; returns its id.
     QString selectWire(const QString &a, const QString &b);
-    const Wire &wireBetween(const QString &a, const QString &b) const;
+    [[nodiscard]] const Wire &wireBetween(const QString &a, const QString &b) const;
     void turnDetailsOn();
     // Right-clicks the load's picture and chooses the named action of the menu.
     void chooseFault(const QString &loadId, const char *action);

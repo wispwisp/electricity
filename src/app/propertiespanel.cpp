@@ -854,14 +854,14 @@ void PropertiesPanel::changeUpstreamRating(int index)
     editSupply(after);
 }
 
-void PropertiesPanel::editSupply(SupplySettings after)
+void PropertiesPanel::editSupply(const SupplySettings &after)
 {
     if (after != m_project.supplySettings() && allows({ .kind = UserAction::Kind::EditSupply }))
         m_undoStack.push(new SetSupplyCommand(m_project, after));
     refresh();
 }
 
-void PropertiesPanel::editWire(Wire after)
+void PropertiesPanel::editWire(const Wire &after)
 {
     if (!allows({ .kind = UserAction::Kind::EditWire, .id = after.id })) {
         refresh();

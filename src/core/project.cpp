@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 
 using namespace Qt::StringLiterals;
 
@@ -178,7 +179,7 @@ Placement Project::placement(const PlacedDevice &device) const
     }
 
     const auto outside = [](const std::optional<double> &value, double min, double max) {
-        return value && !(*value >= min && *value <= max); // also a NaN
+        return value && (std::isnan(*value) || *value < min || *value > max);
     };
     if ((device.timeConstant && !type->protection)
         || outside(device.timeConstant, MinDeviceTimeConstant, MaxDeviceTimeConstant))
@@ -358,7 +359,7 @@ WireCheck Project::wireCheck(const Wire &wire) const
         && m_catalog.ampacity(wire.section, wire.material) <= 0)
         return WireCheck::NoAluminiumRating;
     const auto outside = [](const std::optional<double> &value, double min, double max) {
-        return value && !(*value >= min && *value <= max); // also a NaN
+        return value && (std::isnan(*value) || *value < min || *value > max);
     };
     if (outside(wire.ampacity, MinAmpacity, MaxAmpacity)
         || outside(wire.timeConstant, MinWireTimeConstant, MaxWireTimeConstant))
@@ -546,9 +547,10 @@ bool Project::setSupplySettings(const SupplySettings &settings)
     const auto allowed = [breaker](const QString &name, const QJsonValue &value) {
         return breaker && breaker->allowedValues.value(name).toArray().contains(value);
     };
-    // the negated comparisons refuse a NaN
-    if (!(settings.voltage >= MinSupplyVoltage && settings.voltage <= MaxSupplyVoltage)
-        || !(settings.impedance >= MinLoopImpedance && settings.impedance <= MaxLoopImpedance)
+    // NaN is refused too
+    if (std::isnan(settings.voltage) || settings.voltage < MinSupplyVoltage
+        || settings.voltage > MaxSupplyVoltage || std::isnan(settings.impedance)
+        || settings.impedance < MinLoopImpedance || settings.impedance > MaxLoopImpedance
         || !allowed(u"curve"_s, settings.upstreamCurve)
         || !allowed(u"ratedCurrent"_s, settings.upstreamRating))
         return false;
@@ -755,7 +757,7 @@ LoadPlacement Project::loadPlacement(const PlacedLoad &load) const
     if (!type || load.power < (type->places.isEmpty() ? 1 : 0)
         || load.power > (type->places.isEmpty() ? MaxLoadPower : 0))
         return LoadPlacement::Invalid;
-    if (!(load.powerFactor >= MinPowerFactor && load.powerFactor <= 1))
+    if (std::isnan(load.powerFactor) || load.powerFactor < MinPowerFactor || load.powerFactor > 1)
         return LoadPlacement::Invalid;
     if (!load.socket.isEmpty()) {
         const PlacedLoad *socket = this->load(load.socket);
