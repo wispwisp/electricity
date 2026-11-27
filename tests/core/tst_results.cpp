@@ -447,9 +447,9 @@ void TestResults::supplyRow()
     QCOMPARE(supply.limit, 50.0);
     QVERIFY(supply.voltage.has_value());
     // V(supply L) = 230 − 0.4·I, V(supply N) = 0.001·I across its tie
-    QVERIFY(near(*supply.voltage, 230 - current * (0.4 + Contact)));
+    QVERIFY(near(supply.voltage.value_or(-1), 230 - current * (0.4 + Contact)));
     QCOMPARE(supply.state, ResultRow::State::On);
-    QVERIFY(near(*supply.load(), current / 50));
+    QVERIFY(near(supply.load().value_or(-1), current / 50));
 
     QVERIFY(m_simulation->startSurge());
     QCOMPARE(row(rows(), u"supply"_s).state, ResultRow::State::Surge);
@@ -480,8 +480,8 @@ void TestResults::breakerRow()
     QCOMPARE(breaker.current, m_simulation->deviceCurrent(u"d1"));
     QCOMPARE(breaker.limit, 16.0);
     QVERIFY(!breaker.voltage.has_value());
-    QCOMPARE(*breaker.load(), breaker.current / 16);
-    QVERIFY(*breaker.load() > 1);
+    QCOMPARE(breaker.load().value_or(-1), breaker.current / 16);
+    QVERIFY(breaker.load().value_or(-1) > 1);
     QCOMPARE(breaker.state, ResultRow::State::On);
 
     m_simulation->step(1000);
@@ -508,7 +508,7 @@ void TestResults::rcdRowOverloaded()
     const ResultRow rcd = row(rows(), u"d1"_s);
     QCOMPARE(rcd.state, ResultRow::State::Overloaded);
     QCOMPARE(rcd.limit, 40.0);
-    QVERIFY(*rcd.load() > 1);
+    QVERIFY(rcd.load().value_or(-1) > 1);
 }
 
 void TestResults::relayRowStates()
@@ -536,7 +536,7 @@ void TestResults::wireRowHeats()
     QCOMPARE(wire.group, ResultRow::Group::Wire);
     QCOMPARE(wire.limit, 19.0);
     QCOMPARE(wire.current, m_simulation->wireCurrent(u"w2"));
-    QCOMPARE(*wire.load(), wire.current / 19);
+    QCOMPARE(wire.load().value_or(-1), wire.current / 19);
     QCOMPARE(wire.state, ResultRow::State::Normal);
     // heat passes 19² at about 43 s and (1.45 · 19)² at about 121 s
     m_simulation->step(60);
@@ -598,7 +598,7 @@ void TestResults::socketRow()
     QCOMPARE(socket.current, m_simulation->loadCurrent(u"l4") + m_simulation->loadCurrent(u"l5"));
     QVERIFY(socket.current > 1);
     QCOMPARE(socket.voltage, std::optional(m_simulation->voltageBetween(u"l3:L"_s, u"l3:N"_s)));
-    QCOMPARE(*socket.voltage, m_simulation->loadVoltage(u"l4"));
+    QCOMPARE(socket.voltage.value_or(-1), m_simulation->loadVoltage(u"l4"));
     QCOMPARE(socket.state, ResultRow::State::None);
 }
 
