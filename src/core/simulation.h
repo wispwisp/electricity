@@ -146,6 +146,9 @@ public:
     // it draws nothing until replaced, though loadVoltage still reads and its fault still acts
     [[nodiscard]] bool isBurned(QStringView loadId) const;
     bool replace(const QString &loadId); // repairs a burned load and solves; false if not burned
+    [[nodiscard]] double supplyBreakerCurrent() const; // A, |E − V(supply L)| / Zs; 0 if tripped
+    // V, |V(a) − V(b)| at the latest solve; an unknown terminal reads 0 V
+    [[nodiscard]] double voltageBetween(const QString &a, const QString &b) const;
 
 signals:
     void solved(); // after every solve
@@ -203,7 +206,6 @@ private:
     [[nodiscard]] Complex voltage(const QString &terminal) const; // of the latest network solve
     // of the closed contacts and links, top to bottom
     [[nodiscard]] QList<Complex> poleCurrents(const PlacedDevice &device) const;
-    [[nodiscard]] double supplyBreakerCurrent() const; // A, |E − V(supply L)| / Zs; 0 if tripped
 
     const Project &m_project;
     // kept after the object is removed, so an undo restores them

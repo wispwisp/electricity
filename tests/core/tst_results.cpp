@@ -2,6 +2,7 @@
 #include "core/catalog.h"
 #include "core/nodalsolver.h"
 #include "core/project.h"
+#include "core/results.h"
 #include "core/simulation.h"
 #include "core/voltagerelay.h"
 
@@ -14,6 +15,33 @@ using namespace Qt::StringLiterals;
 using Kind = SimulationEvent::Kind;
 
 namespace {
+
+// The model worked out by hand (ADR 0007, 0008, 0030), with its constants written out.
+constexpr double Contact = 0.001; // Ω, a closed contact, also the supply N and PE ties
+
+double wireResistance(double length, double section)
+{
+    return 0.0175 * length / section;
+}
+
+// The current through these resistances in series with the supply impedance.
+double seriesCurrent(double resistance)
+{
+    return 230 / (0.4 + resistance);
+}
+
+// addBaseCircuit's circuit without its load: the two feeder wires, the two load wires, d1's
+// contact and the N tie.
+double baseResistance()
+{
+    return 2 * wireResistance(1, 2.5) + 2 * wireResistance(15, 1.5) + 2 * Contact;
+}
+
+// A load is a fixed resistance U²/P.
+double loadResistance(int power)
+{
+    return 230.0 * 230.0 / power;
+}
 
 // ratedCurrent 0 keeps the preset's
 QString addDevice(Project &project, const char *presetId, int row, int module, int ratedCurrent = 0)
@@ -144,6 +172,15 @@ QList<Kind> kinds(const QSignalSpy &spy)
     return list;
 }
 
+const ResultRow &row(const QList<ResultRow> &rows, const QString &id)
+{
+    for (const ResultRow &r : rows) {
+        if (r.id == id)
+            return r;
+    }
+    qFatal("no row %s", qPrintable(id));
+}
+
 bool isLogOnly(Kind kind)
 {
     return kind == Kind::SwitchedOn || kind == Kind::SwitchedOff || kind == Kind::FaultChanged
@@ -166,11 +203,40 @@ private slots:
     void relayCloseAndLossOfPowerAreLogged();
     void lossOfPowerWhileCutOffStaysTheClearedCutOff();
     void loggedCarriesEveryEventInOrder();
+    void rowsInGroupsAndOrder();
+    void supplyRow();
+    void stairwellTripInSupplyRow();
+    void breakerRow();
+    void rcdRowOverloaded();
+    void relayRowStates();
+    void wireRowHeats();
+    void loadRowStates();
+    void burnedLoadRow();
+    void socketRow();
 
 private:
+    [[nodiscard]] bool near(double actual, double expected) const;
+    [[nodiscard]] QList<ResultRow> rows() const;
+
     std::unique_ptr<Project> m_project;
     std::unique_ptr<Simulation> m_simulation;
 };
+
+// Gmin draws at most Gmin · 230 V from each terminal, so a solved current can be off the hand
+// worked series value by up to that much per terminal, besides rounding.
+bool TestResults::near(double actual, double expected) const
+{
+    const double leakage = static_cast<double>(m_project->terminalIds().size()) * Gmin * 230;
+    if (std::abs(actual - expected) <= 1e-9 * std::abs(expected) + leakage)
+        return true;
+    qWarning("%.12g, expected %.12g", actual, expected);
+    return false;
+}
+
+QList<ResultRow> TestResults::rows() const
+{
+    return resultRows(*m_project, *m_simulation);
+}
 
 void TestResults::init()
 {
@@ -344,6 +410,196 @@ void TestResults::loggedCarriesEveryEventInOrder()
         QCOMPARE(fromLog[i].time, fromOccurred[i].time);
     }
     QCOMPARE(kinds(logged).first(), Kind::SwitchedOn);
+}
+
+void TestResults::rowsInGroupsAndOrder()
+{
+    using Group = ResultRow::Group;
+    addDevice(*m_project, "breaker-1p-c16", 0, 4);
+    addDevice(*m_project, "breaker-1p-c10", 0, 0);
+    addLoad(*m_project, "ceiling-lamp", QPointF(0, 270));
+    addWire(*m_project, u"supply:L"_s, u"d2:1"_s, 1, 2.5);
+    addWire(*m_project, u"d2:2"_s, u"l1:L"_s, 15, 1.5);
+
+    const QList<ResultRow> list = rows();
+    QList<Group> groups;
+    QStringList ids;
+    for (const ResultRow &r : list) {
+        groups << r.group;
+        ids << r.id;
+    }
+    QCOMPARE(groups,
+             (QList<Group>{ Group::Supply, Group::Device, Group::Device, Group::Wire, Group::Wire,
+                            Group::Load }));
+    QCOMPARE(ids, (QStringList{ u"supply"_s, u"d2"_s, u"d1"_s, u"w1"_s, u"w2"_s, u"l1"_s }));
+}
+
+void TestResults::supplyRow()
+{
+    addBaseCircuit(*m_project);
+    m_simulation->setOn(u"d1"_s, true);
+    m_simulation->setOn(u"l1"_s, true);
+
+    const ResultRow supply = row(rows(), u"supply"_s);
+    QCOMPARE(supply.group, ResultRow::Group::Supply);
+    const double current = seriesCurrent(baseResistance() + loadResistance(10));
+    QVERIFY(near(supply.current, current));
+    QCOMPARE(supply.limit, 50.0);
+    QVERIFY(supply.voltage.has_value());
+    // V(supply L) = 230 − 0.4·I, V(supply N) = 0.001·I across its tie
+    QVERIFY(near(*supply.voltage, 230 - current * (0.4 + Contact)));
+    QCOMPARE(supply.state, ResultRow::State::On);
+    QVERIFY(near(*supply.load(), current / 50));
+
+    QVERIFY(m_simulation->startSurge());
+    QCOMPARE(row(rows(), u"supply"_s).state, ResultRow::State::Surge);
+}
+
+void TestResults::stairwellTripInSupplyRow()
+{
+    // about 571 A over the C50's 500 A
+    addWire(*m_project, u"supply:L"_s, u"supply:N"_s, 0.3, 2.5);
+    QCOMPARE(m_simulation->tripCause(SupplyBreakerId), TripCause::ShortCircuit);
+
+    const ResultRow supply = row(rows(), u"supply"_s);
+    QCOMPARE(supply.state, ResultRow::State::Tripped);
+    QCOMPARE(supply.cause, TripCause::ShortCircuit);
+    QCOMPARE(supply.current, 0.0);
+}
+
+void TestResults::breakerRow()
+{
+    // about 27.6 A: above 1.3 · 16 A, below the 160 A instant band
+    addCooktopCircuit(*m_project, 16, 7000);
+    QCOMPARE(row(rows(), u"d1"_s).state, ResultRow::State::Off);
+    m_simulation->setOn(u"d1"_s, true);
+    m_simulation->setOn(u"l1"_s, true);
+
+    ResultRow breaker = row(rows(), u"d1"_s);
+    QCOMPARE(breaker.group, ResultRow::Group::Device);
+    QCOMPARE(breaker.current, m_simulation->deviceCurrent(u"d1"));
+    QCOMPARE(breaker.limit, 16.0);
+    QVERIFY(!breaker.voltage.has_value());
+    QCOMPARE(*breaker.load(), breaker.current / 16);
+    QVERIFY(*breaker.load() > 1);
+    QCOMPARE(breaker.state, ResultRow::State::On);
+
+    m_simulation->step(1000);
+    breaker = row(rows(), u"d1"_s);
+    QCOMPARE(breaker.state, ResultRow::State::Tripped);
+    QCOMPARE(breaker.cause, TripCause::Overload);
+    QCOMPARE(breaker.current, 0.0);
+}
+
+void TestResults::rcdRowOverloaded()
+{
+    // about 47.7 A: 230 / (0.4 + 4.408 + wires and contacts), over the RCD's In of 40 A
+    addDevice(*m_project, "rcd-2p-40-30", 0, 0);
+    addLoad(*m_project, "cooktop", QPointF(0, 270), 12000);
+    addWire(*m_project, u"supply:L"_s, u"d1:1"_s, 1, 10);
+    addWire(*m_project, u"supply:N"_s, u"d1:N1"_s, 1, 10);
+    addWire(*m_project, u"d1:2"_s, u"l1:L"_s, 1, 10);
+    addWire(*m_project, u"l1:N"_s, u"d1:N2"_s, 1, 10);
+    m_simulation->setOn(u"d1"_s, true);
+    m_simulation->setOn(u"l1"_s, true);
+    QCOMPARE(row(rows(), u"d1"_s).state, ResultRow::State::On);
+
+    m_simulation->step(600);
+    const ResultRow rcd = row(rows(), u"d1"_s);
+    QCOMPARE(rcd.state, ResultRow::State::Overloaded);
+    QCOMPARE(rcd.limit, 40.0);
+    QVERIFY(*rcd.load() > 1);
+}
+
+void TestResults::relayRowStates()
+{
+    relayCircuit(*m_project);
+    QCOMPARE(row(rows(), u"d2"_s).state, ResultRow::State::NoPower);
+    m_simulation->setOn(u"d1"_s, true);
+    QCOMPARE(row(rows(), u"d2"_s).state, ResultRow::State::Waiting);
+    m_simulation->step(5);
+    QCOMPARE(row(rows(), u"d2"_s).state, ResultRow::State::On);
+    QVERIFY(m_simulation->startSurge());
+    const ResultRow relay = row(rows(), u"d2"_s);
+    QCOMPARE(relay.state, ResultRow::State::CutOff);
+    QCOMPARE(relay.limit, 63.0);
+}
+
+void TestResults::wireRowHeats()
+{
+    // about 34.6 A on 1.5 mm² (19 A); the C32 never trips
+    addCooktopCircuit(*m_project, 32, 9000);
+    m_simulation->setOn(u"d1"_s, true);
+    m_simulation->setOn(u"l1"_s, true);
+
+    ResultRow wire = row(rows(), u"w2"_s);
+    QCOMPARE(wire.group, ResultRow::Group::Wire);
+    QCOMPARE(wire.limit, 19.0);
+    QCOMPARE(wire.current, m_simulation->wireCurrent(u"w2"));
+    QCOMPARE(*wire.load(), wire.current / 19);
+    QCOMPARE(wire.state, ResultRow::State::Normal);
+    // heat passes 19² at about 43 s and (1.45 · 19)² at about 121 s
+    m_simulation->step(60);
+    QCOMPARE(row(rows(), u"w2"_s).state, ResultRow::State::Overloaded);
+    m_simulation->step(100);
+    QCOMPARE(row(rows(), u"w2"_s).state, ResultRow::State::Overheating);
+}
+
+void TestResults::loadRowStates()
+{
+    addBaseCircuit(*m_project);
+    m_simulation->setOn(u"d1"_s, true);
+    m_simulation->setOn(u"l1"_s, true);
+
+    ResultRow lamp = row(rows(), u"l1"_s);
+    QCOMPARE(lamp.group, ResultRow::Group::Load);
+    QCOMPARE(lamp.current, m_simulation->loadCurrent(u"l1"));
+    QVERIFY(lamp.current > 0.04);
+    QCOMPARE(lamp.voltage, std::optional(m_simulation->loadVoltage(u"l1")));
+    QCOMPARE(lamp.limit, 0.0);
+    QVERIFY(!lamp.load().has_value());
+    QCOMPARE(lamp.state, ResultRow::State::On);
+
+    m_simulation->setOn(u"l1"_s, false);
+    QCOMPARE(row(rows(), u"l1"_s).state, ResultRow::State::Off);
+
+    m_simulation->setOn(u"d1"_s, false);
+    m_simulation->setFault(u"l1"_s, Fault::ShortCircuit);
+    lamp = row(rows(), u"l1"_s);
+    QCOMPARE(lamp.state, ResultRow::State::Faulted);
+    QCOMPARE(lamp.fault, Fault::ShortCircuit);
+
+    m_simulation->setFault(u"l1"_s, Fault::None);
+    m_simulation->setOn(u"d1"_s, true);
+    m_simulation->setFault(u"l1"_s, Fault::Leakage);
+    QVERIFY(m_simulation->isDangerous(u"l1"));
+    lamp = row(rows(), u"l1"_s);
+    QCOMPARE(lamp.state, ResultRow::State::Dangerous);
+    QCOMPARE(lamp.fault, Fault::Leakage);
+}
+
+void TestResults::burnedLoadRow()
+{
+    relayCircuit(*m_project, false);
+    for (const char *id : { "d1", "d2", "l1", "l2", "l4", "l5" })
+        QVERIFY(m_simulation->setOn(QString::fromLatin1(id), true));
+    QVERIFY(m_simulation->startSurge());
+    QVERIFY(m_simulation->isBurned(u"l4"));
+    QCOMPARE(row(rows(), u"l4"_s).state, ResultRow::State::BurnedOut);
+}
+
+void TestResults::socketRow()
+{
+    relayCircuit(*m_project, false);
+    for (const char *id : { "d1", "d2", "l1", "l2", "l4", "l5" })
+        QVERIFY(m_simulation->setOn(QString::fromLatin1(id), true));
+
+    const ResultRow socket = row(rows(), u"l3"_s);
+    QCOMPARE(socket.current, m_simulation->loadCurrent(u"l4") + m_simulation->loadCurrent(u"l5"));
+    QVERIFY(socket.current > 1);
+    QCOMPARE(socket.voltage, std::optional(m_simulation->voltageBetween(u"l3:L"_s, u"l3:N"_s)));
+    QCOMPARE(*socket.voltage, m_simulation->loadVoltage(u"l4"));
+    QCOMPARE(socket.state, ResultRow::State::None);
 }
 
 QTEST_APPLESS_MAIN(TestResults)

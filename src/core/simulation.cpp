@@ -919,6 +919,11 @@ QList<Complex> Simulation::poleCurrents(const PlacedDevice &device) const
     return currents;
 }
 
+double Simulation::voltageBetween(const QString &a, const QString &b) const
+{
+    return std::abs(voltage(a) - voltage(b));
+}
+
 double Simulation::supplyBreakerCurrent() const
 {
     // the source is gone, so V(supply L) = 0 would read as E / Zs
