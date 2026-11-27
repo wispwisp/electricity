@@ -25,7 +25,8 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F10 | Project files | ☑ |
 | F10a | Voltage relay | ☑ |
 | F11 | Tutorial: single-phase apartment panel | ☑ |
-| F12 | Properties and engineering details | ☐ |
+| F12 | Engineering values | ☐ |
+| F12b | Reading the results | ☐ |
 | F13 | Parts list | ☐ |
 | F14 | Panel printout | ☐ |
 | F15 | Single-line diagram | ☐ |
@@ -281,22 +282,35 @@ step ([0017](adr/0017-tutorial-engine.md)). Design:
 each step's completion; screenshot every step in Russian; spot-check
 Kazakh and English screenshots.
 
-## F12. Properties and engineering details
+## F12. Engineering values
 
-**Goal:** the "Show engineering details" setting reveals advanced parameters
-in the properties panel, palette and context menus
-([0014](adr/0014-progressive-disclosure.md)).
+Narrowed on 2026-11-27 (owner approved). Design:
+[docs/superpowers/specs/2026-11-27-f12-engineering-values-design.md](superpowers/specs/2026-11-27-f12-engineering-values-design.md);
+decisions in [0034](adr/0034-engineering-values.md).
 
-- Curve, thermal τ, wire length/material/ampacity, supply impedance and
-  upstream breaker, cos φ, fault resistance, designations editable, full
-  catalog, event log dock, currents table. All edits undoable and affect
-  the simulation.
-- Voltage relay limits and delays editable per device (they become device parameters, so a file version step per [0031](adr/0031-project-files.md)), and a supply voltage control (F10a).
-- Earth fault is in everyone's load menu since F09; move it behind engineering details if wanted ([0014](adr/0014-progressive-disclosure.md)). Wire τ (120 s, [0030](adr/0030-protection-faults-and-time.md)) editable; it must stay ≥ the breakers' τ, or say what a shorter one means.
+**Goal:** the "Show engineering details" setting reveals every value that
+changes the simulation's results ([0014](adr/0014-progressive-disclosure.md)).
 
-**Scenario test:** with the setting off, assert advanced fields hidden;
-turn on, change supply impedance and a breaker curve, assert model and
-simulation results change. Screenshots both states.
+- Curve (B, C, D), thermal time constant, voltage relay limits and delays,
+  wire length, material, current rating and heating constant, cos φ, fault
+  resistance, supply voltage, loop impedance and upstream breaker.
+- Edits are undoable (fault resistance is live, like faults) and affect the
+  simulation. Files move to version 2 ([0031](adr/0031-project-files.md)).
+
+**Scenario test:** with the setting off, assert advanced fields hidden; turn
+on, set the supply loop impedance, short a socket and assert a C16 does not
+trip at once; change the curve to B, short again and assert it trips at once;
+undo, save and open and assert every value is equal. Screenshots both states
+and in Russian and Kazakh.
+
+## F12b. Reading the results
+
+Split from F12 on 2026-11-27.
+
+**Goal:** the event log dock and the currents table, to read results closely.
+
+**Scenario test:** trigger an overload and a short, assert the log rows and
+the table's currents; screenshots.
 
 ## F13. Parts list
 
@@ -330,8 +344,9 @@ inspect screenshots.
 ## F16. Catalog extension
 
 **Goal:** more devices and presets used in Kazakhstan: switch-
-disconnector, comb busbar, B/D curves, RCD type AC/A and 100 mA, more
-loads, more products. New SVGs. (The voltage relay moved to F10a.)
+disconnector, comb busbar, B/D presets and products (curves allowed since
+F12), RCD type AC/A and 100 mA, more loads, more products, full catalog in the
+palette (moved from F12). New SVGs. (The voltage relay moved to F10a.)
 
 **Scenario test:** a B16 trips on a short at a lower current than a C16
 would; a 50 mA leakage trips a 30 mA RCD and not a 100 mA one.

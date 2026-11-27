@@ -257,6 +257,7 @@ private slots:
     void loadsProtection();
     void protectionMatchesSpec();
     void everyWireSectionHasAnAmpacity();
+    void embeddedAluminiumRatings();
     void onlyTheCeilingLampIsALight();
     void enclosureSizesMatchSpec();
     void loadStringsAreRegisteredForTranslation();
@@ -506,6 +507,24 @@ void TestCatalog::rejectsInvalidCatalog_data()
             },
             u"wires: duplicate section 1.5"_s);
     row(
+            "aluminium ampacity",
+            [](CatalogSources &s) {
+                s.devices = withWires(
+                        s.devices,
+                        withField(wiresWith({ rating(1.5, 19) }), u"aluminiumRatings"_s,
+                                  QJsonArray{ rating(2.5, 0) }));
+            },
+            u"wires: aluminium ampacity of 2.5 mm\u00b2 must be positive"_s);
+    row(
+            "aluminium duplicate section",
+            [](CatalogSources &s) {
+                s.devices = withWires(
+                        s.devices,
+                        withField(wiresWith({ rating(1.5, 19) }), u"aluminiumRatings"_s,
+                                  QJsonArray{ rating(2.5, 20), rating(2.5, 28) }));
+            },
+            u"wires: duplicate aluminium section 2.5"_s);
+    row(
             "unknown type",
             [](CatalogSources &s) {
                 s.presets = patchedFirst(s.presets, u"presets"_s,
@@ -722,7 +741,7 @@ void TestCatalog::deviceTypesMatchSpec()
     const DeviceType *breaker = catalog.deviceType(u"breaker");
     QCOMPARE(breaker->name, QStringLiteral("Circuit breaker"));
     QCOMPARE(breaker->allowedValues,
-             (QJsonObject{ { "curve", QJsonArray{ "C" } },
+             (QJsonObject{ { "curve", QJsonArray{ "B", "C", "D" } },
                            { "ratedCurrent", numbers({ 6, 10, 16, 20, 25, 32, 40, 50, 63 }) } }));
     QCOMPARE(breaker->variants.size(), 2);
     const DeviceVariant *b1 = breaker->variant(u"1P");
@@ -751,7 +770,7 @@ void TestCatalog::deviceTypesMatchSpec()
     const DeviceType *rcbo = catalog.deviceType(u"rcbo");
     QCOMPARE(rcbo->name, QStringLiteral("Residual current circuit breaker (RCBO)"));
     QCOMPARE(rcbo->allowedValues,
-             (QJsonObject{ { "curve", QJsonArray{ "C" } },
+             (QJsonObject{ { "curve", QJsonArray{ "B", "C", "D" } },
                            { "ratedCurrent", numbers({ 6, 10, 16, 20, 25, 32 }) },
                            { "residualCurrent", numbers({ 30 }) },
                            { "rcdType", QJsonArray{ "A" } } }));
@@ -1132,6 +1151,20 @@ void TestCatalog::everyWireSectionHasAnAmpacity()
     for (const double section : WireSections)
         QVERIFY2(catalog.ampacity(section) > 0, qPrintable(QString::number(section)));
     QCOMPARE(catalog.ampacity(3), 0.0);
+}
+
+void TestCatalog::embeddedAluminiumRatings()
+{
+    const Catalog &catalog = embeddedCatalog();
+    const QList<WireRating> expected{ { 2.5, 20 }, { 4, 28 }, { 6, 36 }, { 10, 50 }, { 16, 60 } };
+    QCOMPARE(catalog.aluminiumRatings.size(), expected.size());
+    for (qsizetype i = 0; i < expected.size(); ++i) {
+        QCOMPARE(catalog.aluminiumRatings.at(i).section, expected.at(i).section);
+        QCOMPARE(catalog.aluminiumRatings.at(i).ampacity, expected.at(i).ampacity);
+    }
+    QCOMPARE(catalog.ampacity(2.5, Material::Aluminium), 20.0);
+    QCOMPARE(catalog.ampacity(1.5, Material::Aluminium), 0.0);
+    QCOMPARE(catalog.ampacity(1.5), 19.0);
 }
 
 void TestCatalog::onlyTheCeilingLampIsALight()

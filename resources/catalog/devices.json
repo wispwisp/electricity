@@ -9,7 +9,7 @@
       "name": "Circuit breaker",
       "description": "Switches a line on and off. Turns it off by itself on overload or short circuit.",
       "allowedValues": {
-        "curve": ["C"],
+        "curve": ["B", "C", "D"],
         "ratedCurrent": [6, 10, 16, 20, 25, 32, 40, 50, 63]
       },
       "variants": [
@@ -65,7 +65,7 @@
       "name": "Residual current circuit breaker (RCBO)",
       "description": "Breaker and RCD in one device: turns off on overload, short circuit and current leakage.",
       "allowedValues": {
-        "curve": ["C"],
+        "curve": ["B", "C", "D"],
         "ratedCurrent": [6, 10, 16, 20, 25, 32],
         "residualCurrent": [30],
         "rcdType": ["A"]
@@ -130,6 +130,11 @@
       {"section": 1.5, "ampacity": 19}, {"section": 2.5, "ampacity": 27},
       {"section": 4, "ampacity": 38}, {"section": 6, "ampacity": 46},
       {"section": 10, "ampacity": 70}, {"section": 16, "ampacity": 85}
+    ],
+    "aluminiumRatings": [
+      {"section": 2.5, "ampacity": 20}, {"section": 4, "ampacity": 28},
+      {"section": 6, "ampacity": 36}, {"section": 10, "ampacity": 50},
+      {"section": 16, "ampacity": 60}
     ]
   }
 }

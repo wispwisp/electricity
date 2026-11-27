@@ -42,9 +42,9 @@ const LoadType *Catalog::loadType(QStringView id) const
     return nullptr;
 }
 
-double Catalog::ampacity(double section) const
+double Catalog::ampacity(double section, Material material) const
 {
-    for (const WireRating &r : wireRatings) {
+    for (const WireRating &r : material == Material::Copper ? wireRatings : aluminiumRatings) {
         if (r.section == section)
             return r.ampacity;
     }
@@ -231,6 +231,18 @@ void loadWires(const QJsonObject &root, Catalog &catalog, QStringList &errors)
             errors << u"wires: duplicate section %1"_s.arg(section);
         sections.insert(rating.section);
         catalog.wireRatings << rating;
+    }
+    QSet<double> aluminiumSections;
+    for (const auto &rv : o.value("aluminiumRatings").toArray()) {
+        const QJsonObject ro = rv.toObject();
+        const WireRating rating{ ro.value("section").toDouble(), ro.value("ampacity").toDouble() };
+        const QString section = QString::number(rating.section);
+        if (rating.ampacity <= 0)
+            errors << u"wires: aluminium ampacity of %1 mm\u00b2 must be positive"_s.arg(section);
+        if (aluminiumSections.contains(rating.section))
+            errors << u"wires: duplicate aluminium section %1"_s.arg(section);
+        aluminiumSections.insert(rating.section);
+        catalog.aluminiumRatings << rating;
     }
 }
 

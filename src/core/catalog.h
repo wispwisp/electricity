@@ -139,6 +139,8 @@ struct Product
     QDate accessed;
 };
 
+enum class Material : std::uint8_t { Copper, Aluminium };
+
 struct WireRating
 {
     double section = 0;  // mm²
@@ -156,10 +158,11 @@ struct Catalog
     QList<LoadType> loads;
     double wireTimeConstant = 0; // s
     QList<WireRating> wireRatings;
+    QList<WireRating> aluminiumRatings;
     [[nodiscard]] const DeviceType *deviceType(QStringView id) const; // nullptr if absent
     [[nodiscard]] const SupplyType *supply(QStringView id) const;     // nullptr if absent
     [[nodiscard]] const LoadType *loadType(QStringView id) const;     // nullptr if absent
-    [[nodiscard]] double ampacity(double section) const; // A; 0 if the section has none
+    [[nodiscard]] double ampacity(double section, Material material = Material::Copper) const; // A; 0 if the section has none
 };
 
 struct CatalogSources
