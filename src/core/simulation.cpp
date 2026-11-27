@@ -25,7 +25,9 @@ QString conductorKey(const QString &terminal)
 
 double resistance(const Wire &wire)
 {
-    return CopperResistivity * wire.length / wire.section;
+    const double resistivity
+            = wire.material == Material::Aluminium ? AluminiumResistivity : CopperResistivity;
+    return resistivity * wire.length / wire.section;
 }
 
 // A load is a fixed resistance U²/P.
@@ -805,9 +807,9 @@ void Simulation::advance(double seconds)
     }
     for (const Wire &w : m_project.wires()) {
         const double current = m_wireCurrents.value(w.id);
-        const double ampacity = m_project.catalog().ampacity(w.section);
+        const double ampacity = m_project.ampacity(w);
         const WireHeat state
-                = wireHeatFor(heat(w.id, current, m_project.catalog().wireTimeConstant), ampacity);
+                = wireHeatFor(heat(w.id, current, m_project.timeConstant(w)), ampacity);
         if (state == m_wireHeat.value(w.id))
             continue;
         m_wireHeat.insert(w.id, state);

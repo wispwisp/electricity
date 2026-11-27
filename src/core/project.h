@@ -49,8 +49,10 @@ enum class Placement : std::uint8_t {
 
 inline constexpr std::array<double, 6> WireSections{ 1.5, 2.5, 4, 6, 10, 16 };
 
-inline constexpr double LoadWireLength = 15; // m
-inline constexpr double MaxWireLength = 500; // m
+inline constexpr double LoadWireLength = 15;                                  // m
+inline constexpr double MaxWireLength = 500;                                  // m
+inline constexpr double MinAmpacity = 1, MaxAmpacity = 200;                   // A
+inline constexpr double MinWireTimeConstant = 10, MaxWireTimeConstant = 1000; // s
 
 struct Wire
 {
@@ -60,6 +62,9 @@ struct Wire
     double section = 2.5; // mm², one of WireSections
     Conductor conductor = Conductor::L;
     double length = 0.3; // m
+    Material material = Material::Copper;
+    std::optional<double> ampacity{};     // A; none: the catalog's for section and material
+    std::optional<double> timeConstant{}; // s, heating; none: the catalog's wire time constant
     friend bool operator==(const Wire &, const Wire &) = default;
 };
 
@@ -70,7 +75,9 @@ enum class WireCheck : std::uint8_t {
     TerminalFull,
     Duplicate,
     InvalidSection,
-    InvalidLength // not in (0, MaxWireLength]
+    InvalidLength,     // not in (0, MaxWireLength]
+    NoAluminiumRating, // aluminium on a section without an aluminium rating (1.5 mm²)
+    InvalidOverride    // ampacity or timeConstant outside its range, or NaN
 };
 
 [[nodiscard]] QString terminalId(const QString &objectId, const QString &terminal); // "d1:N1"
@@ -152,6 +159,8 @@ public:
     [[nodiscard]] const Wire *wire(QStringView id) const;
     // a wire with the same id is ignored, so an update can be checked
     [[nodiscard]] WireCheck wireCheck(const Wire &wire) const;
+    [[nodiscard]] double ampacity(const Wire &wire) const;     // own, else catalog (0 if none)
+    [[nodiscard]] double timeConstant(const Wire &wire) const; // own, else catalog's
     // terminal names of the stored device with this id that carry wires and that this
     // version of it lacks; in variant order
     [[nodiscard]] QStringList orphanedTerminals(const PlacedDevice &device) const;

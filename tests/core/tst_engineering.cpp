@@ -73,6 +73,10 @@ private slots:
     void effectiveDeviceValues();
     void deviceTimeConstantSetsTripTime();
     void relaySettingsApplyWithoutRestartingDelay();
+    void wireValuesValidated();
+    void effectiveWireValues();
+    void aluminiumWiresResistMore();
+    void ownRatingAndTimeConstantHeatTheWire();
 
 private:
     // ratedCurrent 0 keeps the preset's
@@ -327,6 +331,97 @@ void TestEngineering::relaySettingsApplyWithoutRestartingDelay()
     QCOMPARE(m_simulation->relayState(u"d1"), RelayState::CutOff);
     m_simulation->step(1.5);
     QCOMPARE(m_simulation->relayState(u"d1"), RelayState::Closed);
+}
+
+void TestEngineering::wireValuesValidated()
+{
+    addCooktopCircuit(32, 3000);
+    const auto check = [&](auto set) {
+        Wire w = *m_project->wire(u"w2");
+        set(w);
+        return m_project->wireCheck(w);
+    };
+    QCOMPARE(check([](Wire &w) { w.material = Material::Aluminium; }),
+             WireCheck::NoAluminiumRating);
+    QCOMPARE(check([](Wire &w) {
+                 w.material = Material::Aluminium;
+                 w.section = 2.5;
+             }),
+             WireCheck::Ok);
+    QCOMPARE(check([](Wire &w) { w.ampacity = 0.5; }), WireCheck::InvalidOverride);
+    QCOMPARE(check([](Wire &w) { w.ampacity = 201; }), WireCheck::InvalidOverride);
+    QCOMPARE(check([](Wire &w) { w.timeConstant = 9; }), WireCheck::InvalidOverride);
+    QCOMPARE(check([](Wire &w) { w.ampacity = qQNaN(); }), WireCheck::InvalidOverride);
+
+    Wire bad = *m_project->wire(u"w2");
+    bad.ampacity = 201;
+    QVERIFY(!m_project->updateWire(bad));
+    bad.ampacity = {};
+    bad.material = Material::Aluminium;
+    QVERIFY(!m_project->updateWire(bad));
+    bad.id = {};
+    bad.from = u"d1:1"_s;
+    QVERIFY(m_project->addWire(bad).isEmpty());
+    bad.material = Material::Copper;
+    bad.timeConstant = 9;
+    QVERIFY(m_project->addWire(bad).isEmpty());
+}
+
+void TestEngineering::effectiveWireValues()
+{
+    Wire w{ {}, u"supply:L"_s, u"d1:1"_s, 2.5, Conductor::L, 1 };
+    QCOMPARE(m_project->ampacity(w), 27.0);
+    QCOMPARE(m_project->timeConstant(w), 120.0);
+    w.material = Material::Aluminium;
+    QCOMPARE(m_project->ampacity(w), 20.0);
+    w.ampacity = 24;
+    QCOMPARE(m_project->ampacity(w), 24.0);
+    w.timeConstant = 60;
+    QCOMPARE(m_project->timeConstant(w), 60.0);
+}
+
+void TestEngineering::aluminiumWiresResistMore()
+{
+    addCooktopCircuit(32, 7000, 15, 2.5);
+    for (const QString &id : { u"w2"_s, u"w3"_s }) {
+        Wire w = *m_project->wire(id);
+        w.material = Material::Aluminium;
+        QVERIFY(m_project->updateWire(w));
+    }
+    m_simulation->setOn(u"d1"_s, true);
+    m_simulation->setOn(u"l1"_s, true);
+    QVERIFY(near(m_simulation->loadCurrent(u"l1"),
+                 seriesCurrent(2 * wireResistance(1, 2.5) + 2 * 0.028 * 15 / 2.5 + 2 * Contact
+                               + loadResistance(7000))));
+}
+
+void TestEngineering::ownRatingAndTimeConstantHeatTheWire()
+{
+    addCooktopCircuit(32, 3000, 15, 1.5);
+    m_simulation->setOn(u"d1"_s, true);
+    m_simulation->setOn(u"l1"_s, true);
+    const double current = cooktopCurrent(3000);
+    m_simulation->step(1000);
+    QCOMPARE(m_simulation->wireHeat(u"w2"), WireHeat::Normal);
+
+    Wire w = *m_project->wire(u"w2");
+    w.ampacity = 10;
+    QVERIFY(m_project->updateWire(w));
+    m_simulation->step(1000);
+    QCOMPARE(m_simulation->wireHeat(u"w2"), WireHeat::Overloaded);
+
+    // a fresh run: the heat starts from zero
+    m_simulation = std::make_unique<Simulation>(*m_project);
+    w.ampacity = 8;
+    w.timeConstant = 20;
+    QVERIFY(m_project->updateWire(w));
+    m_simulation->setOn(u"d1"_s, true);
+    m_simulation->setOn(u"l1"_s, true);
+    const double seconds = secondsToHeat(20, current, std::pow(1.45 * 8, 2));
+    m_simulation->step(seconds - 1);
+    QVERIFY(m_simulation->wireHeat(u"w2") != WireHeat::Overheating);
+    m_simulation->step(2);
+    QCOMPARE(m_simulation->wireHeat(u"w2"), WireHeat::Overheating);
 }
 
 QTEST_APPLESS_MAIN(TestEngineering)

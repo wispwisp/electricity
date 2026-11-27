@@ -342,6 +342,15 @@ WireCheck Project::wireCheck(const Wire &wire) const
         return WireCheck::InvalidSection;
     if (!(wire.length > 0) || wire.length > MaxWireLength) // not <= 0: a NaN is refused too
         return WireCheck::InvalidLength;
+    if (wire.material == Material::Aluminium
+        && m_catalog.ampacity(wire.section, wire.material) <= 0)
+        return WireCheck::NoAluminiumRating;
+    const auto outside = [](const std::optional<double> &value, double min, double max) {
+        return value && !(*value >= min && *value <= max); // also a NaN
+    };
+    if (outside(wire.ampacity, MinAmpacity, MaxAmpacity)
+        || outside(wire.timeConstant, MinWireTimeConstant, MaxWireTimeConstant))
+        return WireCheck::InvalidOverride;
     const auto others = [&](const QString &terminal) {
         return std::ranges::count_if(m_wires, [&](const Wire &w) {
             return w.id != wire.id && (w.from == terminal || w.to == terminal);
@@ -355,6 +364,16 @@ WireCheck Project::wireCheck(const Wire &wire) const
                     || (w.from == wire.to && w.to == wire.from));
     });
     return duplicate ? WireCheck::Duplicate : WireCheck::Ok;
+}
+
+double Project::ampacity(const Wire &wire) const
+{
+    return wire.ampacity.value_or(m_catalog.ampacity(wire.section, wire.material));
+}
+
+double Project::timeConstant(const Wire &wire) const
+{
+    return wire.timeConstant.value_or(m_catalog.wireTimeConstant);
 }
 
 QStringList Project::orphanedTerminals(const PlacedDevice &device) const

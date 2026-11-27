@@ -24,6 +24,7 @@ inline constexpr double SupplyVoltage = 230;        // V
 inline constexpr double SupplyImpedance = 0.4;      // Ω, on supply L (ADR 0007)
 inline constexpr double ContactResistance = 0.001;  // Ω, a closed contact and the supply N/PE ties
 inline constexpr double CopperResistivity = 0.0175; // Ω·mm²/m
+inline constexpr double AluminiumResistivity = 0.028; // Ω·mm²/m
 inline constexpr double FaultResistance = 0.001;  // Ω, short circuit L–N and earth fault L–PE
 inline constexpr double LeakageResistance = 1000; // Ω, L to earth: about a person (ADR 0007)
 inline constexpr double TouchVoltageLimit = 50;   // V (ПУЭ 1.7.53)
