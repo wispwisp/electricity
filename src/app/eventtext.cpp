@@ -85,9 +85,9 @@ QString trippedText(const Project &project, const SimulationEvent &event)
     default:
         break;
     }
-    const QString rating = stairwell
-            ? project.supply().upstreamCurve + QString::number(project.supply().upstreamRating)
-            : ratingAtTrip(*device, event.limit);
+    const QString rating = stairwell ? project.supplySettings().upstreamCurve
+                    + QString::number(project.supplySettings().upstreamRating)
+                                     : ratingAtTrip(*device, event.limit);
     const QString current = currentText(event.current);
     return event.cause == TripCause::ShortCircuit
             ? EventText::tr("%1 tripped: short circuit, %2 on %3").arg(name, current, rating)

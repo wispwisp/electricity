@@ -47,6 +47,7 @@ private slots:
     void cleanup();
     void eventTextForEveryKind_data();
     void eventTextForEveryKind();
+    void stairwellTripTextNamesTheSetBreaker();
     void statusBarShowsTripsAndFallsBack();
     void statusBarFollowsLanguage();
     void dangerMessageWhileItLasts();
@@ -408,6 +409,19 @@ void TestProtecting::eventTextForEveryKind()
     event.voltage = voltage;
     event.limit = limit;
     QCOMPARE(eventText(window->project(), event), text);
+}
+
+void TestProtecting::stairwellTripTextNamesTheSetBreaker()
+{
+    QVERIFY(window->project().setSupplySettings({ 230, 0.4, QStringLiteral("D"), 63 }));
+    SimulationEvent event;
+    event.kind = SimulationEvent::Kind::Tripped;
+    event.id = SupplyBreakerId.toString();
+    event.cause = TripCause::ShortCircuit;
+    event.current = 570.6;
+    event.limit = 63.0;
+    QCOMPARE(eventText(window->project(), event),
+             QStringLiteral("Stairwell breaker tripped: short circuit, 571 A on D63"));
 }
 
 void TestProtecting::statusBarShowsTripsAndFallsBack()
