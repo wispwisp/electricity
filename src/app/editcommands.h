@@ -134,6 +134,19 @@ private:
     QList<qsizetype> m_wireIndices;
 };
 
+class SetSupplyCommand : public QUndoCommand
+{
+public:
+    SetSupplyCommand(Project &project, SupplySettings after);
+    void undo() override;
+    void redo() override;
+
+private:
+    Project &m_project;
+    SupplySettings m_before;
+    SupplySettings m_after;
+};
+
 class UpdateLoadCommand : public QUndoCommand // move, plug, unplug, power
 {
 public:

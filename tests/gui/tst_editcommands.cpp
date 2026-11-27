@@ -38,6 +38,7 @@ private slots:
     void removeRestoresDeviceAndDesignations();
     void updateUndoRestoresPositionAndParameters();
     void setEnclosureUndo();
+    void setSupplyUndoRedo();
     void addWireUndoRedoKeepsId();
     void removeWireRestoresIdAndOrder();
     void updateWireUndoRestoresSection();
@@ -152,6 +153,23 @@ void TestEditCommands::setEnclosureUndo()
 
     stack.redo();
     QCOMPARE(project.enclosure().id, u"enclosure-24"_s);
+}
+
+void TestEditCommands::setSupplyUndoRedo()
+{
+    Project project(embeddedCatalog());
+    QUndoStack stack;
+    const SupplySettings defaults = project.supplySettings();
+    const SupplySettings changed{ 200, 2, u"B"_s, 25 };
+
+    stack.push(new SetSupplyCommand(project, changed));
+    QCOMPARE(project.supplySettings(), changed);
+
+    stack.undo();
+    QCOMPARE(project.supplySettings(), defaults);
+
+    stack.redo();
+    QCOMPARE(project.supplySettings(), changed);
 }
 
 void TestEditCommands::addWireUndoRedoKeepsId()

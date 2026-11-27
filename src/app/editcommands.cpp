@@ -171,6 +171,25 @@ void SetEnclosureCommand::redo()
     Q_ASSERT(set);
 }
 
+SetSupplyCommand::SetSupplyCommand(Project &project, SupplySettings after)
+    : m_project(project)
+    , m_before(project.supplySettings())
+    , m_after(std::move(after))
+{
+}
+
+void SetSupplyCommand::undo()
+{
+    [[maybe_unused]] const bool set = m_project.setSupplySettings(m_before);
+    Q_ASSERT(set);
+}
+
+void SetSupplyCommand::redo()
+{
+    [[maybe_unused]] const bool set = m_project.setSupplySettings(m_after);
+    Q_ASSERT(set);
+}
+
 AddLoadCommand::AddLoadCommand(Project &project, PlacedLoad load)
     : m_project(project)
     , m_load(std::move(load))

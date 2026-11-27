@@ -16,6 +16,7 @@ class QUndoStack;
 class Project;
 struct PlacedDevice;
 struct PlacedLoad;
+struct SupplySettings;
 struct Wire;
 struct UserAction;
 
@@ -57,6 +58,18 @@ private:
     void changeMaterial(int index);
     void changeAmpacity(int amperes);
     void changeWireTimeConstant(int seconds);
+    void changePowerFactor(double powerFactor);
+    void changeFaultResistance(double ohms);
+    void changeSupplyVoltage(int volts);
+    void changeLoopImpedance(double ohms);
+    void changeUpstreamCurve(int index);
+    void changeUpstreamRating(int index);
+    // Shows the load's engineering rows; the fault resistance changes without a refresh() when a
+    // fault is set, so it follows the simulation. A field being typed in keeps its text unless
+    // forced.
+    void refreshFault(bool force = false);
+    // Pushes the supply settings, or refuses them with a hint.
+    void editSupply(SupplySettings after);
     // Pushes the wire with its section, material or rating changed, or refuses it with a hint.
     void editWire(Wire after);
     // Whether the gate lets the edit through; a refusal shows as a hint.
@@ -114,6 +127,13 @@ private:
     QLabel *m_plugStatus;
     QLabel *m_socketContentsCaption;
     QLabel *m_socketContents;
+    QWidget *m_loadEngineering;
+    QLabel *m_loadEngineeringTitle;
+    QFormLayout *m_loadEngineeringForm;
+    QLabel *m_powerFactorCaption;
+    QDoubleSpinBox *m_powerFactor;
+    QLabel *m_faultResistanceCaption;
+    QDoubleSpinBox *m_faultResistance;
     QWidget *m_wireBox;
     QLabel *m_wireTitle;
     QLabel *m_wireEnds;
@@ -139,5 +159,12 @@ private:
     QComboBox *m_size;
     QWidget *m_supplyBox;
     QLabel *m_supplyTitle;
+    QLabel *m_supplyVoltageCaption;
+    QSpinBox *m_supplyVoltage;
+    QLabel *m_loopImpedanceCaption;
+    QDoubleSpinBox *m_loopImpedance;
+    QLabel *m_upstreamCaption;
+    QComboBox *m_upstreamCurve;
+    QComboBox *m_upstreamRating;
     bool m_engineeringDetails = false;
 };

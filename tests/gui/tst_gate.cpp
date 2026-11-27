@@ -657,6 +657,28 @@ void TestGate::engineeringEditsAsk()
     QCOMPARE(spin->text(), shown);
     QCOMPARE(window->undoStack().count(), 0);
     QCOMPARE(message(), QStringLiteral("refused"));
+
+    // The supply's voltage.
+    scene->clearSelection();
+    sceneItem(scene, QStringLiteral("supply"))->setSelected(true);
+    auto *voltage = named<QAbstractSpinBox>("supplyVoltageSpin");
+    QVERIFY(voltage && voltage->isVisible());
+    typeInto(voltage, QStringLiteral("210"));
+    QVERIFY(lastAsked(gate, Kind::EditSupply));
+    QCOMPARE(project.supplySettings().voltage, 230.0);
+    QCOMPARE(window->undoStack().count(), 0);
+
+    // A fault's resistance.
+    addTutorialLoads(project);
+    QVERIFY(window->simulation().setFault(QStringLiteral("l3"), Fault::ShortCircuit));
+    select(QStringLiteral("l3"));
+    auto *resistance = named<QAbstractSpinBox>("faultResistanceSpin");
+    QVERIFY(resistance && resistance->isVisible());
+    typeInto(resistance, QStringLiteral("5"));
+    asked = lastAsked(gate, Kind::SetFaultResistance);
+    QVERIFY(asked);
+    QCOMPARE(asked->id, QStringLiteral("l3"));
+    QCOMPARE(window->simulation().faultResistance(u"l3"), 0.001);
     window->findChild<QAction *>(QStringLiteral("engineeringDetailsAction"))->setChecked(false);
 }
 

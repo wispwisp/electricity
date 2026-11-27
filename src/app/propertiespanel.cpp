@@ -8,12 +8,14 @@
 #include "app/sectiontext.h"
 #include "core/catalog.h"
 #include "core/project.h"
+#include "core/simulation.h"
 
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDoubleSpinBox>
 #include <QEvent>
 #include <QFormLayout>
+#include <QHBoxLayout>
 #include <QJsonArray>
 #include <QKeyEvent>
 #include <QKeySequence>
@@ -178,6 +180,33 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
     m_socketContents->setWordWrap(true);
     loadLayout->addWidget(m_socketContentsCaption);
     loadLayout->addWidget(m_socketContents);
+    m_loadEngineering = new QWidget(m_loadBox);
+    auto *loadEngineeringLayout = new QVBoxLayout(m_loadEngineering);
+    loadEngineeringLayout->setContentsMargins(0, 0, 0, 0);
+    m_loadEngineeringTitle = namedLabel("loadEngineeringLabel", m_loadEngineering);
+    m_loadEngineeringTitle->setFont(bold);
+    loadEngineeringLayout->addWidget(m_loadEngineeringTitle);
+    m_loadEngineeringForm = new QFormLayout;
+    m_loadEngineeringForm->setRowWrapPolicy(QFormLayout::WrapAllRows);
+    loadEngineeringLayout->addLayout(m_loadEngineeringForm);
+    m_powerFactorCaption = new QLabel(m_loadEngineering);
+    m_powerFactor = new QDoubleSpinBox(m_loadEngineering);
+    m_powerFactor->setObjectName(QStringLiteral("powerFactorSpin"));
+    m_powerFactor->setDecimals(2);
+    m_powerFactor->setRange(MinPowerFactor, 1);
+    m_powerFactor->setSingleStep(0.01);
+    m_powerFactor->setKeyboardTracking(false);
+    m_loadEngineeringForm->addRow(m_powerFactorCaption, m_powerFactor);
+    m_faultResistanceCaption = new QLabel(m_loadEngineering);
+    m_faultResistance = new QDoubleSpinBox(m_loadEngineering);
+    m_faultResistance->setObjectName(QStringLiteral("faultResistanceSpin"));
+    m_faultResistance->setDecimals(3);
+    m_faultResistance->setRange(MinFaultResistance, MaxFaultResistance);
+    m_faultResistance->setKeyboardTracking(false);
+    m_loadEngineeringForm->addRow(m_faultResistanceCaption, m_faultResistance);
+    // Hidden from the start, like the device's engineering rows.
+    m_loadEngineering->hide();
+    loadLayout->addWidget(m_loadEngineering); // under the basic rows
     layout->addWidget(m_loadBox);
 
     m_wireBox = new QWidget(this);
@@ -257,6 +286,30 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
     m_supplyTitle = new QLabel(m_supplyBox);
     m_supplyTitle->setFont(bold);
     supplyLayout->addWidget(m_supplyTitle);
+    auto *supplyForm = new QFormLayout;
+    supplyForm->setRowWrapPolicy(QFormLayout::WrapAllRows);
+    supplyLayout->addLayout(supplyForm);
+    m_supplyVoltageCaption = new QLabel(m_supplyBox);
+    m_supplyVoltage = namedSpin("supplyVoltageSpin", int(MinSupplyVoltage), int(MaxSupplyVoltage),
+                                m_supplyBox);
+    supplyForm->addRow(m_supplyVoltageCaption, m_supplyVoltage);
+    m_loopImpedanceCaption = new QLabel(m_supplyBox);
+    m_loopImpedance = new QDoubleSpinBox(m_supplyBox);
+    m_loopImpedance->setObjectName(QStringLiteral("loopImpedanceSpin"));
+    m_loopImpedance->setDecimals(2);
+    m_loopImpedance->setRange(MinLoopImpedance, MaxLoopImpedance);
+    m_loopImpedance->setSingleStep(0.1);
+    m_loopImpedance->setKeyboardTracking(false);
+    supplyForm->addRow(m_loopImpedanceCaption, m_loopImpedance);
+    m_upstreamCaption = new QLabel(m_supplyBox);
+    auto *upstreamField = new QWidget(m_supplyBox);
+    auto *upstreamLayout = new QHBoxLayout(upstreamField);
+    upstreamLayout->setContentsMargins(0, 0, 0, 0);
+    m_upstreamCurve = namedCombo("upstreamCurveCombo", upstreamField);
+    m_upstreamRating = namedCombo("upstreamRatingCombo", upstreamField);
+    upstreamLayout->addWidget(m_upstreamCurve);
+    upstreamLayout->addWidget(m_upstreamRating);
+    supplyForm->addRow(m_upstreamCaption, upstreamField);
     layout->addWidget(m_supplyBox);
     layout->addStretch();
     m_wireBox->setObjectName(QStringLiteral("wireBox"));
@@ -287,6 +340,16 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
     connect(m_ampacity, &QSpinBox::valueChanged, this, &PropertiesPanel::changeAmpacity);
     connect(m_wireTimeConstant, &QSpinBox::valueChanged, this,
             &PropertiesPanel::changeWireTimeConstant);
+    connect(m_powerFactor, &QDoubleSpinBox::valueChanged, this,
+            &PropertiesPanel::changePowerFactor);
+    connect(m_faultResistance, &QDoubleSpinBox::valueChanged, this,
+            &PropertiesPanel::changeFaultResistance);
+    connect(m_supplyVoltage, &QSpinBox::valueChanged, this, &PropertiesPanel::changeSupplyVoltage);
+    connect(m_loopImpedance, &QDoubleSpinBox::valueChanged, this,
+            &PropertiesPanel::changeLoopImpedance);
+    connect(m_upstreamCurve, &QComboBox::activated, this, &PropertiesPanel::changeUpstreamCurve);
+    connect(m_upstreamRating, &QComboBox::activated, this, &PropertiesPanel::changeUpstreamRating);
+    connect(&m_scene.simulation(), &Simulation::solved, this, [this] { refreshFault(); });
     // A value still being typed is sent to its object before the panel shows another one. Not on
     // Project::changed: that also comes from inside an undo, where a push would break the stack.
     connect(&m_scene, &QGraphicsScene::selectionChanged, this, [this] {
@@ -297,7 +360,9 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
     m_power->installEventFilter(this);
     m_length->installEventFilter(this);
     for (QSpinBox *spin : { m_timeConstant, m_relayUpper, m_relayLower, m_reconnectDelay,
-                            m_ampacity, m_wireTimeConstant })
+                            m_ampacity, m_wireTimeConstant, m_supplyVoltage })
+        spin->installEventFilter(this);
+    for (QDoubleSpinBox *spin : { m_powerFactor, m_faultResistance, m_loopImpedance })
         spin->installEventFilter(this);
     retranslate();
 }
@@ -307,7 +372,9 @@ void PropertiesPanel::sendTypedValues()
     m_power->interpretText();
     m_length->interpretText();
     for (QSpinBox *spin : { m_timeConstant, m_relayUpper, m_relayLower, m_reconnectDelay,
-                            m_ampacity, m_wireTimeConstant })
+                            m_ampacity, m_wireTimeConstant, m_supplyVoltage })
+        spin->interpretText();
+    for (QDoubleSpinBox *spin : { m_powerFactor, m_faultResistance, m_loopImpedance })
         spin->interpretText();
 }
 
@@ -350,6 +417,17 @@ void PropertiesPanel::retranslate()
     m_hint->setText(tr("Select a device on the panel to see its properties."));
     m_enclosureTitle->setText(tr("Enclosure"));
     m_supplyTitle->setText(tr("Supply"));
+    m_supplyVoltageCaption->setText(tr("Voltage"));
+    m_supplyVoltage->setSuffix(tr(" V"));
+    m_loopImpedanceCaption->setText(tr("Loop impedance"));
+    m_loopImpedance->setSuffix(tr(" \u03a9"));
+    m_upstreamCaption->setText(tr("Upstream breaker"));
+    m_loadEngineeringTitle->setText(tr("Engineering"));
+    m_powerFactorCaption->setText(tr("cos \u03c6"));
+    m_faultResistanceCaption->setText(tr("Fault resistance"));
+    m_faultResistance->setSuffix(tr(" \u03a9"));
+    for (QDoubleSpinBox *spin : { m_powerFactor, m_faultResistance, m_loopImpedance })
+        spin->setLocale(QLocale(languageCode(currentLanguage())));
     m_deviceEngineeringTitle->setText(tr("Engineering"));
     m_timeConstantCaption->setText(tr("Thermal time constant"));
     m_timeConstant->setSuffix(tr(" s"));
@@ -488,6 +566,11 @@ void PropertiesPanel::refresh()
         }
         m_socketContents->setText(appliances.isEmpty() ? tr("Nothing plugged in")
                                                        : appliances.join(QLatin1Char('\n')));
+        {
+            const QSignalBlocker powerFactorBlocker(m_powerFactor);
+            m_powerFactor->setValue(load->powerFactor);
+        }
+        refreshFault(true);
     } else if (wire) {
         m_wireId = wire->id;
         m_wireEnds->setText(terminalText(wire->from) + QStringLiteral(" \u2192 ")
@@ -527,6 +610,40 @@ void PropertiesPanel::refresh()
     } else if (enclosure) {
         const QSignalBlocker sizeBlocker(m_size);
         m_size->setCurrentIndex(m_size->findData(m_project.enclosure().id));
+    } else if (supply) {
+        const SupplySettings &settings = m_project.supplySettings();
+        const DeviceType *breaker = m_project.catalog().deviceType(u"breaker");
+        const QSignalBlocker voltageBlocker(m_supplyVoltage);
+        const QSignalBlocker impedanceBlocker(m_loopImpedance);
+        const QSignalBlocker curveBlocker(m_upstreamCurve);
+        const QSignalBlocker ratingBlocker(m_upstreamRating);
+        m_supplyVoltage->setValue(int(settings.voltage));
+        m_loopImpedance->setValue(settings.impedance);
+        m_upstreamCurve->clear();
+        for (const auto &value : breaker->allowedValues["curve"].toArray())
+            m_upstreamCurve->addItem(value.toString());
+        m_upstreamCurve->setCurrentText(settings.upstreamCurve);
+        m_upstreamRating->clear();
+        for (const auto &value : breaker->allowedValues["ratedCurrent"].toArray())
+            m_upstreamRating->addItem(QStringLiteral("%1 A").arg(value.toInt()), value.toInt());
+        m_upstreamRating->setCurrentIndex(m_upstreamRating->findData(int(settings.upstreamRating)));
+    }
+}
+
+void PropertiesPanel::refreshFault(bool force)
+{
+    const PlacedLoad *load = m_project.load(m_loadId);
+    if (!load)
+        return;
+    const LoadType *type = m_project.catalog().loadType(load->type);
+    const bool hasPowerFactor = type->places.isEmpty();
+    const bool hasFault = m_scene.simulation().fault(load->id) != Fault::None;
+    m_loadEngineering->setVisible(m_engineeringDetails && (hasPowerFactor || hasFault));
+    m_loadEngineeringForm->setRowVisible(m_powerFactor, hasPowerFactor);
+    m_loadEngineeringForm->setRowVisible(m_faultResistance, hasFault);
+    if (hasFault && (force || !m_faultResistance->hasFocus())) {
+        const QSignalBlocker blocker(m_faultResistance);
+        m_faultResistance->setValue(m_scene.simulation().faultResistance(load->id));
     }
 }
 
@@ -685,6 +802,63 @@ void PropertiesPanel::changeWireTimeConstant(int seconds)
     } else {
         refresh();
     }
+}
+
+void PropertiesPanel::changePowerFactor(double powerFactor)
+{
+    const PlacedLoad *current = m_project.load(m_loadId);
+    if (!current)
+        return;
+    PlacedLoad after = *current;
+    after.powerFactor = powerFactor;
+    if (after != *current && m_project.loadPlacement(after) == LoadPlacement::Fits
+        && allows({ .kind = UserAction::Kind::EditLoad, .id = after.id }))
+        m_undoStack.push(new UpdateLoadCommand(m_project, after));
+    refresh();
+}
+
+void PropertiesPanel::changeFaultResistance(double ohms)
+{
+    Simulation &simulation = m_scene.simulation();
+    if (ohms != simulation.faultResistance(m_loadId)
+        && allows({ .kind = UserAction::Kind::SetFaultResistance, .id = m_loadId }))
+        simulation.setFaultResistance(m_loadId, ohms);
+    refreshFault(true);
+}
+
+void PropertiesPanel::changeSupplyVoltage(int volts)
+{
+    SupplySettings after = m_project.supplySettings();
+    after.voltage = volts;
+    editSupply(after);
+}
+
+void PropertiesPanel::changeLoopImpedance(double ohms)
+{
+    SupplySettings after = m_project.supplySettings();
+    after.impedance = ohms;
+    editSupply(after);
+}
+
+void PropertiesPanel::changeUpstreamCurve(int index)
+{
+    SupplySettings after = m_project.supplySettings();
+    after.upstreamCurve = m_upstreamCurve->itemText(index);
+    editSupply(after);
+}
+
+void PropertiesPanel::changeUpstreamRating(int index)
+{
+    SupplySettings after = m_project.supplySettings();
+    after.upstreamRating = m_upstreamRating->itemData(index).toInt();
+    editSupply(after);
+}
+
+void PropertiesPanel::editSupply(SupplySettings after)
+{
+    if (after != m_project.supplySettings() && allows({ .kind = UserAction::Kind::EditSupply }))
+        m_undoStack.push(new SetSupplyCommand(m_project, after));
+    refresh();
 }
 
 void PropertiesPanel::editWire(Wire after)

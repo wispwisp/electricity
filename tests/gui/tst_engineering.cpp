@@ -4,6 +4,7 @@
 #include "app/editorscene.h"
 #include "app/mainwindow.h"
 #include "app/propertiespanel.h"
+#include "app/sceneitems.h"
 #include "app/settings.h"
 #include "core/project.h"
 #include "core/simulation.h"
@@ -50,6 +51,9 @@ private slots:
     void customRatingResetsOnSectionChange();
     void undoOfMaterialRestoresCustomRating();
     void shortHeatingConstantShowsTheNote();
+    void loadRowsAndPowerFactor();
+    void faultResistanceRowFollowsTheFault();
+    void supplyBoxEdits();
 
 private:
     void createWindow();
@@ -63,6 +67,8 @@ private:
     QString selectWire(const QString &a, const QString &b);
     const Wire &wireBetween(const QString &a, const QString &b) const;
     void turnDetailsOn();
+    // Right-clicks the load's picture and chooses the named action of the menu.
+    void chooseFault(const QString &loadId, const char *action);
     // Clicks into the field and replaces its number with text; Enter only when asked.
     void typeInto(QAbstractSpinBox *spin, const QString &text, bool enter = true);
     template<typename T>
@@ -171,6 +177,19 @@ void TestEngineering::turnDetailsOn()
     // The closed menu stays the active window offscreen, and then no field can take the focus.
     window->activateWindow();
     QVERIFY(QTest::qWaitForWindowActive(window.get()));
+}
+
+void TestEngineering::chooseFault(const QString &loadId, const char *action)
+{
+    const auto *item = dynamic_cast<LoadItem *>(sceneItem(scene, loadId));
+    QVERIFY(item);
+    QTest::mouseClick(
+            canvas->viewport(), Qt::RightButton, {},
+            viewportPoint(canvas, item->mapToScene(item->shape().boundingRect().center())));
+    auto *menu = named<QMenu>("deviceContextMenu");
+    QVERIFY(menu);
+    QVERIFY(QTest::qWaitFor([menu] { return menu->isVisible(); }));
+    clickMenuItem(menu, named<QAction>(action));
 }
 
 void TestEngineering::typeInto(QAbstractSpinBox *spin, const QString &text, bool enter)
@@ -486,6 +505,86 @@ void TestEngineering::shortHeatingConstantShowsTheNote()
                             "overload trips the breaker."));
     typeInto(spin, QStringLiteral("80"));
     QVERIFY(!note->isVisible());
+}
+
+void TestEngineering::loadRowsAndPowerFactor()
+{
+    addPanel();
+    turnDetailsOn();
+    select(QStringLiteral("l9")); // the kettle
+    auto *spin = named<QDoubleSpinBox>("powerFactorSpin");
+    QVERIFY(spin->isVisible());
+    QCOMPARE(spin->value(), 1.0);
+    QVERIFY(!named<QDoubleSpinBox>("faultResistanceSpin")->isVisible());
+    const int undoCount = window->undoStack().count();
+    typeInto(spin, QStringLiteral("0.8"));
+    QCOMPARE(window->project().load(u"l9")->powerFactor, 0.8);
+    QCOMPARE(window->undoStack().count(), undoCount + 1);
+
+    select(QStringLiteral("l3")); // Socket 1
+    QVERIFY(!spin->isVisible());
+}
+
+void TestEngineering::faultResistanceRowFollowsTheFault()
+{
+    addPanel();
+    turnDetailsOn();
+    select(QStringLiteral("l3"));
+    auto *spin = named<QDoubleSpinBox>("faultResistanceSpin");
+    QVERIFY(!spin->isVisible());
+    chooseFault(QStringLiteral("l3"), "shortCircuitAction");
+    QCOMPARE(scene->selectedLoadId(), QStringLiteral("l3"));
+    QVERIFY(spin->isVisible());
+    QCOMPARE(spin->value(), 0.001);
+    QCOMPARE(spin->suffix(), QStringLiteral(" \u03a9"));
+
+    Simulation &simulation = window->simulation();
+    const int undoCount = window->undoStack().count();
+    typeInto(spin, QStringLiteral("5"));
+    QCOMPARE(simulation.faultResistance(u"l3"), 5.0);
+    QCOMPARE(window->undoStack().count(), undoCount);
+
+    chooseFault(QStringLiteral("l3"), "leakageAction");
+    QCOMPARE(spin->value(), 1000.0);
+    QVERIFY(saveScreenshot(*window, "f12", "load"));
+
+    chooseFault(QStringLiteral("l3"), "removeFaultAction");
+    QVERIFY(!spin->isVisible());
+}
+
+void TestEngineering::supplyBoxEdits()
+{
+    addPanel();
+    turnDetailsOn();
+    clickSupply();
+    QVERIFY(scene->isSupplySelected());
+    auto *voltage = named<QSpinBox>("supplyVoltageSpin");
+    auto *impedance = named<QDoubleSpinBox>("loopImpedanceSpin");
+    auto *curve = named<QComboBox>("upstreamCurveCombo");
+    auto *rating = named<QComboBox>("upstreamRatingCombo");
+    QCOMPARE(voltage->value(), 230);
+    QCOMPARE(impedance->value(), 0.4);
+    QCOMPARE(curve->currentText(), QStringLiteral("C"));
+    QCOMPARE(rating->currentText(), QStringLiteral("50 A"));
+
+    const Project &project = window->project();
+    const SupplySettings defaults = project.supplySettings();
+    const int undoCount = window->undoStack().count();
+    typeInto(voltage, QStringLiteral("210"));
+    QCOMPARE(project.supplySettings().voltage, 210.0);
+    QCOMPARE(named<QLabel>("supplyVoltageLabel")->text(), QStringLiteral("Supply 210 V"));
+    typeInto(impedance, QStringLiteral("2"));
+    QCOMPARE(project.supplySettings().impedance, 2.0);
+    chooseComboItem(curve, QStringLiteral("B"));
+    chooseComboItem(rating, QStringLiteral("25 A"));
+    QCOMPARE(project.supplySettings().upstreamCurve, QStringLiteral("B"));
+    QCOMPARE(project.supplySettings().upstreamRating, 25.0);
+    QCOMPARE(window->undoStack().count(), undoCount + 4);
+    QVERIFY(saveScreenshot(*window, "f12", "supply"));
+
+    while (window->undoStack().canUndo())
+        window->undoStack().undo();
+    QCOMPARE(project.supplySettings(), defaults);
 }
 
 QTEST_MAIN(TestEngineering)
