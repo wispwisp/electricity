@@ -48,6 +48,7 @@ private slots:
     void eventTextForEveryKind_data();
     void eventTextForEveryKind();
     void stairwellTripTextNamesTheSetBreaker();
+    void stairwellTripTextKeepsTheRatingAtTheTrip();
     void statusBarShowsTripsAndFallsBack();
     void statusBarFollowsLanguage();
     void dangerMessageWhileItLasts();
@@ -422,6 +423,20 @@ void TestProtecting::stairwellTripTextNamesTheSetBreaker()
     event.limit = 63.0;
     QCOMPARE(eventText(window->project(), event),
              QStringLiteral("Stairwell breaker tripped: short circuit, 571 A on D63"));
+}
+
+// Edits don't reset a trip, so the text shows the rating that tripped, not the live setting.
+void TestProtecting::stairwellTripTextKeepsTheRatingAtTheTrip()
+{
+    QVERIFY(window->project().setSupplySettings({ 230, 0.4, QStringLiteral("D"), 63 }));
+    SimulationEvent event;
+    event.kind = SimulationEvent::Kind::Tripped;
+    event.id = SupplyBreakerId.toString();
+    event.cause = TripCause::ShortCircuit;
+    event.current = 570.6;
+    event.limit = 40.0;
+    QCOMPARE(eventText(window->project(), event),
+             QStringLiteral("Stairwell breaker tripped: short circuit, 571 A on D40"));
 }
 
 void TestProtecting::statusBarShowsTripsAndFallsBack()
