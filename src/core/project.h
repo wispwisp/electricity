@@ -113,6 +113,20 @@ enum class LoadPlacement : std::uint8_t {
 
 [[nodiscard]] PlacedLoad loadFromType(const LoadType &type, QPointF position); // default power
 
+inline constexpr double DefaultSupplyVoltage = 230, MinSupplyVoltage = 100,
+                        MaxSupplyVoltage = 300; // V
+inline constexpr double DefaultLoopImpedance = 0.4, MinLoopImpedance = 0.01,
+                        MaxLoopImpedance = 10; // Ω
+
+struct SupplySettings
+{
+    double voltage = DefaultSupplyVoltage;   // V, the source's steady voltage
+    double impedance = DefaultLoopImpedance; // Ω, loop impedance, on supply L (ADR 0007)
+    QString upstreamCurve;                   // the stairwell breaker (ADR 0008)
+    double upstreamRating = 0;               // A
+    friend bool operator==(const SupplySettings &, const SupplySettings &) = default;
+};
+
 class Project : public QObject
 {
     Q_OBJECT
@@ -148,6 +162,9 @@ public:
     [[nodiscard]] bool fitsEnclosure(QStringView enclosureId) const;
 
     [[nodiscard]] const SupplyType &supply() const;
+    [[nodiscard]] const SupplySettings &supplySettings() const;
+    // 230 V, 0.4 Ω, the catalog supply's breaker
+    [[nodiscard]] SupplySettings defaultSupplySettings() const;
     // supply, N bar holes, PE bar holes, then each device's variant terminals in devices() order
     [[nodiscard]] QStringList terminalIds() const;
     [[nodiscard]] bool hasTerminal(const QString &terminalId) const;
@@ -187,8 +204,12 @@ public:
     // replaces the wire with the same id
     bool updateWire(const Wire &wire);
 
-    // takes the source's enclosure, devices, wires, loads and id counters; the source uses the
-    // same catalog. One changed(), then enclosureChanged(), always.
+    // false (nothing changed) unless every number is in range and the curve and rating are allowed
+    // values of the breaker type; one changed() if anything differs
+    bool setSupplySettings(const SupplySettings &settings);
+
+    // takes the source's enclosure, supply settings, devices, wires, loads and id counters; the
+    // source uses the same catalog. One changed(), then enclosureChanged(), always.
     void replace(const Project &source);
 
     // ids of the stored wires in the cable of a wire between these ends, in wires() order; empty if
@@ -244,6 +265,7 @@ private:
 
     const Catalog &m_catalog;
     const EnclosureType *m_enclosure;
+    SupplySettings m_supplySettings;
     QList<PlacedDevice> m_devices;
     QList<Wire> m_wires;
     QList<PlacedLoad> m_loads;

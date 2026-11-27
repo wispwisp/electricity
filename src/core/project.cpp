@@ -81,6 +81,7 @@ Project::Project(const Catalog &catalog, QObject *parent)
     : QObject(parent)
     , m_catalog(catalog)
     , m_enclosure(findEnclosure(DefaultEnclosureId))
+    , m_supplySettings(defaultSupplySettings())
 {
     Q_ASSERT(m_enclosure);
 }
@@ -243,6 +244,17 @@ const SupplyType &Project::supply() const
     const SupplyType *type = m_catalog.supply(QString::fromLatin1(DefaultSupplyId));
     Q_ASSERT(type);
     return *type;
+}
+
+const SupplySettings &Project::supplySettings() const
+{
+    return m_supplySettings;
+}
+
+SupplySettings Project::defaultSupplySettings() const
+{
+    return { DefaultSupplyVoltage, DefaultLoopImpedance, supply().upstreamCurve,
+             supply().upstreamRating };
 }
 
 QStringList Project::terminalIds() const
@@ -528,10 +540,30 @@ bool Project::updateWire(const Wire &wire)
     return true;
 }
 
+bool Project::setSupplySettings(const SupplySettings &settings)
+{
+    const DeviceType *breaker = m_catalog.deviceType(u"breaker");
+    const auto allowed = [breaker](const QString &name, const QJsonValue &value) {
+        return breaker && breaker->allowedValues.value(name).toArray().contains(value);
+    };
+    // the negated comparisons refuse a NaN
+    if (!(settings.voltage >= MinSupplyVoltage && settings.voltage <= MaxSupplyVoltage)
+        || !(settings.impedance >= MinLoopImpedance && settings.impedance <= MaxLoopImpedance)
+        || !allowed(u"curve"_s, settings.upstreamCurve)
+        || !allowed(u"ratedCurrent"_s, settings.upstreamRating))
+        return false;
+    if (settings == m_supplySettings)
+        return true;
+    m_supplySettings = settings;
+    emit changed();
+    return true;
+}
+
 void Project::replace(const Project &source)
 {
     Q_ASSERT(&m_catalog == &source.m_catalog);
     m_enclosure = source.m_enclosure;
+    m_supplySettings = source.m_supplySettings;
     m_devices = source.m_devices;
     m_wires = source.m_wires;
     m_loads = source.m_loads;

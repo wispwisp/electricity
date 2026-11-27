@@ -372,7 +372,7 @@ bool Simulation::isSurging() const
 
 double Simulation::supplyVoltage() const
 {
-    return isSurging() ? SurgeVoltage : SupplyVoltage;
+    return isSurging() ? SurgeVoltage : m_project.supplySettings().voltage;
 }
 
 bool Simulation::isBurned(QStringView loadId) const
@@ -426,8 +426,9 @@ void Simulation::solveNetwork()
             // a Norton source: E/Zs injected, with 1/Zs to the reference; the stairwell breaker
             // disconnects it
             if (!m_trips.contains(SupplyBreakerId)) {
-                branches.append({ n, ReferenceNode, 1 / SupplyImpedance });
-                injected[n] = supplyVoltage() / SupplyImpedance;
+                const double impedance = m_project.supplySettings().impedance;
+                branches.append({ n, ReferenceNode, 1 / impedance });
+                injected[n] = supplyVoltage() / impedance;
             }
         } else {
             // N and PE are bonded to the reference at the source (TN-C-S)
@@ -492,7 +493,7 @@ bool Simulation::tripInstantly()
                                         .time = m_elapsed };
     };
 
-    const SupplyType &supply = m_project.supply();
+    const SupplySettings &supply = m_project.supplySettings();
     const DeviceType *breaker = m_project.catalog().deviceType(u"breaker");
     if (!m_trips.contains(SupplyBreakerId) && breaker && breaker->protection
         && breaker->protection->curves.contains(supply.upstreamCurve)) {
@@ -628,7 +629,7 @@ bool Simulation::advanceSurge(double seconds)
     m_events.append({ .kind = SimulationEvent::Kind::Cleared,
                       .ends = SimulationEvent::Kind::Surge,
                       .id = SupplyBreakerId.toString(),
-                      .voltage = SupplyVoltage,
+                      .voltage = m_project.supplySettings().voltage,
                       .time = m_elapsed });
     return true;
 }
@@ -780,7 +781,7 @@ QList<SimulationEvent> Simulation::earliestThermalTrips(double &seconds) const
                      .limit = rated });
     };
 
-    const SupplyType &supply = m_project.supply();
+    const SupplySettings &supply = m_project.supplySettings();
     if (const ProtectionSpec *protection = supplyBreakerProtection();
         protection && !m_trips.contains(SupplyBreakerId))
         consider(SupplyBreakerId.toString(), supplyBreakerCurrent(), supply.upstreamRating,
@@ -860,7 +861,7 @@ const ProtectionSpec *Simulation::supplyBreakerProtection() const
 {
     const DeviceType *breaker = m_project.catalog().deviceType(u"breaker");
     if (!breaker || !breaker->protection
-        || !breaker->protection->curves.contains(m_project.supply().upstreamCurve))
+        || !breaker->protection->curves.contains(m_project.supplySettings().upstreamCurve))
         return nullptr;
     return &*breaker->protection;
 }
@@ -901,7 +902,7 @@ double Simulation::supplyBreakerCurrent() const
         if (t.role == Conductor::L)
             largest = std::max(largest,
                                std::abs(supplyVoltage() - voltage(terminalId(u"supply"_s, t.name)))
-                                       / SupplyImpedance);
+                                       / m_project.supplySettings().impedance);
     }
     return largest;
 }

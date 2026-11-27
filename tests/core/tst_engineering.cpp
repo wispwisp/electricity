@@ -82,6 +82,13 @@ private slots:
     void faultResistanceLimitsTheShort();
     void leakageResistanceSetsTheResidual();
     void faultResistanceFollowsTheFault();
+    void supplySettingsValidated();
+    void replaceTakesSupplySettings();
+    void voltageAndImpedanceSetTheCurrent();
+    void upstreamBreakerSetsTheStairwellTrip();
+    void lampFollowsSupplyVoltage();
+    void surgeReturnsToSetVoltage();
+    void relayLimitsAgainstSupplyVoltage();
 
 private:
     // ratedCurrent 0 keeps the preset's
@@ -508,6 +515,125 @@ void TestEngineering::faultResistanceFollowsTheFault()
     QCOMPARE(m_simulation->faultResistance(u"l1"), 0.0);
     m_simulation->setFault(u"l1"_s, Fault::ShortCircuit);
     QCOMPARE(m_simulation->faultResistance(u"l1"), 0.001);
+}
+
+void TestEngineering::supplySettingsValidated()
+{
+    QCOMPARE(m_project->supplySettings(), (SupplySettings{ 230, 0.4, u"C"_s, 50 }));
+    QCOMPARE(m_project->defaultSupplySettings(), m_project->supplySettings());
+    const auto refused = [&](auto set) {
+        SupplySettings s = m_project->supplySettings();
+        set(s);
+        return !m_project->setSupplySettings(s);
+    };
+    QVERIFY(refused([](SupplySettings &s) { s.voltage = 99; }));
+    QVERIFY(refused([](SupplySettings &s) { s.voltage = 301; }));
+    QVERIFY(refused([](SupplySettings &s) { s.impedance = 0.009; }));
+    QVERIFY(refused([](SupplySettings &s) { s.impedance = 10.5; }));
+    QVERIFY(refused([](SupplySettings &s) { s.upstreamCurve = u"K"_s; }));
+    QVERIFY(refused([](SupplySettings &s) { s.upstreamRating = 7; }));
+    QVERIFY(refused([](SupplySettings &s) { s.voltage = std::nan(""); }));
+    QCOMPARE(m_project->supplySettings(), m_project->defaultSupplySettings());
+
+    QSignalSpy changed(m_project.get(), &Project::changed);
+    const SupplySettings other{ 200, 2, u"B"_s, 25 };
+    QVERIFY(m_project->setSupplySettings(other));
+    QCOMPARE(m_project->supplySettings(), other);
+    QCOMPARE(changed.size(), 1);
+    QVERIFY(m_project->setSupplySettings(other));
+    QCOMPARE(changed.size(), 1);
+}
+
+void TestEngineering::replaceTakesSupplySettings()
+{
+    Project source(embeddedCatalog());
+    const SupplySettings other{ 200, 2, u"B"_s, 25 };
+    QVERIFY(source.setSupplySettings(other));
+    m_project->replace(source);
+    QCOMPARE(m_project->supplySettings(), other);
+    m_project->replace(Project(embeddedCatalog()));
+    QCOMPARE(m_project->supplySettings(), m_project->defaultSupplySettings());
+}
+
+void TestEngineering::voltageAndImpedanceSetTheCurrent()
+{
+    QVERIFY(m_project->setSupplySettings({ 230, 2, u"D"_s, 63 }));
+    const QString bare = addWire(u"supply:L"_s, u"supply:N"_s, 0.3, 2.5);
+    QCOMPARE(m_simulation->tripCause(SupplyBreakerId), TripCause::None);
+    QVERIFY(near(m_simulation->wireCurrent(bare), 230 / (2 + wireResistance(0.3, 2.5) + Contact)));
+}
+
+void TestEngineering::upstreamBreakerSetsTheStairwellTrip()
+{
+    addWire(u"supply:L"_s, u"supply:N"_s, 0.3, 2.5);
+    QCOMPARE(m_simulation->tripCause(SupplyBreakerId), TripCause::ShortCircuit);
+
+    init();
+    QVERIFY(m_project->setSupplySettings({ 230, 0.4, u"D"_s, 63 }));
+    addWire(u"supply:L"_s, u"supply:N"_s, 0.3, 2.5);
+    QCOMPARE(m_simulation->tripCause(SupplyBreakerId), TripCause::None);
+}
+
+void TestEngineering::lampFollowsSupplyVoltage()
+{
+    addBaseCircuit();
+    QVERIFY(m_simulation->setOn(u"d1"_s, true));
+    QVERIFY(m_simulation->setOn(u"l1"_s, true));
+    const double volts = m_simulation->loadVoltage(u"l1");
+    const double current = m_simulation->loadCurrent(u"l1");
+    QVERIFY(m_project->setSupplySettings({ 200, 0.4, u"C"_s, 50 }));
+    QVERIFY(near(m_simulation->loadVoltage(u"l1"), volts * 200 / 230));
+    QVERIFY(near(m_simulation->loadCurrent(u"l1"), current * 200 / 230));
+}
+
+void TestEngineering::surgeReturnsToSetVoltage()
+{
+    QVERIFY(m_project->setSupplySettings({ 210, 0.4, u"C"_s, 50 }));
+    QCOMPARE(m_simulation->supplyVoltage(), 210.0);
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+    QVERIFY(m_simulation->startSurge());
+    QCOMPARE(m_simulation->supplyVoltage(), 350.0);
+    m_simulation->step(10);
+    QCOMPARE(m_simulation->supplyVoltage(), 210.0);
+    const QList<SimulationEvent> list = events(occurred);
+    QCOMPARE(list.last().kind, SimulationEvent::Kind::Cleared);
+    QCOMPARE(list.last().ends, SimulationEvent::Kind::Surge);
+    QCOMPARE(list.last().voltage, 210.0);
+}
+
+void TestEngineering::relayLimitsAgainstSupplyVoltage()
+{
+    // a relay powers up outside its limits cut off at once; the closed relay is what a change
+    // of voltage is measured against
+    const auto closedRelay = [&](std::optional<double> upper, std::optional<double> lower) {
+        init();
+        addRcdCircuit("voltage-relay-63", false);
+        PlacedDevice relay = *m_project->device(u"d1");
+        relay.relayUpper = upper;
+        relay.relayLower = lower;
+        QVERIFY(m_project->updateDevice(relay));
+        QVERIFY(m_simulation->setOn(u"l1"_s, true));
+        m_simulation->step(5);
+        QCOMPARE(m_simulation->relayState(u"d1"), RelayState::Closed);
+    };
+
+    closedRelay({}, {});
+    QVERIFY(m_project->setSupplySettings({ 255, 0.4, u"C"_s, 50 }));
+    QCOMPARE(m_simulation->relayState(u"d1"), RelayState::CutOff);
+    closedRelay(260, {});
+    QVERIFY(m_project->setSupplySettings({ 255, 0.4, u"C"_s, 50 }));
+    QCOMPARE(m_simulation->relayState(u"d1"), RelayState::Closed);
+
+    closedRelay({}, {});
+    QVERIFY(m_project->setSupplySettings({ 160, 0.4, u"C"_s, 50 }));
+    m_simulation->step(0.4);
+    QCOMPARE(m_simulation->relayState(u"d1"), RelayState::Closed);
+    m_simulation->step(0.2);
+    QCOMPARE(m_simulation->relayState(u"d1"), RelayState::CutOff);
+    closedRelay({}, 150);
+    QVERIFY(m_project->setSupplySettings({ 160, 0.4, u"C"_s, 50 }));
+    m_simulation->step(5);
+    QCOMPARE(m_simulation->relayState(u"d1"), RelayState::Closed);
 }
 
 QTEST_APPLESS_MAIN(TestEngineering)

@@ -20,8 +20,7 @@ struct ContactSpec;
 struct PlacedDevice;
 struct ProtectionSpec;
 
-inline constexpr double SupplyVoltage = 230;        // V
-inline constexpr double SupplyImpedance = 0.4;      // Ω, on supply L (ADR 0007)
+inline constexpr double SupplyVoltage = 230; // V, nominal: loads' power and the energized check
 inline constexpr double ContactResistance = 0.001;  // Ω, a closed contact and the supply N/PE ties
 inline constexpr double CopperResistivity = 0.0175; // Ω·mm²/m
 inline constexpr double AluminiumResistivity = 0.028; // Ω·mm²/m
@@ -134,7 +133,7 @@ public:
     [[nodiscard]] double relayVoltage(QStringView deviceId) const;
     bool startSurge(); // false (nothing changes) during a surge
     [[nodiscard]] bool isSurging() const;
-    [[nodiscard]] double supplyVoltage() const; // SurgeVoltage during a surge, else SupplyVoltage
+    [[nodiscard]] double supplyVoltage() const; // SurgeVoltage during a surge, else the set one
     // it draws nothing until replaced, though loadVoltage still reads and its fault still acts
     [[nodiscard]] bool isBurned(QStringView loadId) const;
     bool replace(const QString &loadId); // repairs a burned load and solves; false if not burned
