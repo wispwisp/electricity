@@ -23,10 +23,10 @@ struct PlacedDevice
     QJsonObject parameters; // full rating parameters, e.g. {"curve":"C","ratedCurrent":16}
     int row = 0;
     int module = 0;
-    std::optional<double> timeConstant;        // s; none: the type's protection τ
-    std::optional<double> relayUpper;          // V; none: the type's
-    std::optional<double> relayLower;          // V
-    std::optional<double> relayReconnectDelay; // s
+    std::optional<double> timeConstant{};        // s; none: the type's protection τ
+    std::optional<double> relayUpper{};          // V; none: the type's
+    std::optional<double> relayLower{};          // V
+    std::optional<double> relayReconnectDelay{}; // s
     friend bool operator==(const PlacedDevice &, const PlacedDevice &) = default;
 };
 

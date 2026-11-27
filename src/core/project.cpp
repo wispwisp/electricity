@@ -61,13 +61,7 @@ QString terminalName(const QString &terminalId)
 
 PlacedDevice deviceFromPreset(const Preset &preset, int row, int module)
 {
-    PlacedDevice device;
-    device.type = preset.type;
-    device.poles = preset.poles;
-    device.parameters = preset.parameters;
-    device.row = row;
-    device.module = module;
-    return device;
+    return { QString(), preset.type, preset.poles, preset.parameters, row, module };
 }
 
 QString ratingText(const PlacedDevice &device)

@@ -112,6 +112,7 @@ private slots:
     void opensVersion2Fixture();
     void roundTripKeepsEngineeringValues();
     void relayIsNeverSavedOn();
+    void roundTripKeepsRelaySettings();
 };
 
 // The appliance comes before its socket in loads().
@@ -275,6 +276,9 @@ void TestProjectFile::refuses_data()
     row("unknown conductor", field(u"wires"_s, 0, u"conductor"_s, u"X"_s), S::Refused, "wires[0]");
     row("device time constant 0", field(u"devices"_s, 0, u"timeConstant"_s, 0), S::Refused,
         "devices[0]");
+    row("relay upper as text", field(u"devices"_s, 0, u"relayUpper"_s, u"x"_s), S::Refused,
+        "devices[0]");
+    row("relay lower 100", field(u"devices"_s, 0, u"relayLower"_s, 100), S::Refused, "devices[0]");
     row("wire material gold", field(u"wires"_s, 0, u"material"_s, u"gold"_s), S::Refused,
         "wires[0]");
     row("aluminium on 1.5 mm2", changed([](QJsonObject &o) {
@@ -555,6 +559,31 @@ void TestProjectFile::roundTripKeepsEngineeringValues()
     QCOMPARE(copy.devices()[0].timeConstant, std::optional<double>(30));
     QCOMPARE(copy.wires()[0].material, Material::Aluminium);
     QCOMPARE(copy.loads()[0].powerFactor, 0.8);
+}
+
+void TestProjectFile::roundTripKeepsRelaySettings()
+{
+    Project source(embeddedCatalog());
+    QCOMPARE(source.addDevice(preset("voltage-relay-63", 0, 0)), u"d1"_s);
+    PlacedDevice d = source.devices()[0];
+    d.relayUpper = 260;
+    d.relayLower = 150;
+    d.relayReconnectDelay = 30;
+    QVERIFY(source.updateDevice(d));
+
+    const QByteArray data = writeProject(source, {});
+    Project copy(embeddedCatalog());
+    QCOMPARE(readProject(data, copy).status, OpenResult::Status::Opened);
+    QCOMPARE(copy.devices()[0], source.devices()[0]);
+    QCOMPARE(copy.devices()[0].relayUpper, std::optional<double>(260));
+    QCOMPARE(copy.devices()[0].relayLower, std::optional<double>(150));
+    QCOMPARE(copy.devices()[0].relayReconnectDelay, std::optional<double>(30));
+
+    QJsonObject root = QJsonDocument::fromJson(data).object();
+    setField(root, u"devices"_s, 0, u"relayLower"_s, 100);
+    Project refused(embeddedCatalog());
+    QCOMPARE(readProject(QJsonDocument(root).toJson(), refused).status,
+             OpenResult::Status::Refused);
 }
 
 // The relay has no switch: it is never saved on, and an "on" in a file doesn't switch it.
