@@ -213,7 +213,7 @@
     <name>CurrentText</name>
     <message>
         <location filename="../src/app/currenttext.cpp" line="19"/>
-        <location filename="../src/app/eventtext.cpp" line="53"/>
+        <location filename="../src/app/eventtext.cpp" line="36"/>
         <source>%1 A</source>
         <translation>%1 А</translation>
     </message>
@@ -316,112 +316,191 @@
 <context>
     <name>EventText</name>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="35"/>
+        <location filename="../src/app/eventtext.cpp" line="231"/>
         <source>Supply</source>
         <translation>Кіріс</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="37"/>
+        <location filename="../src/app/eventtext.cpp" line="233"/>
         <source>N bar</source>
         <translation>N шинасы</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="39"/>
+        <location filename="../src/app/eventtext.cpp" line="235"/>
         <source>PE bar</source>
         <translation>PE шинасы</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="59"/>
+        <location filename="../src/app/eventtext.cpp" line="42"/>
         <source>%1 mA</source>
         <translation>%1 мА</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="78"/>
+        <location filename="../src/app/eventtext.cpp" line="92"/>
+        <location filename="../src/app/eventtext.cpp" line="192"/>
         <source>Stairwell breaker</source>
         <translation>Қабат қалқанының автоматы</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="81"/>
+        <location filename="../src/app/eventtext.cpp" line="95"/>
         <source>%1 tripped: leakage %2, trips at %3</source>
         <translation>%1: ток ағуынан ажыратылды, %2, шегі %3</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="84"/>
+        <location filename="../src/app/eventtext.cpp" line="98"/>
         <source>%1 tripped: test button</source>
         <translation>%1: «Тест» батырмасынан ажыратылды</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="93"/>
+        <location filename="../src/app/eventtext.cpp" line="107"/>
         <source>%1 tripped: short circuit, %2 on %3</source>
         <translation>%1: қысқа тұйықталудан ажыратылды, %2, номиналы %3</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="94"/>
+        <location filename="../src/app/eventtext.cpp" line="108"/>
         <source>%1 tripped: overload, %2 on %3</source>
         <translation>%1: асқын жүктемеден ажыратылды, %2, номиналы %3</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="104"/>
+        <location filename="../src/app/eventtext.cpp" line="117"/>
         <source>Wire %1 overheating: %2 on %3, allowed %4</source>
         <translation>%1 сымы қызып барады: %2, қимасы %3, рұқсат етілгені %4</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="106"/>
+        <location filename="../src/app/eventtext.cpp" line="119"/>
         <source>Wire %1 overloaded: %2 on %3, allowed %4</source>
         <translation>%1 сымы асқын жүктелген: %2, қимасы %3, рұқсат етілгені %4</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="118"/>
+        <location filename="../src/app/eventtext.cpp" line="129"/>
         <source>%1: %2 through a person, no RCD turned it off</source>
         <translation>%1: адам арқылы %2 өтіп жатыр, ешбір УЗО ажыратпады</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="120"/>
+        <location filename="../src/app/eventtext.cpp" line="131"/>
         <source>%1: its case is live, %2</source>
         <translation>%1: корпуста %2 кернеу бар</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="121"/>
+        <location filename="../src/app/eventtext.cpp" line="132"/>
         <source>%1 V</source>
         <translation>%1 В</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="137"/>
+        <location filename="../src/app/eventtext.cpp" line="148"/>
         <source>%1 overloaded: %2 on %3, a voltage relay doesn&apos;t protect against overload</source>
         <translation>%1: асқын жүктеме %2, номиналы %3, кернеу релесі асқын жүктемеден қорғамайды</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="141"/>
+        <location filename="../src/app/eventtext.cpp" line="151"/>
         <source>%1 overloaded: %2 on %3, an RCD doesn&apos;t protect against overload</source>
         <translation>%1: асқын жүктеме %2, номиналы %3, УЗО асқын жүктемеден қорғамайды</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="149"/>
+        <location filename="../src/app/eventtext.cpp" line="158"/>
         <source>Voltage surge: %1 V</source>
         <translation>Кернеу секірісі: %1 В</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="153"/>
+        <location filename="../src/app/eventtext.cpp" line="162"/>
         <source>%1 switched off: %2 V, above %3 V</source>
         <translation>%1: ажыратылды, %2 В — %3 В-тан жоғары</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="154"/>
+        <location filename="../src/app/eventtext.cpp" line="163"/>
         <source>%1 switched off: %2 V, below %3 V</source>
         <translation>%1: ажыратылды, %2 В — %3 В-тан төмен</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="160"/>
+        <location filename="../src/app/eventtext.cpp" line="170"/>
         <source>%1 burned out at %2 V</source>
         <translation>%1: құрылғы %2 В кезінде күйіп кетті</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="173"/>
+        <location filename="../src/app/eventtext.cpp" line="191"/>
+        <source>%1 reset</source>
+        <translation>%1: қайта қосылды</translation>
+    </message>
+    <message>
+        <location filename="../src/app/eventtext.cpp" line="195"/>
+        <source>%1 replaced</source>
+        <translation>%1: құрылғы ауыстырылды</translation>
+    </message>
+    <message>
+        <location filename="../src/app/eventtext.cpp" line="197"/>
+        <source>Wire %1 back to normal</source>
+        <translation>%1 сымы қалыпқа келді</translation>
+    </message>
+    <message>
+        <location filename="../src/app/eventtext.cpp" line="198"/>
+        <source>%1 no longer overloaded</source>
+        <translation>%1: асқын жүктеме жойылды</translation>
+    </message>
+    <message>
+        <location filename="../src/app/eventtext.cpp" line="200"/>
+        <source>%1 no longer dangerous</source>
+        <translation>%1: қауіп жойылды</translation>
+    </message>
+    <message>
+        <location filename="../src/app/eventtext.cpp" line="203"/>
+        <location filename="../src/app/eventtext.cpp" line="292"/>
+        <source>%1 lost power</source>
+        <translation>%1: қуат жоғалды</translation>
+    </message>
+    <message>
+        <location filename="../src/app/eventtext.cpp" line="205"/>
+        <location filename="../src/app/eventtext.cpp" line="304"/>
         <source>Voltage back to normal: %1 V</source>
         <translation>Кернеу қалыпқа келді: %1 В</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="175"/>
+        <location filename="../src/app/eventtext.cpp" line="216"/>
+        <source>%1: short circuit</source>
+        <translation>%1: қысқа тұйықталу</translation>
+    </message>
+    <message>
+        <location filename="../src/app/eventtext.cpp" line="218"/>
+        <source>%1: leakage</source>
+        <translation>%1: ток ағуы</translation>
+    </message>
+    <message>
+        <location filename="../src/app/eventtext.cpp" line="220"/>
+        <source>%1: earth fault</source>
+        <translation>%1: корпусқа тұйықталу</translation>
+    </message>
+    <message>
+        <location filename="../src/app/eventtext.cpp" line="224"/>
+        <source>%1: fault removed</source>
+        <translation>%1: ақау жойылды</translation>
+    </message>
+    <message>
+        <location filename="../src/app/eventtext.cpp" line="277"/>
+        <source>%1 switched on</source>
+        <translation>%1: қосылды</translation>
+    </message>
+    <message>
+        <location filename="../src/app/eventtext.cpp" line="279"/>
+        <source>%1 switched off</source>
+        <translation>%1: ажыратылды</translation>
+    </message>
+    <message>
+        <location filename="../src/app/eventtext.cpp" line="283"/>
+        <source>%1: fault resistance %2</source>
+        <translation>%1: зақымдану орнындағы кедергі %2</translation>
+    </message>
+    <message>
+        <location filename="../src/app/eventtext.cpp" line="285"/>
+        <source>%1 Ω</source>
+        <translation>%1 Ом</translation>
+    </message>
+    <message>
+        <location filename="../src/app/eventtext.cpp" line="288"/>
+        <source>%1 switched on: %2 V</source>
+        <translation>%1: қосылды, %2 В</translation>
+    </message>
+    <message>
+        <location filename="../src/app/eventtext.cpp" line="202"/>
+        <location filename="../src/app/eventtext.cpp" line="306"/>
         <source>%1 switched back on</source>
         <translation>%1: қуат қайта қосылды</translation>
     </message>
@@ -685,260 +764,260 @@
 <context>
     <name>PropertiesPanel</name>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="416"/>
+        <location filename="../src/app/propertiespanel.cpp" line="419"/>
         <source>Select a device on the panel to see its properties.</source>
         <translation>Қасиеттерін көру үшін қалқандағы аппаратты таңдаңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="417"/>
+        <location filename="../src/app/propertiespanel.cpp" line="420"/>
         <source>Enclosure</source>
         <translation>Қалқан корпусы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="424"/>
-        <location filename="../src/app/propertiespanel.cpp" line="430"/>
-        <location filename="../src/app/propertiespanel.cpp" line="444"/>
+        <location filename="../src/app/propertiespanel.cpp" line="427"/>
+        <location filename="../src/app/propertiespanel.cpp" line="433"/>
+        <location filename="../src/app/propertiespanel.cpp" line="447"/>
         <source>Engineering</source>
         <translation>Инженерлік параметрлер</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="431"/>
+        <location filename="../src/app/propertiespanel.cpp" line="434"/>
         <source>Thermal time constant</source>
         <translation>Жылулық уақыт тұрақтысы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="432"/>
-        <location filename="../src/app/propertiespanel.cpp" line="438"/>
-        <location filename="../src/app/propertiespanel.cpp" line="449"/>
+        <location filename="../src/app/propertiespanel.cpp" line="435"/>
+        <location filename="../src/app/propertiespanel.cpp" line="441"/>
+        <location filename="../src/app/propertiespanel.cpp" line="452"/>
         <source> s</source>
         <translation> с</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="433"/>
+        <location filename="../src/app/propertiespanel.cpp" line="436"/>
         <source>Upper limit</source>
         <translation>Жоғарғы шек</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="420"/>
-        <location filename="../src/app/propertiespanel.cpp" line="434"/>
-        <location filename="../src/app/propertiespanel.cpp" line="436"/>
+        <location filename="../src/app/propertiespanel.cpp" line="423"/>
+        <location filename="../src/app/propertiespanel.cpp" line="437"/>
+        <location filename="../src/app/propertiespanel.cpp" line="439"/>
         <source> V</source>
         <translation> В</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="419"/>
+        <location filename="../src/app/propertiespanel.cpp" line="422"/>
         <source>Voltage</source>
         <translation>Кернеу</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="421"/>
+        <location filename="../src/app/propertiespanel.cpp" line="424"/>
         <source>Loop impedance</source>
         <translation>Фаза-нөл тұзағының кедергісі</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="422"/>
-        <location filename="../src/app/propertiespanel.cpp" line="427"/>
+        <location filename="../src/app/propertiespanel.cpp" line="425"/>
+        <location filename="../src/app/propertiespanel.cpp" line="430"/>
         <source> Ω</source>
         <translation> Ом</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="423"/>
+        <location filename="../src/app/propertiespanel.cpp" line="426"/>
         <source>Upstream breaker</source>
         <translation>Қабат қалқанындағы автомат</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="425"/>
+        <location filename="../src/app/propertiespanel.cpp" line="428"/>
         <source>cos φ</source>
         <translation>cos φ</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="426"/>
+        <location filename="../src/app/propertiespanel.cpp" line="429"/>
         <source>Fault resistance</source>
         <translation>Зақымдану орнындағы кедергі</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="435"/>
+        <location filename="../src/app/propertiespanel.cpp" line="438"/>
         <source>Lower limit</source>
         <translation>Төменгі шек</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="437"/>
+        <location filename="../src/app/propertiespanel.cpp" line="440"/>
         <source>Back-on delay</source>
         <translation>Қосылу кідірісі</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="439"/>
+        <location filename="../src/app/propertiespanel.cpp" line="442"/>
         <source>Wire</source>
         <translation>Сым</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="440"/>
+        <location filename="../src/app/propertiespanel.cpp" line="443"/>
         <source>Section</source>
         <translation>Қима</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="441"/>
+        <location filename="../src/app/propertiespanel.cpp" line="444"/>
         <source>Length</source>
         <translation>Ұзындық</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="442"/>
+        <location filename="../src/app/propertiespanel.cpp" line="445"/>
         <source> m</source>
         <translation> м</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="445"/>
+        <location filename="../src/app/propertiespanel.cpp" line="448"/>
         <source>Material</source>
         <translation>Материал</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="446"/>
+        <location filename="../src/app/propertiespanel.cpp" line="449"/>
         <source>Current rating</source>
         <translation>Рұқсат етілген ток</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="447"/>
+        <location filename="../src/app/propertiespanel.cpp" line="450"/>
         <source> A</source>
         <translation> А</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="448"/>
+        <location filename="../src/app/propertiespanel.cpp" line="451"/>
         <source>Heating time constant</source>
         <translation>Қызу уақыт тұрақтысы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="450"/>
+        <location filename="../src/app/propertiespanel.cpp" line="453"/>
         <source>Applies to the whole cable: every wire between the same two places.</source>
         <translation>Бүкіл кабельге қолданылады: сол екі орын арасындағы әр сымға.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="451"/>
+        <location filename="../src/app/propertiespanel.cpp" line="454"/>
         <source>Power</source>
         <translation>Қуат</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="452"/>
+        <location filename="../src/app/propertiespanel.cpp" line="455"/>
         <source> W</source>
         <translation> Вт</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="453"/>
+        <location filename="../src/app/propertiespanel.cpp" line="456"/>
         <source>Plugged in</source>
         <translation>Қосылғандар</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="454"/>
+        <location filename="../src/app/propertiespanel.cpp" line="457"/>
         <source>Rating</source>
         <translation>Номинал</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="455"/>
+        <location filename="../src/app/propertiespanel.cpp" line="458"/>
         <source>Poles</source>
         <translation>Полюстер</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="456"/>
+        <location filename="../src/app/propertiespanel.cpp" line="459"/>
         <source>Curve</source>
         <translation>Сипаттама</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="457"/>
+        <location filename="../src/app/propertiespanel.cpp" line="460"/>
         <source>Residual current</source>
         <translation>Ағу тогы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="458"/>
+        <location filename="../src/app/propertiespanel.cpp" line="461"/>
         <source>Limits</source>
         <translation>Шектер</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="459"/>
+        <location filename="../src/app/propertiespanel.cpp" line="462"/>
         <source>Size, modules</source>
         <translation>Өлшемі, модуль</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="536"/>
+        <location filename="../src/app/propertiespanel.cpp" line="539"/>
         <source>Off above %1 V and below %2 V; back on %3 s after the voltage is normal</source>
         <translation>%1 В-тан жоғары және %2 В-тан төмен болса ажыратады; кернеу қалыпқа келгеннен кейін %3 с өткен соң қосады</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="556"/>
+        <location filename="../src/app/propertiespanel.cpp" line="559"/>
         <source>Plugged into %1</source>
         <translation>Қосылған жері: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="557"/>
+        <location filename="../src/app/propertiespanel.cpp" line="560"/>
         <source>Not plugged in</source>
         <translation>Розеткаға қосылмаған</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="564"/>
+        <location filename="../src/app/propertiespanel.cpp" line="567"/>
         <source>%1, %2 W</source>
         <translation>%1, %2 Вт</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="566"/>
+        <location filename="../src/app/propertiespanel.cpp" line="569"/>
         <source>Nothing plugged in</source>
         <translation>Ештеңе қосылмаған</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="870"/>
+        <location filename="../src/app/propertiespanel.cpp" line="874"/>
         <source>Aluminium wire starts at 2.5 mm².</source>
         <translation>Алюминий сым 2,5 мм²-ден басталады.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="418"/>
-        <location filename="../src/app/propertiespanel.cpp" line="654"/>
+        <location filename="../src/app/propertiespanel.cpp" line="421"/>
+        <location filename="../src/app/propertiespanel.cpp" line="658"/>
         <source>Supply</source>
         <translation>Кіріс</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="597"/>
+        <location filename="../src/app/propertiespanel.cpp" line="601"/>
         <source>Copper</source>
         <translation>Мыс</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="598"/>
+        <location filename="../src/app/propertiespanel.cpp" line="602"/>
         <source>Aluminium</source>
         <translation>Алюминий</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="606"/>
+        <location filename="../src/app/propertiespanel.cpp" line="610"/>
         <source>Shorter than a breaker&apos;s (%1 s): this wire can overheat before an overload trips the breaker.</source>
         <translation>Автоматтікінен қысқа (%1 с): асқын жүктемеден автомат ажырағанша сым қызып кетуі мүмкін.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="656"/>
+        <location filename="../src/app/propertiespanel.cpp" line="660"/>
         <source>N bar</source>
         <translation>N шинасы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="658"/>
+        <location filename="../src/app/propertiespanel.cpp" line="662"/>
         <source>PE bar</source>
         <translation>PE шинасы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="687"/>
+        <location filename="../src/app/propertiespanel.cpp" line="691"/>
         <source>Remove the wires from terminals %1 first.</source>
         <translation>Алдымен %1 клеммаларынан сымдарды ажыратыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="691"/>
+        <location filename="../src/app/propertiespanel.cpp" line="695"/>
         <source>Not enough room next to the device for more poles.</source>
         <translation>Аппараттың жанында қосымша полюстерге орын жетпейді.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="746"/>
+        <location filename="../src/app/propertiespanel.cpp" line="750"/>
         <source>Remove the wires from the bar holes that would be removed first.</source>
         <translation>Алдымен алынып тасталатын шина ұяларынан сымдарды ажыратыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="748"/>
+        <location filename="../src/app/propertiespanel.cpp" line="752"/>
         <source>Move the loads below the enclosure first: they would run into other loads.</source>
         <translation>Алдымен қалқан астындағы жүктемелерді жылжытыңыз: олар басқа жүктемелерге соғылады.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="750"/>
+        <location filename="../src/app/propertiespanel.cpp" line="754"/>
         <source>Move or delete the devices on the rows that would be removed first.</source>
         <translation>Алдымен алынып тасталатын қатарлардағы аппараттарды жылжытыңыз немесе жойыңыз.</translation>
     </message>
