@@ -24,6 +24,10 @@
 #include <QVBoxLayout>
 
 namespace {
+// The length spin's smallest value: a cable to a load as always, a panel wire from 0.1 m.
+constexpr double MinLoadWireLength = 0.5;
+constexpr double MinPanelWireLength = 0.1;
+
 QString catalogText(const QString &source)
 {
     return QCoreApplication::translate("Catalog", source.toUtf8().constData());
@@ -202,6 +206,32 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
     m_cableNote = namedLabel("cableNoteLabel", m_wireBox);
     m_cableNote->setWordWrap(true);
     wireLayout->addWidget(m_cableNote);
+    m_wireEngineering = new QWidget(m_wireBox);
+    auto *wireEngineeringLayout = new QVBoxLayout(m_wireEngineering);
+    wireEngineeringLayout->setContentsMargins(0, 0, 0, 0);
+    m_wireEngineeringTitle = namedLabel("wireEngineeringLabel", m_wireEngineering);
+    m_wireEngineeringTitle->setFont(bold);
+    wireEngineeringLayout->addWidget(m_wireEngineeringTitle);
+    m_wireEngineeringForm = new QFormLayout;
+    m_wireEngineeringForm->setRowWrapPolicy(QFormLayout::WrapAllRows);
+    wireEngineeringLayout->addLayout(m_wireEngineeringForm);
+    m_materialCaption = new QLabel(m_wireEngineering);
+    m_material = namedCombo("materialCombo", m_wireEngineering);
+    m_wireEngineeringForm->addRow(m_materialCaption, m_material);
+    m_ampacityCaption = new QLabel(m_wireEngineering);
+    m_ampacity = namedSpin("ampacitySpin", int(MinAmpacity), int(MaxAmpacity), m_wireEngineering);
+    m_wireEngineeringForm->addRow(m_ampacityCaption, m_ampacity);
+    m_wireTimeConstantCaption = new QLabel(m_wireEngineering);
+    m_wireTimeConstant = namedSpin("wireTimeConstantSpin", int(MinWireTimeConstant),
+                                   int(MaxWireTimeConstant), m_wireEngineering);
+    m_wireEngineeringForm->addRow(m_wireTimeConstantCaption, m_wireTimeConstant);
+    // Below the form, like the other wrapped labels.
+    m_wireTimeConstantNote = namedLabel("wireTimeConstantNote", m_wireEngineering);
+    m_wireTimeConstantNote->setWordWrap(true);
+    wireEngineeringLayout->addWidget(m_wireTimeConstantNote);
+    // Hidden from the start, like the device's engineering rows.
+    m_wireEngineering->hide();
+    wireLayout->addWidget(m_wireEngineering); // under the basic rows
     layout->addWidget(m_wireBox);
 
     m_enclosureBox = new QWidget(this);
@@ -253,6 +283,10 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
     connect(m_section, &QComboBox::activated, this, &PropertiesPanel::changeSection);
     connect(m_power, &QSpinBox::valueChanged, this, &PropertiesPanel::changePower);
     connect(m_length, &QDoubleSpinBox::valueChanged, this, &PropertiesPanel::changeLength);
+    connect(m_material, &QComboBox::activated, this, &PropertiesPanel::changeMaterial);
+    connect(m_ampacity, &QSpinBox::valueChanged, this, &PropertiesPanel::changeAmpacity);
+    connect(m_wireTimeConstant, &QSpinBox::valueChanged, this,
+            &PropertiesPanel::changeWireTimeConstant);
     // A value still being typed is sent to its object before the panel shows another one. Not on
     // Project::changed: that also comes from inside an undo, where a push would break the stack.
     connect(&m_scene, &QGraphicsScene::selectionChanged, this, [this] {
@@ -262,7 +296,8 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
     connect(&m_project, &Project::changed, this, &PropertiesPanel::refresh);
     m_power->installEventFilter(this);
     m_length->installEventFilter(this);
-    for (QSpinBox *spin : { m_timeConstant, m_relayUpper, m_relayLower, m_reconnectDelay })
+    for (QSpinBox *spin : { m_timeConstant, m_relayUpper, m_relayLower, m_reconnectDelay,
+                            m_ampacity, m_wireTimeConstant })
         spin->installEventFilter(this);
     retranslate();
 }
@@ -271,7 +306,8 @@ void PropertiesPanel::sendTypedValues()
 {
     m_power->interpretText();
     m_length->interpretText();
-    for (QSpinBox *spin : { m_timeConstant, m_relayUpper, m_relayLower, m_reconnectDelay })
+    for (QSpinBox *spin : { m_timeConstant, m_relayUpper, m_relayLower, m_reconnectDelay,
+                            m_ampacity, m_wireTimeConstant })
         spin->interpretText();
 }
 
@@ -328,6 +364,12 @@ void PropertiesPanel::retranslate()
     m_lengthCaption->setText(tr("Length"));
     m_length->setSuffix(tr(" m"));
     m_length->setLocale(QLocale(languageCode(currentLanguage()))); // "15,0 м", as sectionText()
+    m_wireEngineeringTitle->setText(tr("Engineering"));
+    m_materialCaption->setText(tr("Material"));
+    m_ampacityCaption->setText(tr("Current rating"));
+    m_ampacity->setSuffix(tr(" A"));
+    m_wireTimeConstantCaption->setText(tr("Heating time constant"));
+    m_wireTimeConstant->setSuffix(tr(" s"));
     m_cableNote->setText(tr("Applies to the whole cable: every wire between the same two places."));
     m_powerCaption->setText(tr("Power"));
     m_power->setSuffix(tr(" W"));
@@ -458,10 +500,30 @@ void PropertiesPanel::refresh()
 
         const bool toLoad = m_project.load(terminalObject(wire->from))
                 || m_project.load(terminalObject(wire->to));
-        m_wireForm->setRowVisible(m_length, toLoad);
+        m_wireForm->setRowVisible(m_length, toLoad || m_engineeringDetails);
         m_cableNote->setVisible(toLoad);
-        const QSignalBlocker lengthBlocker(m_length);
-        m_length->setValue(wire->length);
+        {
+            const QSignalBlocker lengthBlocker(m_length);
+            m_length->setMinimum(m_engineeringDetails ? MinPanelWireLength : MinLoadWireLength);
+            m_length->setValue(wire->length);
+        }
+        m_wireEngineering->setVisible(m_engineeringDetails);
+        const QSignalBlocker materialBlocker(m_material);
+        const QSignalBlocker ampacityBlocker(m_ampacity);
+        const QSignalBlocker wireTimeConstantBlocker(m_wireTimeConstant);
+        m_material->clear();
+        m_material->addItem(tr("Copper"), int(Material::Copper));
+        m_material->addItem(tr("Aluminium"), int(Material::Aluminium));
+        m_material->setCurrentIndex(m_material->findData(int(wire->material)));
+        m_ampacity->setValue(int(m_project.ampacity(*wire)));
+        const double wireConstant = m_project.timeConstant(*wire);
+        m_wireTimeConstant->setValue(int(wireConstant));
+        const double breakerConstant = m_project.largestBreakerTimeConstant();
+        m_wireTimeConstantNote->setVisible(wireConstant < breakerConstant);
+        m_wireTimeConstantNote->setText(
+                tr("Shorter than a breaker's (%1 s): this wire can overheat before an overload "
+                   "trips the breaker.")
+                        .arg(breakerConstant));
     } else if (enclosure) {
         const QSignalBlocker sizeBlocker(m_size);
         m_size->setCurrentIndex(m_size->findData(m_project.enclosure().id));
@@ -580,7 +642,60 @@ void PropertiesPanel::changeSection(int index)
         return;
     Wire after = *current;
     after.section = m_section->itemData(index).toDouble();
-    if (after != *current && allows({ .kind = UserAction::Kind::EditWire, .id = after.id }))
+    after.ampacity.reset(); // a custom rating belongs to the section it was set for
+    if (after.section != current->section)
+        editWire(after);
+    else
+        refresh();
+}
+
+void PropertiesPanel::changeMaterial(int index)
+{
+    const Wire *current = m_project.wire(m_wireId);
+    if (!current)
+        return;
+    Wire after = *current;
+    after.material = Material(m_material->itemData(index).toInt());
+    after.ampacity.reset();
+    if (after.material != current->material)
+        editWire(after);
+    else
+        refresh();
+}
+
+void PropertiesPanel::changeAmpacity(int amperes)
+{
+    const Wire *current = m_project.wire(m_wireId);
+    if (current && amperes != m_project.ampacity(*current)) {
+        Wire after = *current;
+        after.ampacity = amperes;
+        editWire(after);
+    } else {
+        refresh();
+    }
+}
+
+void PropertiesPanel::changeWireTimeConstant(int seconds)
+{
+    const Wire *current = m_project.wire(m_wireId);
+    if (current && seconds != m_project.timeConstant(*current)) {
+        Wire after = *current;
+        after.timeConstant = seconds;
+        editWire(after);
+    } else {
+        refresh();
+    }
+}
+
+void PropertiesPanel::editWire(Wire after)
+{
+    if (!allows({ .kind = UserAction::Kind::EditWire, .id = after.id })) {
+        refresh();
+        return;
+    }
+    if (m_project.wireCheck(after) == WireCheck::NoAluminiumRating)
+        emit hint(tr("Aluminium wire starts at 2.5 mm²."));
+    else if (m_project.wireCheck(after) == WireCheck::Ok)
         m_undoStack.push(new UpdateWireCommand(m_project, after));
     refresh();
 }
@@ -603,9 +718,16 @@ void PropertiesPanel::changeLength(double length)
     const Wire *current = m_project.wire(m_wireId);
     if (!current)
         return;
-    if (current->length != length && !m_project.cableWires(current->from, current->to).isEmpty()
-        && allows({ .kind = UserAction::Kind::EditWire, .id = m_wireId }))
-        m_undoStack.push(new SetCableLengthCommand(m_project, m_wireId, length));
+    if (current->length != length) {
+        if (!m_project.cableWires(current->from, current->to).isEmpty()) {
+            if (allows({ .kind = UserAction::Kind::EditWire, .id = m_wireId }))
+                m_undoStack.push(new SetCableLengthCommand(m_project, m_wireId, length));
+        } else {
+            Wire after = *current;
+            after.length = length;
+            editWire(after);
+        }
+    }
     refresh();
 }
 

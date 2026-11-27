@@ -3,6 +3,7 @@
 #include "app/canvasview.h"
 #include "app/editorscene.h"
 #include "app/mainwindow.h"
+#include "app/propertiespanel.h"
 #include "app/settings.h"
 #include "core/project.h"
 #include "core/simulation.h"
@@ -14,10 +15,12 @@
 #include <QAbstractSpinBox>
 #include <QAction>
 #include <QComboBox>
+#include <QDoubleSpinBox>
 #include <QGraphicsItem>
 #include <QGroupBox>
 #include <QLabel>
 #include <QMenu>
+#include <QSignalSpy>
 #include <QSpinBox>
 #include <QTest>
 #include <QUndoStack>
@@ -41,6 +44,12 @@ private slots:
     void turningOffDeselectsTheSupply();
     void settingPersists();
     void clickOnTrippedSupplyStillResets();
+    void wireRowsShowDefaults();
+    void editsPanelWireLength();
+    void aluminiumOnTheSocketWire();
+    void customRatingResetsOnSectionChange();
+    void undoOfMaterialRestoresCustomRating();
+    void shortHeatingConstantShowsTheNote();
 
 private:
     void createWindow();
@@ -50,6 +59,9 @@ private:
     // A click on the device's picture, away from its handle.
     void clickDevice(const QString &id);
     void clickSupply();
+    // Selects the wire between two terminals, in either direction; returns its id.
+    QString selectWire(const QString &a, const QString &b);
+    const Wire &wireBetween(const QString &a, const QString &b) const;
     void turnDetailsOn();
     // Clicks into the field and replaces its number with text; Enter only when asked.
     void typeInto(QAbstractSpinBox *spin, const QString &text, bool enter = true);
@@ -128,6 +140,22 @@ void TestEngineering::clickSupply()
     const QGraphicsItem *supply = sceneItem(scene, QStringLiteral("supply"));
     QTest::mouseClick(canvas->viewport(), Qt::LeftButton, {},
                       viewportPoint(canvas, supply->mapToScene(supply->boundingRect().center())));
+}
+
+const Wire &TestEngineering::wireBetween(const QString &a, const QString &b) const
+{
+    for (const Wire &wire : window->project().wires()) {
+        if ((wire.from == a && wire.to == b) || (wire.from == b && wire.to == a))
+            return wire;
+    }
+    qFatal("no wire between %s and %s", qPrintable(a), qPrintable(b));
+}
+
+QString TestEngineering::selectWire(const QString &a, const QString &b)
+{
+    const QString id = wireBetween(a, b).id;
+    select(id);
+    return id;
 }
 
 void TestEngineering::turnDetailsOn()
@@ -335,6 +363,129 @@ void TestEngineering::clickOnTrippedSupplyStillResets()
     clickSupply();
     QCOMPARE(window->simulation().tripCause(SupplyBreakerId), TripCause::None);
     QVERIFY(!scene->isSupplySelected());
+}
+
+void TestEngineering::wireRowsShowDefaults()
+{
+    addPanel();
+    turnDetailsOn();
+    selectWire(QStringLiteral("d4:2"), QStringLiteral("l3:L"));
+    auto *material = named<QComboBox>("materialCombo");
+    QVERIFY(material->isVisible());
+    QCOMPARE(material->currentText(), QStringLiteral("Copper"));
+    auto *ampacity = named<QSpinBox>("ampacitySpin");
+    QVERIFY(ampacity->isVisible());
+    QCOMPARE(ampacity->value(), 27);
+    QCOMPARE(ampacity->suffix(), QStringLiteral(" A"));
+    QCOMPARE(named<QSpinBox>("wireTimeConstantSpin")->value(), 120);
+    QVERIFY(!named<QLabel>("wireTimeConstantNote")->isVisible());
+    QVERIFY(named<QLabel>("wireEngineeringLabel")->isVisible());
+    QVERIFY(named<QDoubleSpinBox>("lengthSpin")->isVisible());
+    QCOMPARE(named<QDoubleSpinBox>("lengthSpin")->minimum(), 0.1);
+    QVERIFY(saveScreenshot(*window, "f12", "wire"));
+
+    selectWire(QStringLiteral("d3:1"), QStringLiteral("d4:1"));
+    auto *length = named<QDoubleSpinBox>("lengthSpin");
+    QVERIFY(length->isVisible());
+    QCOMPARE(length->value(), 0.3);
+    QCOMPARE(length->minimum(), 0.1);
+
+    turnDetailsOn(); // the same menu item, now off
+    QVERIFY(!named<QSpinBox>("ampacitySpin")->isVisible());
+    QVERIFY(!named<QLabel>("wireEngineeringLabel")->isVisible());
+    QVERIFY(!length->isVisible());
+    selectWire(QStringLiteral("d4:2"), QStringLiteral("l3:L"));
+    QVERIFY(length->isVisible());
+    QCOMPARE(length->minimum(), 0.5);
+}
+
+void TestEngineering::editsPanelWireLength()
+{
+    addPanel();
+    turnDetailsOn();
+    const QString id = selectWire(QStringLiteral("d3:1"), QStringLiteral("d4:1"));
+    const int undoCount = window->undoStack().count();
+    typeInto(named<QDoubleSpinBox>("lengthSpin"), QStringLiteral("0.8"));
+    const Project &project = window->project();
+    QCOMPARE(project.wire(id)->length, 0.8);
+    QCOMPARE(wireBetween(QStringLiteral("d4:1"), QStringLiteral("d5:1")).length, 0.3);
+    QCOMPARE(window->undoStack().count(), undoCount + 1);
+    window->undoStack().undo();
+    QCOMPARE(project.wire(id)->length, 0.3);
+}
+
+void TestEngineering::aluminiumOnTheSocketWire()
+{
+    addPanel();
+    turnDetailsOn();
+    const QString id = selectWire(QStringLiteral("d4:2"), QStringLiteral("l3:L"));
+    const Project &project = window->project();
+    auto *panel = named<PropertiesPanel>("propertiesPanel");
+    QSignalSpy hints(panel, &PropertiesPanel::hint);
+    chooseComboItem(named<QComboBox>("materialCombo"), QStringLiteral("Aluminium"));
+    QCOMPARE(project.wire(id)->material, Material::Aluminium);
+    QCOMPARE(named<QSpinBox>("ampacitySpin")->value(), 20);
+
+    chooseComboItem(named<QComboBox>("sectionCombo"), QStringLiteral("1.5 mm\u00b2"));
+    QCOMPARE(project.wire(id)->section, 2.5);
+    QCOMPARE(named<QComboBox>("sectionCombo")->currentText(), QStringLiteral("2.5 mm\u00b2"));
+    QVERIFY(!hints.isEmpty());
+    QCOMPARE(hints.last().first().toString(),
+             QStringLiteral("Aluminium wire starts at 2.5 mm\u00b2."));
+
+    const QString lamp = selectWire(QStringLiteral("d3:2"), QStringLiteral("l1:L"));
+    QCOMPARE(project.wire(lamp)->section, 1.5);
+    hints.clear();
+    chooseComboItem(named<QComboBox>("materialCombo"), QStringLiteral("Aluminium"));
+    QCOMPARE(project.wire(lamp)->material, Material::Copper);
+    QCOMPARE(named<QComboBox>("materialCombo")->currentText(), QStringLiteral("Copper"));
+    QCOMPARE(hints.last().first().toString(),
+             QStringLiteral("Aluminium wire starts at 2.5 mm\u00b2."));
+}
+
+void TestEngineering::customRatingResetsOnSectionChange()
+{
+    addPanel();
+    turnDetailsOn();
+    const QString id = selectWire(QStringLiteral("d4:2"), QStringLiteral("l3:L"));
+    const Project &project = window->project();
+    typeInto(named<QSpinBox>("ampacitySpin"), QStringLiteral("24"));
+    QCOMPARE(project.wire(id)->ampacity, std::optional<double>(24));
+    chooseComboItem(named<QComboBox>("sectionCombo"), QStringLiteral("4 mm\u00b2"));
+    QVERIFY(!project.wire(id)->ampacity);
+    QCOMPARE(named<QSpinBox>("ampacitySpin")->value(), 38);
+}
+
+void TestEngineering::undoOfMaterialRestoresCustomRating()
+{
+    addPanel();
+    turnDetailsOn();
+    const QString id = selectWire(QStringLiteral("d4:2"), QStringLiteral("l3:L"));
+    const Project &project = window->project();
+    typeInto(named<QSpinBox>("ampacitySpin"), QStringLiteral("24"));
+    chooseComboItem(named<QComboBox>("materialCombo"), QStringLiteral("Aluminium"));
+    QVERIFY(!project.wire(id)->ampacity);
+    QCOMPARE(named<QSpinBox>("ampacitySpin")->value(), 20);
+    window->undoStack().undo();
+    QCOMPARE(project.wire(id)->material, Material::Copper);
+    QCOMPARE(project.wire(id)->ampacity, std::optional<double>(24));
+}
+
+void TestEngineering::shortHeatingConstantShowsTheNote()
+{
+    addPanel();
+    turnDetailsOn();
+    const QString id = selectWire(QStringLiteral("d4:2"), QStringLiteral("l3:L"));
+    auto *note = named<QLabel>("wireTimeConstantNote");
+    auto *spin = named<QSpinBox>("wireTimeConstantSpin");
+    typeInto(spin, QStringLiteral("60"));
+    QCOMPARE(window->project().wire(id)->timeConstant, std::optional<double>(60));
+    QVERIFY(note->isVisible());
+    QCOMPARE(note->text(),
+             QStringLiteral("Shorter than a breaker's (73 s): this wire can overheat before an "
+                            "overload trips the breaker."));
+    typeInto(spin, QStringLiteral("80"));
+    QVERIFY(!note->isVisible());
 }
 
 QTEST_MAIN(TestEngineering)

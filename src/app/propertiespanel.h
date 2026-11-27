@@ -16,6 +16,7 @@ class QUndoStack;
 class Project;
 struct PlacedDevice;
 struct PlacedLoad;
+struct Wire;
 struct UserAction;
 
 // Shows and edits the selected device (rating, poles), load (power), wire (section, and the length
@@ -53,6 +54,11 @@ private:
     void changeSection(int index);
     void changePower(int power);
     void changeLength(double length);
+    void changeMaterial(int index);
+    void changeAmpacity(int amperes);
+    void changeWireTimeConstant(int seconds);
+    // Pushes the wire with its section, material or rating changed, or refuses it with a hint.
+    void editWire(Wire after);
     // Whether the gate lets the edit through; a refusal shows as a hint.
     bool allows(UserAction action);
     [[nodiscard]] QString terminalText(const QString &terminalId) const;
@@ -117,6 +123,16 @@ private:
     QLabel *m_lengthCaption;
     QDoubleSpinBox *m_length;
     QLabel *m_cableNote;
+    QWidget *m_wireEngineering;
+    QLabel *m_wireEngineeringTitle;
+    QFormLayout *m_wireEngineeringForm;
+    QLabel *m_materialCaption;
+    QComboBox *m_material;
+    QLabel *m_ampacityCaption;
+    QSpinBox *m_ampacity;
+    QLabel *m_wireTimeConstantCaption;
+    QSpinBox *m_wireTimeConstant;
+    QLabel *m_wireTimeConstantNote;
     QWidget *m_enclosureBox;
     QLabel *m_enclosureTitle;
     QLabel *m_sizeCaption;

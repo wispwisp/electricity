@@ -685,185 +685,227 @@
 <context>
     <name>PropertiesPanel</name>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="314"/>
+        <location filename="../src/app/propertiespanel.cpp" line="350"/>
         <source>Select a device on the panel to see its properties.</source>
         <translation>Выберите аппарат на щите, чтобы увидеть его свойства.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="315"/>
+        <location filename="../src/app/propertiespanel.cpp" line="351"/>
         <source>Enclosure</source>
         <translation>Корпус щита</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="317"/>
+        <location filename="../src/app/propertiespanel.cpp" line="353"/>
+        <location filename="../src/app/propertiespanel.cpp" line="367"/>
         <source>Engineering</source>
         <translation>Инженерные параметры</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="318"/>
+        <location filename="../src/app/propertiespanel.cpp" line="354"/>
         <source>Thermal time constant</source>
         <translation>Тепловая постоянная времени</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="319"/>
-        <location filename="../src/app/propertiespanel.cpp" line="325"/>
+        <location filename="../src/app/propertiespanel.cpp" line="355"/>
+        <location filename="../src/app/propertiespanel.cpp" line="361"/>
+        <location filename="../src/app/propertiespanel.cpp" line="372"/>
         <source> s</source>
         <translation> с</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="320"/>
+        <location filename="../src/app/propertiespanel.cpp" line="356"/>
         <source>Upper limit</source>
         <translation>Верхний предел</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="321"/>
-        <location filename="../src/app/propertiespanel.cpp" line="323"/>
+        <location filename="../src/app/propertiespanel.cpp" line="357"/>
+        <location filename="../src/app/propertiespanel.cpp" line="359"/>
         <source> V</source>
         <translation> В</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="322"/>
+        <location filename="../src/app/propertiespanel.cpp" line="358"/>
         <source>Lower limit</source>
         <translation>Нижний предел</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="324"/>
+        <location filename="../src/app/propertiespanel.cpp" line="360"/>
         <source>Back-on delay</source>
         <translation>Задержка включения</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="326"/>
+        <location filename="../src/app/propertiespanel.cpp" line="362"/>
         <source>Wire</source>
         <translation>Провод</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="327"/>
+        <location filename="../src/app/propertiespanel.cpp" line="363"/>
         <source>Section</source>
         <translation>Сечение</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="328"/>
+        <location filename="../src/app/propertiespanel.cpp" line="364"/>
         <source>Length</source>
         <translation>Длина</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="329"/>
+        <location filename="../src/app/propertiespanel.cpp" line="365"/>
         <source> m</source>
         <translation> м</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="331"/>
+        <location filename="../src/app/propertiespanel.cpp" line="368"/>
+        <source>Material</source>
+        <translation>Материал</translation>
+    </message>
+    <message>
+        <location filename="../src/app/propertiespanel.cpp" line="369"/>
+        <source>Current rating</source>
+        <translation>Допустимый ток</translation>
+    </message>
+    <message>
+        <location filename="../src/app/propertiespanel.cpp" line="370"/>
+        <source> A</source>
+        <translation> А</translation>
+    </message>
+    <message>
+        <location filename="../src/app/propertiespanel.cpp" line="371"/>
+        <source>Heating time constant</source>
+        <translation>Постоянная времени нагрева</translation>
+    </message>
+    <message>
+        <location filename="../src/app/propertiespanel.cpp" line="373"/>
         <source>Applies to the whole cable: every wire between the same two places.</source>
         <translation>Применяется ко всему кабелю: ко всем проводам между теми же двумя местами.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="332"/>
+        <location filename="../src/app/propertiespanel.cpp" line="374"/>
         <source>Power</source>
         <translation>Мощность</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="333"/>
+        <location filename="../src/app/propertiespanel.cpp" line="375"/>
         <source> W</source>
         <translation> Вт</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="334"/>
+        <location filename="../src/app/propertiespanel.cpp" line="376"/>
         <source>Plugged in</source>
         <translation>В розетке</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="335"/>
+        <location filename="../src/app/propertiespanel.cpp" line="377"/>
         <source>Rating</source>
         <translation>Номинал</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="336"/>
+        <location filename="../src/app/propertiespanel.cpp" line="378"/>
         <source>Poles</source>
         <translation>Полюсы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="337"/>
+        <location filename="../src/app/propertiespanel.cpp" line="379"/>
         <source>Curve</source>
         <translation>Характеристика</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="338"/>
+        <location filename="../src/app/propertiespanel.cpp" line="380"/>
         <source>Residual current</source>
         <translation>Ток утечки</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="339"/>
+        <location filename="../src/app/propertiespanel.cpp" line="381"/>
         <source>Limits</source>
         <translation>Пределы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="340"/>
+        <location filename="../src/app/propertiespanel.cpp" line="382"/>
         <source>Size, modules</source>
         <translation>Размер, модулей</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="417"/>
+        <location filename="../src/app/propertiespanel.cpp" line="459"/>
         <source>Off above %1 V and below %2 V; back on %3 s after the voltage is normal</source>
         <translation>Отключает выше %1 В и ниже %2 В; включает через %3 с после возврата напряжения в норму</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="437"/>
+        <location filename="../src/app/propertiespanel.cpp" line="479"/>
         <source>Plugged into %1</source>
         <translation>Подключено к: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="438"/>
+        <location filename="../src/app/propertiespanel.cpp" line="480"/>
         <source>Not plugged in</source>
         <translation>Не подключено к розетке</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="445"/>
+        <location filename="../src/app/propertiespanel.cpp" line="487"/>
         <source>%1, %2 W</source>
         <translation>%1, %2 Вт</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="447"/>
+        <location filename="../src/app/propertiespanel.cpp" line="489"/>
         <source>Nothing plugged in</source>
         <translation>Ничего не подключено</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="316"/>
-        <location filename="../src/app/propertiespanel.cpp" line="476"/>
+        <location filename="../src/app/propertiespanel.cpp" line="697"/>
+        <source>Aluminium wire starts at 2.5 mm².</source>
+        <translation>Алюминиевый провод бывает от 2,5 мм².</translation>
+    </message>
+    <message>
+        <location filename="../src/app/propertiespanel.cpp" line="352"/>
+        <location filename="../src/app/propertiespanel.cpp" line="538"/>
         <source>Supply</source>
         <translation>Ввод</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="478"/>
+        <location filename="../src/app/propertiespanel.cpp" line="515"/>
+        <source>Copper</source>
+        <translation>Медь</translation>
+    </message>
+    <message>
+        <location filename="../src/app/propertiespanel.cpp" line="516"/>
+        <source>Aluminium</source>
+        <translation>Алюминий</translation>
+    </message>
+    <message>
+        <location filename="../src/app/propertiespanel.cpp" line="524"/>
+        <source>Shorter than a breaker&apos;s (%1 s): this wire can overheat before an overload trips the breaker.</source>
+        <translation>Меньше, чем у автомата (%1 с): провод может перегреться раньше, чем автомат отключится от перегрузки.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/propertiespanel.cpp" line="540"/>
         <source>N bar</source>
         <translation>Шина N</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="480"/>
+        <location filename="../src/app/propertiespanel.cpp" line="542"/>
         <source>PE bar</source>
         <translation>Шина PE</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="509"/>
+        <location filename="../src/app/propertiespanel.cpp" line="571"/>
         <source>Remove the wires from terminals %1 first.</source>
         <translation>Сначала отключите провода от клемм %1.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="513"/>
+        <location filename="../src/app/propertiespanel.cpp" line="575"/>
         <source>Not enough room next to the device for more poles.</source>
         <translation>Рядом с аппаратом не хватает места для дополнительных полюсов.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="568"/>
+        <location filename="../src/app/propertiespanel.cpp" line="630"/>
         <source>Remove the wires from the bar holes that would be removed first.</source>
         <translation>Сначала отключите провода от гнёзд шин, которые будут убраны.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="570"/>
+        <location filename="../src/app/propertiespanel.cpp" line="632"/>
         <source>Move the loads below the enclosure first: they would run into other loads.</source>
         <translation>Сначала передвиньте нагрузки под щитом: они наткнутся на другие нагрузки.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="572"/>
+        <location filename="../src/app/propertiespanel.cpp" line="634"/>
         <source>Move or delete the devices on the rows that would be removed first.</source>
         <translation>Сначала переместите или удалите аппараты с рядов, которые будут убраны.</translation>
     </message>
