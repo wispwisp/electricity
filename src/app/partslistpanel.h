@@ -25,16 +25,19 @@ public:
 
 protected:
     void changeEvent(QEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     void retranslateUi();
     void rebuild();
+    void fitColumns();
     void chooseAndSave(bool pdf);
     [[nodiscard]] QString brand() const;
     void showError(const QString &path, const QString &error);
 
     const Project &m_project;
     QString m_name;
+    bool m_fitting = false;
     QLabel *m_brandLabel = nullptr;
     QComboBox *m_brand = nullptr;
     QPushButton *m_savePdf = nullptr;

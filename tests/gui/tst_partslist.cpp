@@ -31,9 +31,12 @@
 #include <QLocale>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPageLayout>
 #include <QPainter>
+#include <QPdfWriter>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScrollBar>
 #include <QSettings>
 #include <QTableWidget>
 #include <QTemporaryDir>
@@ -43,6 +46,8 @@
 #include <QTextTable>
 #include <QTimer>
 
+#include <algorithm>
+#include <climits>
 #include <functional>
 #include <map>
 #include <memory>
@@ -169,6 +174,7 @@ private slots:
     void russianTexts();
     void documentHasTitleAndRows();
     void pdfIsA4();
+    void pdfScalesEvenly();
     void longListContinuesOnNextPages();
     void documentIsBlackOnWhiteInDarkTheme();
     void dockOpensFromViewMenu();
@@ -177,6 +183,8 @@ private slots:
     void brandChoiceShowsProducts();
     void brandIsRemembered();
     void itemColumnShowsWholeTexts();
+    void brandColumnsVisibleWithoutScrolling();
+    void enclosureModulesAgree();
     void saveCsvByDialog();
     void savePdfByDialog();
     void anyBrandCsvHasNoProductColumns();
@@ -228,6 +236,7 @@ void TestPartsList::initTestCase()
 void TestPartsList::cleanup()
 {
     window.reset();
+    Settings::saveEngineeringDetails(false);
     Settings::savePartsListBrand(QString());
     installLanguage(Language::English);
 }
@@ -357,6 +366,20 @@ void TestPartsList::pdfIsA4()
     QVERIFY(match.hasMatch());
     QVERIFY(qAbs(match.captured(1).toDouble() - 595.28) < 1);
     QVERIFY(qAbs(match.captured(2).toDouble() - 841.89) < 1);
+}
+
+void TestPartsList::pdfScalesEvenly()
+{
+    const auto p = panel();
+    const auto doc = partsListDocument(u"Flat 12"_s, u"EKF"_s,
+                                       partsTable(*p, partsList(*p, u"EKF"_s), true));
+    QCOMPARE(writePartsListPdf(folder.filePath(u"even.pdf"_s), *doc), QString());
+    QPdfWriter writer(nullptr);
+    writer.setPageLayout(QPageLayout(QPageSize(QPageSize::A4), QPageLayout::Portrait,
+                                     QMarginsF(15, 15, 15, 15), QPageLayout::Millimeter));
+    const QSizeF area = writer.pageLayout().paintRectPoints().size();
+    QVERIFY(qAbs(doc->pageSize().width() - area.width()) < 0.5);
+    QVERIFY(qAbs(doc->pageSize().height() - area.height()) < 0.5);
 }
 
 void TestPartsList::longListContinuesOnNextPages()
@@ -550,10 +573,38 @@ void TestPartsList::itemColumnShowsWholeTexts()
     QVERIFY(row >= 0);
     const QString text = table->item(row, 0)->text();
     QVERIFY(text.startsWith(u"Residual current device"_s));
-    const int needed = table->fontMetrics().horizontalAdvance(text);
-    QVERIFY2(needed <= table->columnWidth(0) - 8,
-             qPrintable(u"%1 > %2"_s.arg(needed).arg(table->columnWidth(0))));
+    const int width = table->columnWidth(0) - 8;
+    const int needed = table->fontMetrics()
+                               .boundingRect(QRect(0, 0, width, INT_MAX), Qt::TextWordWrap, text)
+                               .height();
+    QVERIFY2(needed <= table->rowHeight(row),
+             qPrintable(u"%1 > %2"_s.arg(needed).arg(table->rowHeight(row))));
     QVERIFY(table->horizontalHeader()->sectionResizeMode(0) != QHeaderView::Stretch);
+}
+
+void TestPartsList::brandColumnsVisibleWithoutScrolling()
+{
+    createWindow();
+    window->resize(1280, 800);
+    addRelayTutorialPanel(window->project());
+    addTutorialLoads(window->project());
+    openPartsList();
+    chooseComboItem(named<QComboBox>("brandCombo"), u"EKF"_s);
+    auto *table = named<QTableWidget>("partsTable");
+    QCOMPARE(table->horizontalScrollBar()->maximum(), 0);
+    QVERIFY(table->columnViewportPosition(6) + table->columnWidth(6) <= table->viewport()->width());
+}
+
+void TestPartsList::enclosureModulesAgree()
+{
+    auto enclosureItem = [] {
+        Project p(embeddedCatalog());
+        p.setEnclosure(u"enclosure-24"_s);
+        return partsTable(p, partsList(p, QString()), false).rows.first().first();
+    };
+    QCOMPARE(enclosureItem(), u"Enclosure, 24 modules, with N and PE bars"_s);
+    installLanguage(Language::Russian);
+    QCOMPARE(enclosureItem(), u"Корпус щита на 24 модуля с шинами N и PE"_s);
 }
 
 void TestPartsList::brandIsRemembered()
@@ -732,6 +783,7 @@ void TestPartsList::scenarioTutorialPanel()
     chooseComboItem(brand, u"IEK"_s);
     QVERIFY(deviceRowsHaveProducts(false));
     QCOMPARE(table->item(rowWith(u"KV1"_s), 5)->text(), u""_s);
+    QCOMPARE(table->item(rowWith(u"QF3, QF4"_s), 6)->text(), u"MVA20-1-016-C"_s);
 
     // 4. Delete Socket 4 with the Delete key
     auto *scene = qobject_cast<EditorScene *>(canvas->scene());
@@ -777,6 +829,10 @@ void TestPartsList::scenarioTutorialPanel()
     QCOMPARE(lines.value(0), u"Item;Designation;Modules;Quantity;Unit;Model;Article"_s);
     QVERIFY(std::ranges::any_of(lines, [](const QString &l) {
         return l.startsWith(u"Circuit breaker 2P C40;QF1;2;1;pcs;"_s) && !l.endsWith(u";;"_s);
+    }));
+    QVERIFY(std::ranges::any_of(lines, [](const QString &l) {
+        return l.startsWith(u"Circuit breaker 1P C16;QF3, QF4;"_s)
+                && l.endsWith(u";MVA20-1-016-C"_s);
     }));
     QVERIFY(lines.contains(u"Double socket;;;3;pcs;;"_s));
     QVERIFY(lines.contains(u"Cable 3×2.5 mm²;;;45.0;m;;"_s));

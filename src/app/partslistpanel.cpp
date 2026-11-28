@@ -45,7 +45,8 @@ PartsListPanel::PartsListPanel(const Project &project, QWidget *parent)
     m_table->setSortingEnabled(false);
     m_table->verticalHeader()->hide();
     m_table->verticalHeader()->setDefaultSectionSize(m_table->fontMetrics().height() + 6);
-    m_table->setWordWrap(false);
+    m_table->setWordWrap(true);
+    m_table->viewport()->installEventFilter(this);
 
     auto *top = new QHBoxLayout;
     top->addWidget(m_brandLabel);
@@ -104,7 +105,34 @@ void PartsListPanel::rebuild()
         for (int column = 0; column < table.header.size(); ++column)
             m_table->setItem(row, column, new QTableWidgetItem(table.rows[row][column]));
     }
-    m_table->resizeColumnsToContents();
+    fitColumns();
+}
+
+// The columns after Item fit their contents and Item takes the width left, wrapping its text, so
+// that all columns show without scrolling while the dock is wide enough. Item stays resizable.
+void PartsListPanel::fitColumns()
+{
+    const int columns = m_table->columnCount();
+    if (columns == 0)
+        return;
+    int others = 0;
+    for (int column = 1; column < columns; ++column) {
+        m_table->resizeColumnToContents(column);
+        others += m_table->columnWidth(column);
+    }
+    const int minimum = m_table->fontMetrics().averageCharWidth() * 20;
+    m_table->setColumnWidth(0, qMax(m_table->viewport()->width() - others, minimum));
+    m_table->resizeRowsToContents();
+}
+
+bool PartsListPanel::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_table->viewport() && event->type() == QEvent::Resize && !m_fitting) {
+        m_fitting = true;
+        fitColumns();
+        m_fitting = false;
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void PartsListPanel::chooseAndSave(bool pdf)
