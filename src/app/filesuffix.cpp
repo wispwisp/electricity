@@ -12,7 +12,7 @@ QString withSuffix(QWidget *parent, const QString &path, const QString &suffix)
     const QString ending = QLatin1Char('.') + suffix;
     if (path.endsWith(ending, Qt::CaseInsensitive))
         return path;
-    const QString result = path + ending;
+    QString result = path + ending;
     if (QFileInfo::exists(result)) {
         QMessageBox box(QMessageBox::Warning, QStringLiteral("Electricity"),
                         QCoreApplication::translate(

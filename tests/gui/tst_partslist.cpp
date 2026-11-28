@@ -191,7 +191,7 @@ private:
     void openPartsList();
     void relayPanelInWindow();
     // the table row whose Designation is this; -1 if none
-    int rowWith(const QString &designation) const;
+    [[nodiscard]] int rowWith(const QString &designation) const;
     template<typename T>
     T *named(const char *name) const
     {
@@ -372,7 +372,8 @@ void TestPartsList::longListContinuesOnNextPages()
 
     QTextTable *table = nullptr;
     for (QTextFrame *frame : doc->rootFrame()->childFrames()) {
-        if ((table = qobject_cast<QTextTable *>(frame)))
+        table = qobject_cast<QTextTable *>(frame);
+        if (table)
             break;
     }
     QVERIFY(table);

@@ -538,7 +538,7 @@ void TstTutorial::finishStepPassesOpenPartsList()
 
 void TstTutorial::partsListStepBeforeDone()
 {
-    const QList<TutorialStep> steps = embeddedTutorial();
+    const QList<TutorialStep> &steps = embeddedTutorial();
     QCOMPARE(steps.size(), 19);
     QCOMPARE(steps[17].id, u"parts-list"_s);
     QCOMPARE(steps[17].actions.size(), 1);
