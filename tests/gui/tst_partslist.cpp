@@ -19,6 +19,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDate>
 #include <QDeadlineTimer>
 #include <QDockWidget>
@@ -792,15 +793,29 @@ void TestPartsList::scenarioTutorialPanel()
     createWindow();
     QCOMPARE(named<QComboBox>("brandCombo")->currentText(), u"IEK"_s);
 
-    // 7. Russian and Kazakh
+    // 7. Russian and Kazakh, with the panel
+    addRelayTutorialPanel(window->project());
+    addTutorialLoads(window->project());
     openPartsList();
     auto *languageMenu = named<QMenu>("languageMenu");
+    auto *dock = named<QDockWidget>("partsListDock");
+    QVERIFY(dock->isVisible());
+    table = named<QTableWidget>("partsTable");
+    auto qd1Item = [&] { return table->item(rowWith(u"QD1"_s), 0)->text(); };
     clickMenuBarItem(*window, languageMenu);
     clickMenuItem(languageMenu, named<QAction>("languageAction_ru"));
+    QTRY_COMPARE(dock->windowTitle(), u"Список материалов"_s);
+    QCOMPARE(qd1Item(), u"Устройство защитного отключения (УЗО) 2P 40 A, 30 мА, тип A"_s);
     QTest::qWait(50); // the layout follows the new texts on the next event loop turn
     QVERIFY(saveScreenshot(*window, "f13-scenario", "7-ru"));
     clickMenuBarItem(*window, languageMenu);
     clickMenuItem(languageMenu, named<QAction>("languageAction_kk"));
+    QTRY_COMPARE(dock->windowTitle(), u"Материалдар тізімі"_s);
+    const QString kazakh = QCoreApplication::translate("Catalog", "Residual current device (RCD)")
+            + u" 2P 40 A, "_s + QCoreApplication::translate("EventText", "%1 mA").arg(30) + u", "_s
+            + QCoreApplication::translate("PartsListText", "type %1").arg(u"A"_s);
+    QVERIFY(!kazakh.startsWith(u"Residual"_s));
+    QCOMPARE(qd1Item(), kazakh);
     QTest::qWait(50);
     QVERIFY(saveScreenshot(*window, "f13-scenario", "7-kk"));
 }
