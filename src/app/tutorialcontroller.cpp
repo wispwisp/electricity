@@ -255,6 +255,11 @@ void TutorialController::next()
     if (step == m_tutorial->steps().size() - 1) {
         emit finishRequested();
     } else if (!m_tutorial->isStepDone()) {
+        const TutorialAction *action = m_tutorial->nextAction();
+        if (action && action->kind == TutorialAction::Kind::OpenPartsList) {
+            emit partsListRequested();
+            return;
+        }
         if (!m_parts.scene.wireStart().isEmpty())
             m_parts.scene.escapeWireTool();
         m_tutorial->finishStep();

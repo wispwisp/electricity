@@ -177,6 +177,7 @@ private slots:
     void partsListStepRingsItsButton();
     void partsListStepByViewMenu();
     void partsListStepWithListAlreadyOpen();
+    void nextOnPartsListStepOpensTheList();
     void roadmapScenarioWalksTheTutorial();
     void scenarioInKazakhAndEnglish();
 
@@ -1255,6 +1256,16 @@ void TestTutorial::partsListStepWithListAlreadyOpen()
     clickRingedWidget(named<QPushButton>("tutorialPartsListButton"));
     QVERIFY(tutorial().isStepDone());
     QVERIFY(dock->isVisible());
+}
+
+void TestTutorial::nextOnPartsListStepOpensTheList()
+{
+    QVERIFY(start(17));
+    auto *dock = named<QDockWidget>("partsListDock");
+    QVERIFY(!dock->isVisible());
+    click("tutorialNextButton");
+    QVERIFY(dock->isVisible());
+    QVERIFY(tutorial().isStepDone());
 }
 
 void TestTutorial::waitHasNoRing()
