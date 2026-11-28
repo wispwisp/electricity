@@ -332,7 +332,7 @@
         <translation>Шина PE</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="70"/>
+        <location filename="../src/app/partslisttext.cpp" line="71"/>
         <location filename="../src/app/eventtext.cpp" line="42"/>
         <source>%1 mA</source>
         <translation>%1 мА</translation>
@@ -769,7 +769,7 @@
     </message>
     <message>
         <location filename="../src/app/palettewidget.cpp" line="145"/>
-        <location filename="../src/app/partslisttext.cpp" line="95"/>
+        <location filename="../src/app/partslisttext.cpp" line="105"/>
         <source>%1 W</source>
         <translation>%1 Вт</translation>
     </message>
@@ -777,58 +777,58 @@
 <context>
     <name>PartsListPanel</name>
     <message>
-        <location filename="../src/app/partslistpanel.cpp" line="88"/>
+        <location filename="../src/app/partslistpanel.cpp" line="90"/>
         <source>Brand:</source>
         <translation>Производитель:</translation>
     </message>
     <message>
-        <location filename="../src/app/partslistpanel.cpp" line="89"/>
+        <location filename="../src/app/partslistpanel.cpp" line="91"/>
         <source>Any brand</source>
         <translation>Любой производитель</translation>
     </message>
     <message>
-        <location filename="../src/app/partslistpanel.cpp" line="90"/>
+        <location filename="../src/app/partslistpanel.cpp" line="92"/>
         <source>Save as PDF…</source>
         <translation>Сохранить в PDF…</translation>
     </message>
     <message>
-        <location filename="../src/app/partslistpanel.cpp" line="91"/>
+        <location filename="../src/app/partslistpanel.cpp" line="93"/>
         <source>Save as CSV…</source>
         <translation>Сохранить в CSV…</translation>
     </message>
     <message>
-        <location filename="../src/app/partslistpanel.cpp" line="112"/>
-        <location filename="../src/app/partslistpanel.cpp" line="133"/>
+        <location filename="../src/app/partslistpanel.cpp" line="141"/>
+        <location filename="../src/app/partslistpanel.cpp" line="164"/>
         <source>Untitled</source>
         <translation>Без имени</translation>
     </message>
     <message>
-        <location filename="../src/app/partslistpanel.cpp" line="113"/>
+        <location filename="../src/app/partslistpanel.cpp" line="142"/>
         <source>Save as PDF</source>
         <translation>Сохранить в PDF</translation>
     </message>
     <message>
-        <location filename="../src/app/partslistpanel.cpp" line="113"/>
+        <location filename="../src/app/partslistpanel.cpp" line="142"/>
         <source>Save as CSV</source>
         <translation>Сохранить в CSV</translation>
     </message>
     <message>
-        <location filename="../src/app/partslistpanel.cpp" line="115"/>
+        <location filename="../src/app/partslistpanel.cpp" line="144"/>
         <source>%1 - parts list</source>
         <translation>%1 - список материалов</translation>
     </message>
     <message>
-        <location filename="../src/app/partslistpanel.cpp" line="116"/>
+        <location filename="../src/app/partslistpanel.cpp" line="145"/>
         <source>PDF files (*.pdf)</source>
         <translation>Файлы PDF (*.pdf)</translation>
     </message>
     <message>
-        <location filename="../src/app/partslistpanel.cpp" line="116"/>
+        <location filename="../src/app/partslistpanel.cpp" line="145"/>
         <source>CSV files (*.csv)</source>
         <translation>Файлы CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../src/app/partslistpanel.cpp" line="156"/>
+        <location filename="../src/app/partslistpanel.cpp" line="188"/>
         <source>Can&apos;t save %1: %2</source>
         <translation>Не удалось сохранить %1: %2</translation>
     </message>
@@ -836,107 +836,115 @@
 <context>
     <name>PartsListText</name>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="44"/>
+        <location filename="../src/app/partslisttext.cpp" line="45"/>
         <source>aluminium</source>
         <translation>алюминий</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="51"/>
+        <location filename="../src/app/partslisttext.cpp" line="52"/>
         <source>brown</source>
         <translation>коричневый</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="53"/>
+        <location filename="../src/app/partslisttext.cpp" line="54"/>
         <source>blue</source>
         <translation>синий</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="57"/>
+        <location filename="../src/app/partslisttext.cpp" line="58"/>
         <source>yellow-green</source>
         <translation>жёлто-зелёный</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="74"/>
+        <location filename="../src/app/partslisttext.cpp" line="75"/>
         <source>type %1</source>
         <translation>тип %1</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="80"/>
+        <location filename="../src/app/partslisttext.cpp" line="81"/>
         <source>pcs</source>
         <translation>шт.</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="81"/>
+        <location filename="../src/app/partslisttext.cpp" line="82"/>
         <source>m</source>
         <translation>м</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="84"/>
         <source>Enclosure, %1 modules, with N and PE bars</source>
-        <translation>Корпус щита на %1 модулей с шинами N и PE</translation>
+        <translation type="vanished">Корпус щита на %1 модулей с шинами N и PE</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/app/partslisttext.cpp" line="85"/>
+        <source>Enclosure, %n modules, with N and PE bars</source>
+        <translation>
+            <numerusform>Корпус щита на %n модуль с шинами N и PE</numerusform>
+            <numerusform>Корпус щита на %n модуля с шинами N и PE</numerusform>
+            <numerusform>Корпус щита на %n модулей с шинами N и PE</numerusform>
+        </translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="99"/>
+        <location filename="../src/app/partslisttext.cpp" line="109"/>
         <source>Cable %1×%2</source>
         <translation>Кабель %1×%2</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="105"/>
+        <location filename="../src/app/partslisttext.cpp" line="121"/>
         <source>Wire %1, %2</source>
         <translation>Провод %1, %2</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="116"/>
+        <location filename="../src/app/partslisttext.cpp" line="137"/>
         <source>Item</source>
         <translation>Наименование</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="116"/>
+        <location filename="../src/app/partslisttext.cpp" line="137"/>
         <source>Designation</source>
         <translation>Обозначение</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="117"/>
+        <location filename="../src/app/partslisttext.cpp" line="138"/>
         <source>Modules</source>
         <translation>Модули</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="117"/>
+        <location filename="../src/app/partslisttext.cpp" line="138"/>
         <source>Quantity</source>
         <translation>Кол-во</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="118"/>
+        <location filename="../src/app/partslisttext.cpp" line="139"/>
         <source>Unit</source>
         <translation>Ед.</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="118"/>
+        <location filename="../src/app/partslisttext.cpp" line="139"/>
         <source>Model</source>
         <translation>Модель</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="119"/>
+        <location filename="../src/app/partslisttext.cpp" line="140"/>
         <source>Article</source>
         <translation>Артикул</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="137"/>
+        <location filename="../src/app/partslisttext.cpp" line="158"/>
         <source>Parts list</source>
         <translation>Список материалов</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="138"/>
+        <location filename="../src/app/partslisttext.cpp" line="159"/>
         <source>Project: %1</source>
         <translation>Проект: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="141"/>
+        <location filename="../src/app/partslisttext.cpp" line="160"/>
         <source>Date: %1</source>
         <translation>Дата: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="143"/>
+        <location filename="../src/app/partslisttext.cpp" line="162"/>
         <source>Brand: %1</source>
         <translation>Производитель: %1</translation>
     </message>

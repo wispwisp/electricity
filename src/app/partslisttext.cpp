@@ -13,6 +13,7 @@
 #include <QPageLayout>
 #include <QPageSize>
 #include <QPdfWriter>
+#include <QSaveFile>
 #include <QTextDocument>
 
 using namespace Qt::StringLiterals;
@@ -81,7 +82,8 @@ QStringList cells(const Project &project, const PartsRow &row)
     const QString metres = PartsListText::tr("m");
     switch (row.kind) {
     case PartsRow::Kind::Enclosure:
-        return { PartsListText::tr("Enclosure, %1 modules, with N and PE bars").arg(row.modules),
+        return { PartsListText::tr("Enclosure, %n modules, with N and PE bars", nullptr,
+                                   row.modules),
                  {},
                  QString::number(row.modules),
                  QString::number(row.quantity),
@@ -180,13 +182,17 @@ std::unique_ptr<QTextDocument> partsListDocument(const QString &projectName, con
 
 QString writePartsListPdf(const QString &path, QTextDocument &document)
 {
-    QFile file(path);
+    QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly))
         return file.errorString();
     QPdfWriter writer(&file);
     writer.setPageLayout(QPageLayout(QPageSize(QPageSize::A4), QPageLayout::Portrait,
                                      QMarginsF(15, 15, 15, 15), QPageLayout::Millimeter));
     writer.setResolution(300);
+    // The page the text is laid out on is the printable area, or print() scales x and y apart.
+    document.setPageSize(writer.pageLayout().paintRectPoints().size());
     document.print(&writer);
+    if (!file.commit())
+        return file.errorString();
     return {};
 }
