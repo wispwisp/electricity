@@ -6,8 +6,10 @@
 #include "app/editcommands.h"
 #include "app/editorscene.h"
 #include "app/eventtext.h"
+#include "app/filesuffix.h"
 #include "app/language.h"
 #include "app/palettewidget.h"
+#include "app/partslistpanel.h"
 #include "app/propertiespanel.h"
 #include "app/resultspanel.h"
 #include "app/sectiontext.h"
@@ -139,6 +141,20 @@ MainWindow::MainWindow(QWidget *parent)
     m_resultsDock->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable);
     addDockWidget(Qt::BottomDockWidgetArea, m_resultsDock);
     m_resultsDock->toggleViewAction()->setObjectName(QStringLiteral("resultsAction"));
+    m_partsListDock = new QDockWidget(this);
+    m_partsListDock->setObjectName(QStringLiteral("partsListDock"));
+    m_partsList = new PartsListPanel(*m_project, m_partsListDock);
+    m_partsList->setObjectName(QStringLiteral("partsListPanel"));
+    m_partsListDock->setWidget(m_partsList);
+    m_partsListDock->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable);
+    addDockWidget(Qt::BottomDockWidgetArea, m_partsListDock);
+    tabifyDockWidget(m_resultsDock, m_partsListDock);
+    m_partsListDock->hide();
+    m_partsListDock->toggleViewAction()->setObjectName(QStringLiteral("partsListAction"));
+    connect(m_partsListDock->toggleViewAction(), &QAction::triggered, this, [this](bool shown) {
+        if (shown)
+            m_partsListDock->raise();
+    });
     connect(m_results, &ResultsPanel::objectClicked, this, [this, canvas](const QString &id) {
         m_scene->select(id);
         const QRectF rect = m_scene->itemSceneRect(id);
@@ -292,6 +308,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_viewMenu->addAction(m_fitAction);
     m_viewMenu->addAction(m_showCurrentsAction);
     m_viewMenu->addAction(m_resultsDock->toggleViewAction());
+    m_viewMenu->addAction(m_partsListDock->toggleViewAction());
 
     m_editToolBar = addToolBar(QString());
     m_editToolBar->setObjectName(QStringLiteral("editToolBar"));
@@ -430,6 +447,7 @@ MainWindow::~MainWindow()
 {
     delete m_propertiesDock;
     delete m_resultsDock;
+    delete m_partsListDock;
     delete m_scene;
 }
 
@@ -606,6 +624,7 @@ void MainWindow::retranslateUi()
     m_dock->setWindowTitle(tr("Components"));
     m_propertiesDock->setWindowTitle(tr("Properties"));
     m_resultsDock->setWindowTitle(tr("Results"));
+    m_partsListDock->setWindowTitle(tr("Parts list"));
     m_scene->retranslate();
     if (m_tutorial) {
         m_tutorialDock->setWindowTitle(tr("Tutorial"));
@@ -758,22 +777,9 @@ bool MainWindow::saveAs()
     QString path = chooseFile(true);
     if (path.isEmpty())
         return false;
-    // The dialog adds the suffix only to a name without a dot, so not to "ул. Абая 10"; then the
-    // question whether to replace the file is ours, in the words of Qt's dialog.
-    if (!path.endsWith(QStringLiteral(".panel"), Qt::CaseInsensitive)) {
-        path += QStringLiteral(".panel");
-        if (QFileInfo::exists(path)) {
-            QMessageBox box(QMessageBox::Warning, QStringLiteral("Electricity"),
-                            QCoreApplication::translate(
-                                    "QFileDialog", "%1 already exists.\nDo you want to replace it?")
-                                    .arg(QFileInfo(path).fileName()),
-                            QMessageBox::Yes | QMessageBox::No, this);
-            box.setObjectName(QStringLiteral("replaceBox"));
-            box.setDefaultButton(QMessageBox::No);
-            if (box.exec() != QMessageBox::Yes)
-                return false;
-        }
-    }
+    path = withSuffix(this, path, QStringLiteral("panel"));
+    if (path.isEmpty())
+        return false;
     return saveTo(path);
 }
 
@@ -797,6 +803,7 @@ bool MainWindow::saveTo(const QString &path)
 void MainWindow::setFilePath(const QString &path)
 {
     m_filePath = path;
+    m_partsList->setProjectName(path.isEmpty() ? QString() : QFileInfo(path).completeBaseName());
     updateTitle();
 }
 

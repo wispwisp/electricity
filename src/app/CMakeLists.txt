@@ -4,6 +4,7 @@ add_library(electricity_lib STATIC mainwindow.cpp mainwindow.h theme.cpp theme.h
     languagedialog.cpp languagedialog.h svgpixmap.cpp svgpixmap.h palettewidget.cpp palettewidget.h
     editcommands.cpp editcommands.h sceneitems.cpp sceneitems.h editorscene.cpp editorscene.h
     canvasview.cpp canvasview.h propertiespanel.cpp propertiespanel.h resultspanel.cpp resultspanel.h sectiontext.cpp sectiontext.h partslisttext.cpp partslisttext.h
+    partslistpanel.cpp partslistpanel.h filesuffix.cpp filesuffix.h
     currenttext.cpp currenttext.h eventtext.cpp eventtext.h qtstrings.cpp actiongate.h
     tutorialtext.cpp tutorialtext.h tutorialpanel.cpp tutorialpanel.h tutorialcontroller.cpp
     tutorialcontroller.h ringoverlay.cpp ringoverlay.h)

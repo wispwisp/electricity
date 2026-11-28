@@ -10,6 +10,7 @@
 class ActionGate;
 class EditorScene;
 class PaletteWidget;
+class PartsListPanel;
 class Project;
 class PropertiesPanel;
 class QAction;
@@ -93,6 +94,8 @@ private:
     QDockWidget *m_propertiesDock = nullptr;
     PropertiesPanel *m_properties = nullptr;
     QDockWidget *m_resultsDock = nullptr;
+    QDockWidget *m_partsListDock = nullptr;
+    PartsListPanel *m_partsList = nullptr;
     ResultsPanel *m_results = nullptr;
     QMenu *m_fileMenu = nullptr;
     QAction *m_newAction = nullptr;

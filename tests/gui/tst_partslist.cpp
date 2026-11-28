@@ -1,26 +1,45 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/appsetup.h"
+#include "app/canvasview.h"
 #include "app/language.h"
+#include "app/mainwindow.h"
+#include "app/partslistpanel.h"
 #include "app/partslisttext.h"
 #include "app/settings.h"
 #include "core/catalog.h"
 #include "core/partslist.h"
 #include "core/project.h"
 #include "editorhelpers.h"
+#include "menuclicks.h"
+#include "screenshot.h"
 #include "testsettings.h"
 
+#include <QAbstractButton>
+#include <QAction>
+#include <QApplication>
+#include <QComboBox>
 #include <QDate>
+#include <QDeadlineTimer>
+#include <QDockWidget>
 #include <QFile>
+#include <QFileDialog>
 #include <QImage>
+#include <QLineEdit>
 #include <QLocale>
+#include <QMenu>
+#include <QMessageBox>
 #include <QPainter>
+#include <QPushButton>
 #include <QRegularExpression>
+#include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 #include <QTextDocument>
 #include <QTextFrame>
 #include <QTextTable>
 
+#include <functional>
 #include <map>
 #include <memory>
 #include <tuple>
@@ -28,6 +47,76 @@
 using namespace Qt::StringLiterals;
 
 namespace {
+constexpr int kModalTimeout = 5000; // ms
+
+// Runs trigger, and callback on the first modal T that shows meanwhile (checked every 10 ms).
+// Returns whether one showed. A modal the callback leaves open is closed; if none shows within
+// kModalTimeout, whatever modal is open is closed instead, so a failed check cannot hang the test.
+// With a name, only a modal of that object name counts.
+template<typename T>
+bool onModal(const std::function<void(T &)> &callback, const std::function<void()> &trigger,
+             const char *name = nullptr)
+{
+    bool found = false;
+    QTimer timer;
+    const QDeadlineTimer deadline(kModalTimeout);
+    QObject::connect(&timer, &QTimer::timeout, &timer, [&] {
+        QWidget *modal = QApplication::activeModalWidget();
+        auto *dialog = qobject_cast<T *>(modal);
+        if (dialog && (!name || dialog->objectName() == QLatin1String(name))) {
+            timer.stop();
+            found = true;
+            callback(*dialog);
+            if (dialog->isVisible())
+                dialog->close();
+        } else if (deadline.hasExpired()) {
+            timer.stop();
+            if (modal)
+                modal->close();
+        }
+    });
+    timer.start(10);
+    trigger();
+    return found;
+}
+
+// QTest::keyClicks handles ASCII; other characters go as key events carrying their text.
+void typeText(QWidget *widget, const QString &text)
+{
+    for (const QChar c : text) {
+        if (c.unicode() < 0x80)
+            QTest::keyClicks(widget, QString(c));
+        else
+            QTest::sendKeyEvent(QTest::Click, widget, Qt::Key_unknown, QString(c), Qt::NoModifier);
+    }
+}
+
+// The file name field once the dialog is the active window and the field has the focus, as for a
+// user; nullptr if that doesn't happen.
+QLineEdit *fileNameField(QFileDialog &dialog)
+{
+    if (!QTest::qWaitForWindowActive(&dialog))
+        return nullptr;
+    auto *edit = dialog.findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
+    // the focus can come a moment after the window is active
+    return edit && QTest::qWaitFor([edit] { return edit->hasFocus(); }) ? edit : nullptr;
+}
+
+// Types path into the file dialog's file name field and presses Return.
+void typeInFileDialog(QFileDialog &dialog, const QString &path)
+{
+    QLineEdit *edit = fileNameField(dialog);
+    QVERIFY(edit);
+    typeText(edit, path);
+    QTest::keyClick(edit, Qt::Key_Return);
+}
+
+QByteArray readAll(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
 
 void setWireMaterial(Project &project, const QString &from, const QString &to, double section,
                      Material material)
@@ -79,8 +168,33 @@ private slots:
     void pdfIsA4();
     void longListContinuesOnNextPages();
     void documentIsBlackOnWhiteInDarkTheme();
+    void dockOpensFromViewMenu();
+    void sharesBottomWithResults();
+    void followsTheDesign();
+    void brandChoiceShowsProducts();
+    void brandIsRemembered();
+    void saveCsvByDialog();
+    void savePdfByDialog();
+    void anyBrandCsvHasNoProductColumns();
+    void russianCsvUsesDecimalComma();
+    void exportNameKeepsDottedProjectName();
+    void failedWriteShowsMessage();
+    void dockTranslates();
 
 private:
+    void createWindow();
+    void turnDetailsOn();
+    void openPartsList();
+    void relayPanelInWindow();
+    // the table row whose Designation is this; -1 if none
+    int rowWith(const QString &designation) const;
+    template<typename T>
+    T *named(const char *name) const
+    {
+        return window->findChild<T *>(QString::fromLatin1(name));
+    }
+    std::unique_ptr<MainWindow> window;
+    CanvasView *canvas = nullptr;
     static std::unique_ptr<Project> panel()
     {
         auto project = std::make_unique<Project>(embeddedCatalog());
@@ -103,6 +217,8 @@ void TestPartsList::initTestCase()
 
 void TestPartsList::cleanup()
 {
+    window.reset();
+    Settings::savePartsListBrand(QString());
     installLanguage(Language::English);
 }
 
@@ -274,6 +390,273 @@ void TestPartsList::documentIsBlackOnWhiteInDarkTheme()
     }
     QVERIFY(count >= 100);
     QVERIFY2(sum / count <= 64, qPrintable(QString::number(sum / count)));
+}
+
+void TestPartsList::createWindow()
+{
+    window = std::make_unique<MainWindow>();
+    window->show();
+    window->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+    canvas = named<CanvasView>("canvasView");
+    QVERIFY(canvas);
+}
+
+void TestPartsList::turnDetailsOn()
+{
+    auto *settingsMenu = named<QMenu>("settingsMenu");
+    clickMenuBarItem(*window, settingsMenu);
+    // By keyboard: the offscreen mouse leaves a menu ignoring clicks that come where the last
+    // test's was.
+    QTest::keyClick(settingsMenu, Qt::Key_Down);
+    QTest::keyClick(settingsMenu, Qt::Key_Down);
+    QCOMPARE(settingsMenu->activeAction(), named<QAction>("engineeringDetailsAction"));
+    QTest::keyClick(settingsMenu, Qt::Key_Return);
+    // The closed menu stays the active window offscreen, and then no field can take the focus.
+    window->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+}
+
+void TestPartsList::openPartsList()
+{
+    auto *viewMenu = named<QMenu>("viewMenu");
+    clickMenuBarItem(*window, viewMenu);
+    // By keyboard, like turnDetailsOn: a click on the item the last test clicked is ignored.
+    auto *action = named<QAction>("partsListAction");
+    for (int i = 0; i < 5 && viewMenu->activeAction() != action; ++i)
+        QTest::keyClick(viewMenu, Qt::Key_Down);
+    QCOMPARE(viewMenu->activeAction(), action);
+    QTest::keyClick(viewMenu, Qt::Key_Return);
+    window->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+}
+
+void TestPartsList::relayPanelInWindow()
+{
+    createWindow();
+    addRelayTutorialPanel(window->project());
+    addTutorialLoads(window->project());
+}
+
+int TestPartsList::rowWith(const QString &designation) const
+{
+    auto *table = named<QTableWidget>("partsTable");
+    for (int row = 0; row < table->rowCount(); ++row) {
+        if (table->item(row, 1)->text() == designation)
+            return row;
+    }
+    return -1;
+}
+
+void TestPartsList::dockOpensFromViewMenu()
+{
+    createWindow();
+    auto *dock = named<QDockWidget>("partsListDock");
+    auto *action = named<QAction>("partsListAction");
+    QVERIFY(dock && action);
+    QVERIFY(!dock->isVisible());
+    QVERIFY(action->isVisible());
+
+    openPartsList();
+    QVERIFY(dock->isVisible());
+    QVERIFY(action->isChecked());
+    QCOMPARE(dock->windowTitle(), u"Parts list"_s);
+    QVERIFY(saveScreenshot(*window, "f13-dock", "1"));
+
+    auto *close = dock->findChild<QAbstractButton *>(u"qt_dockwidget_closebutton"_s);
+    QVERIFY(close && close->isVisible());
+    QTest::mouseClick(close, Qt::LeftButton);
+    QVERIFY(!dock->isVisible());
+    QVERIFY(!action->isChecked());
+}
+
+void TestPartsList::sharesBottomWithResults()
+{
+    createWindow();
+    turnDetailsOn();
+    openPartsList();
+    auto *parts = named<QDockWidget>("partsListDock");
+    auto *results = named<QDockWidget>("resultsDock");
+    QVERIFY(window->tabifiedDockWidgets(parts).contains(results));
+    QVERIFY(!parts->visibleRegion().isEmpty());
+    QVERIFY(results->visibleRegion().isEmpty());
+}
+
+void TestPartsList::followsTheDesign()
+{
+    relayPanelInWindow();
+    openPartsList();
+    QVERIFY(named<QDockWidget>("partsListDock")->isVisible());
+    auto *table = named<QTableWidget>("partsTable");
+    int row = rowWith(u"QF3, QF4"_s);
+    QVERIFY(row >= 0);
+    QCOMPARE(table->item(row, 0)->text(), u"Circuit breaker 1P C16"_s);
+
+    const QString id = window->project().addDevice(
+            deviceFromPreset(preset(u"breaker-1p-c16"_s), 0, 9));
+    QVERIFY(!id.isEmpty());
+    row = rowWith(u"QF3, QF4, QF5"_s);
+    QVERIFY(row >= 0);
+    QCOMPARE(table->item(row, 3)->text(), u"3"_s);
+
+    QVERIFY(window->project().removeDevice(id));
+    row = rowWith(u"QF3, QF4"_s);
+    QVERIFY(row >= 0);
+    QCOMPARE(table->item(row, 3)->text(), u"2"_s);
+}
+
+void TestPartsList::brandChoiceShowsProducts()
+{
+    relayPanelInWindow();
+    openPartsList();
+    QVERIFY(named<QDockWidget>("partsListDock")->isVisible());
+    auto *table = named<QTableWidget>("partsTable");
+    chooseComboItem(named<QComboBox>("brandCombo"), u"EKF"_s);
+    int row = rowWith(u"QF1"_s);
+    QVERIFY(row >= 0);
+    QCOMPARE(table->item(row, 5)->text(), u"ВА 47-63N 2P C40"_s);
+    QCOMPARE(table->item(row, 6)->text(), u"M634240C"_s);
+    QVERIFY(saveScreenshot(*window, "f13-ekf", "1"));
+
+    chooseComboItem(named<QComboBox>("brandCombo"), u"IEK"_s);
+    row = rowWith(u"KV1"_s);
+    QVERIFY(row >= 0);
+    QCOMPARE(table->item(row, 5)->text(), u""_s);
+}
+
+void TestPartsList::brandIsRemembered()
+{
+    createWindow();
+    openPartsList();
+    chooseComboItem(named<QComboBox>("brandCombo"), u"Chint"_s);
+    window.reset();
+    createWindow();
+    QCOMPARE(named<QComboBox>("brandCombo")->currentText(), u"Chint"_s);
+
+    window.reset();
+    Settings::savePartsListBrand(u"Nobody"_s);
+    createWindow();
+    QCOMPARE(named<QComboBox>("brandCombo")->currentText(), u"Any brand"_s);
+}
+
+void TestPartsList::saveCsvByDialog()
+{
+    relayPanelInWindow();
+    openPartsList();
+    chooseComboItem(named<QComboBox>("brandCombo"), u"EKF"_s);
+    const bool modified = window->isWindowModified();
+    const QString path = folder.filePath(u"list.csv"_s);
+    QVERIFY(onModal<QFileDialog>([&](QFileDialog &dialog) { typeInFileDialog(dialog, path); },
+                                 [&] {
+                                     QTest::mouseClick(named<QPushButton>("saveCsvButton"),
+                                                       Qt::LeftButton);
+                                 },
+                                 "exportCsvDialog"));
+    const QByteArray bytes = readAll(path);
+    QVERIFY(bytes.startsWith("\xEF\xBB\xBF"));
+    const QStringList lines = QString::fromUtf8(bytes.mid(3)).split(u"\r\n"_s);
+    QCOMPARE(lines.value(0), u"Item;Designation;Modules;Quantity;Unit;Model;Article"_s);
+    QVERIFY(lines.contains(u"Circuit breaker 2P C40;QF1;2;1;pcs;ВА 47-63N 2P C40;M634240C"_s));
+    QVERIFY(lines.contains(u"Cable 3×1.5 mm²;;;30.0;m;;"_s));
+    QCOMPARE(window->isWindowModified(), modified);
+}
+
+void TestPartsList::savePdfByDialog()
+{
+    relayPanelInWindow();
+    openPartsList();
+    chooseComboItem(named<QComboBox>("brandCombo"), u"EKF"_s);
+    const bool modified = window->isWindowModified();
+    const QString path = folder.filePath(u"dialog.pdf"_s);
+    QVERIFY(onModal<QFileDialog>([&](QFileDialog &dialog) { typeInFileDialog(dialog, path); },
+                                 [&] {
+                                     QTest::mouseClick(named<QPushButton>("savePdfButton"),
+                                                       Qt::LeftButton);
+                                 },
+                                 "exportPdfDialog"));
+    QVERIFY(readAll(path).startsWith("%PDF"));
+    QCOMPARE(window->isWindowModified(), modified);
+}
+
+void TestPartsList::anyBrandCsvHasNoProductColumns()
+{
+    relayPanelInWindow();
+    const QString path = folder.filePath(u"any.csv"_s);
+    QVERIFY(named<PartsListPanel>("partsListPanel")->saveCsv(path));
+    const QStringList lines = QString::fromUtf8(readAll(path).mid(3)).split(u"\r\n"_s);
+    QCOMPARE(lines.value(0), u"Item;Designation;Modules;Quantity;Unit"_s);
+}
+
+void TestPartsList::russianCsvUsesDecimalComma()
+{
+    relayPanelInWindow();
+    installLanguage(Language::Russian);
+    const QString path = folder.filePath(u"ru.csv"_s);
+    QVERIFY(named<PartsListPanel>("partsListPanel")->saveCsv(path));
+    const QString text = QString::fromUtf8(readAll(path));
+    QVERIFY2(text.contains(u"Кабель 3×1,5 mm²;;;30,0;м"_s), qPrintable(text));
+}
+
+void TestPartsList::exportNameKeepsDottedProjectName()
+{
+    relayPanelInWindow();
+    const QString project = folder.filePath(u"ул. Абая 10.panel"_s);
+    auto *fileMenu = named<QMenu>("fileMenu");
+    QVERIFY(onModal<QFileDialog>([&](QFileDialog &dialog) { typeInFileDialog(dialog, project); },
+                                 [&] {
+                                     clickMenuBarItem(*window, fileMenu);
+                                     clickMenuItem(fileMenu, named<QAction>("saveAsAction"));
+                                 }));
+    QVERIFY(QFile::exists(project));
+
+    openPartsList();
+    QString suggested;
+    QVERIFY(onModal<QFileDialog>(
+            [&](QFileDialog &dialog) { suggested = dialog.selectedFiles().value(0); },
+            [&] { QTest::mouseClick(named<QPushButton>("saveCsvButton"), Qt::LeftButton); },
+            "exportCsvDialog"));
+    QVERIFY2(suggested.endsWith(u"ул. Абая 10 - parts list.csv"_s), qPrintable(suggested));
+
+    QVERIFY(onModal<QFileDialog>(
+            [&](QFileDialog &dialog) {
+                typeInFileDialog(dialog, folder.filePath(u"ул. Абая 10"_s));
+            },
+            [&] { QTest::mouseClick(named<QPushButton>("saveCsvButton"), Qt::LeftButton); },
+            "exportCsvDialog"));
+    QVERIFY(QFile::exists(folder.filePath(u"ул. Абая 10.csv"_s)));
+}
+
+void TestPartsList::failedWriteShowsMessage()
+{
+    relayPanelInWindow();
+    QString text;
+    bool saved = true;
+    QVERIFY(onModal<QMessageBox>(
+            [&](QMessageBox &box) {
+                text = box.text();
+                if (auto *ok = box.button(QMessageBox::Ok))
+                    QTest::mouseClick(ok, Qt::LeftButton);
+            },
+            [&] {
+                saved = named<PartsListPanel>("partsListPanel")
+                                ->saveCsv(u"/nonexistent-dir/x.csv"_s);
+            },
+            "exportErrorBox"));
+    QVERIFY(!saved);
+    QVERIFY2(text.startsWith(u"Can't save x.csv:"_s), qPrintable(text));
+}
+
+void TestPartsList::dockTranslates()
+{
+    createWindow();
+    openPartsList();
+    auto *languageMenu = named<QMenu>("languageMenu");
+    clickMenuBarItem(*window, languageMenu);
+    clickMenuItem(languageMenu, named<QAction>("languageAction_ru"));
+    QCOMPARE(named<QDockWidget>("partsListDock")->windowTitle(), u"Список материалов"_s);
+    QCOMPARE(named<QComboBox>("brandCombo")->itemText(0), u"Любой производитель"_s);
+    QCOMPARE(named<QTableWidget>("partsTable")->horizontalHeaderItem(0)->text(),
+             u"Наименование"_s);
 }
 
 QTEST_MAIN(TestPartsList)

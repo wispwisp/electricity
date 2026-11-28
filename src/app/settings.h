@@ -36,5 +36,8 @@ void saveTutorialStep(std::optional<int> step);
 // The tutorial was finished or skipped once; false when unset.
 bool savedTutorialEnded();
 void saveTutorialEnded(bool ended);
+// The parts list's brand; "" (any brand) when unset.
+QString savedPartsListBrand();
+void savePartsListBrand(const QString &brand);
 
 } // namespace Settings

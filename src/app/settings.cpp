@@ -111,4 +111,14 @@ void saveTutorialEnded(bool ended)
     open().setValue(QStringLiteral("tutorialEnded"), ended);
 }
 
+QString savedPartsListBrand()
+{
+    return open().value(QStringLiteral("partsListBrand")).toString();
+}
+
+void savePartsListBrand(const QString &brand)
+{
+    open().setValue(QStringLiteral("partsListBrand"), brand);
+}
+
 } // namespace Settings
