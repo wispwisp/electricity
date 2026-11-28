@@ -15,8 +15,8 @@ QString withSuffix(QWidget *parent, const QString &path, const QString &suffix)
     const QString result = path + ending;
     if (QFileInfo::exists(result)) {
         QMessageBox box(QMessageBox::Warning, QStringLiteral("Electricity"),
-                        QCoreApplication::translate("QFileDialog",
-                                                    "%1 already exists.\nDo you want to replace it?")
+                        QCoreApplication::translate(
+                                "QFileDialog", "%1 already exists.\nDo you want to replace it?")
                                 .arg(QFileInfo(result).fileName()),
                         QMessageBox::Yes | QMessageBox::No, parent);
         box.setObjectName(QStringLiteral("replaceBox"));

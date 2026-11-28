@@ -23,8 +23,7 @@ struct PartsTable
 [[nodiscard]] PartsTable partsTable(const Project &project, const QList<PartsRow> &rows,
                                     bool withProducts);
 // brand "" leaves out the Brand line (see Global Constraints, PDF)
-[[nodiscard]] std::unique_ptr<QTextDocument> partsListDocument(const QString &projectName,
-                                                               const QString &brand,
-                                                               const PartsTable &table);
+[[nodiscard]] std::unique_ptr<QTextDocument>
+partsListDocument(const QString &projectName, const QString &brand, const PartsTable &table);
 // A4 portrait; "" on success, else the file's errorString()
 [[nodiscard]] QString writePartsListPdf(const QString &path, QTextDocument &document);

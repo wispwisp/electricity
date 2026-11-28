@@ -22,7 +22,8 @@
 #include <QVBoxLayout>
 
 PartsListPanel::PartsListPanel(const Project &project, QWidget *parent)
-    : QWidget(parent), m_project(project)
+    : QWidget(parent)
+    , m_project(project)
 {
     m_brandLabel = new QLabel(this);
     m_brand = new QComboBox(this);
@@ -129,8 +130,10 @@ void PartsListPanel::chooseAndSave(bool pdf)
 
 bool PartsListPanel::savePdf(const QString &path)
 {
-    const PartsTable table = partsTable(m_project, partsList(m_project, brand()), !brand().isEmpty());
-    const auto document = partsListDocument(m_name.isEmpty() ? tr("Untitled") : m_name, brand(), table);
+    const PartsTable table
+            = partsTable(m_project, partsList(m_project, brand()), !brand().isEmpty());
+    const auto document
+            = partsListDocument(m_name.isEmpty() ? tr("Untitled") : m_name, brand(), table);
     const QString error = writePartsListPdf(path, *document);
     if (!error.isEmpty())
         showError(path, error);
@@ -139,7 +142,8 @@ bool PartsListPanel::savePdf(const QString &path)
 
 bool PartsListPanel::saveCsv(const QString &path)
 {
-    const PartsTable table = partsTable(m_project, partsList(m_project, brand()), !brand().isEmpty());
+    const PartsTable table
+            = partsTable(m_project, partsList(m_project, brand()), !brand().isEmpty());
     QList<QStringList> lines = table.rows;
     lines.prepend(table.header);
     QSaveFile file(path);

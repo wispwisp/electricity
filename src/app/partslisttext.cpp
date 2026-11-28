@@ -82,10 +82,18 @@ QStringList cells(const Project &project, const PartsRow &row)
     switch (row.kind) {
     case PartsRow::Kind::Enclosure:
         return { PartsListText::tr("Enclosure, %1 modules, with N and PE bars").arg(row.modules),
-                 {}, QString::number(row.modules), QString::number(row.quantity), pieces, {}, {} };
+                 {},
+                 QString::number(row.modules),
+                 QString::number(row.quantity),
+                 pieces,
+                 {},
+                 {} };
     case PartsRow::Kind::Device: {
-        return { deviceItem(project, row), row.designations.join(u", "_s),
-                 QString::number(row.modules), QString::number(row.quantity), pieces,
+        return { deviceItem(project, row),
+                 row.designations.join(u", "_s),
+                 QString::number(row.modules),
+                 QString::number(row.quantity),
+                 pieces,
                  row.product ? row.product->model : QString(),
                  row.product ? row.product->article : QString() };
     }
@@ -97,15 +105,26 @@ QStringList cells(const Project &project, const PartsRow &row)
     }
     case PartsRow::Kind::Cable:
         return { PartsListText::tr("Cable %1×%2").arg(row.cores).arg(sectionText(row.section))
-                        + materialSuffix(row.material),
-                 {}, {}, lengthText(row.length), metres, {}, {} };
+                         + materialSuffix(row.material),
+                 {},
+                 {},
+                 lengthText(row.length),
+                 metres,
+                 {},
+                 {} };
     case PartsRow::Kind::Wire:
         break;
     }
-    return { PartsListText::tr("Wire %1, %2").arg(sectionText(row.section),
-                                                   colourText(row.conductor))
-                     + materialSuffix(row.material),
-             {}, {}, lengthText(row.length), metres, {}, {} };
+    return {
+        PartsListText::tr("Wire %1, %2").arg(sectionText(row.section), colourText(row.conductor))
+                + materialSuffix(row.material),
+        {},
+        {},
+        lengthText(row.length),
+        metres,
+        {},
+        {}
+    };
 }
 
 } // namespace
@@ -113,9 +132,9 @@ QStringList cells(const Project &project, const PartsRow &row)
 PartsTable partsTable(const Project &project, const QList<PartsRow> &rows, bool withProducts)
 {
     PartsTable table;
-    table.header = { PartsListText::tr("Item"),     PartsListText::tr("Designation"),
-                     PartsListText::tr("Modules"),  PartsListText::tr("Quantity"),
-                     PartsListText::tr("Unit"),     PartsListText::tr("Model"),
+    table.header = { PartsListText::tr("Item"),    PartsListText::tr("Designation"),
+                     PartsListText::tr("Modules"), PartsListText::tr("Quantity"),
+                     PartsListText::tr("Unit"),    PartsListText::tr("Model"),
                      PartsListText::tr("Article") };
     for (const PartsRow &row : rows) {
         table.rows.append(cells(project, row));
@@ -131,14 +150,12 @@ PartsTable partsTable(const Project &project, const QList<PartsRow> &rows, bool 
 std::unique_ptr<QTextDocument> partsListDocument(const QString &projectName, const QString &brand,
                                                  const PartsTable &table)
 {
-    const QString date
-            = currentLocale().toString(QDate::currentDate(), QLocale::ShortFormat);
+    const QString date = currentLocale().toString(QDate::currentDate(), QLocale::ShortFormat);
     QString html = u"<body style=\"color:#000000; background:#ffffff\">"_s
-            u"<h2>%1</h2><p>%2<br>%3"_s.arg(PartsListText::tr("Parts list").toHtmlEscaped(),
-                                           PartsListText::tr("Project: %1")
-                                                   .arg(projectName)
-                                                   .toHtmlEscaped(),
-                                           PartsListText::tr("Date: %1").arg(date).toHtmlEscaped());
+                   u"<h2>%1</h2><p>%2<br>%3"_s.arg(
+                           PartsListText::tr("Parts list").toHtmlEscaped(),
+                           PartsListText::tr("Project: %1").arg(projectName).toHtmlEscaped(),
+                           PartsListText::tr("Date: %1").arg(date).toHtmlEscaped());
     if (!brand.isEmpty())
         html += u"<br>"_s + PartsListText::tr("Brand: %1").arg(brand).toHtmlEscaped();
     html += u"</p><table width=\"100%\" border=\"1\" cellspacing=\"0\" cellpadding=\"3\" style=\"border-color:#000000\">"_s
