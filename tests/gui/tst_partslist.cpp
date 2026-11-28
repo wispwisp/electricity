@@ -23,6 +23,7 @@
 #include <QDockWidget>
 #include <QFile>
 #include <QFileDialog>
+#include <QHeaderView>
 #include <QImage>
 #include <QLineEdit>
 #include <QLocale>
@@ -174,6 +175,7 @@ private slots:
     void followsTheDesign();
     void brandChoiceShowsProducts();
     void brandIsRemembered();
+    void itemColumnShowsWholeTexts();
     void saveCsvByDialog();
     void savePdfByDialog();
     void anyBrandCsvHasNoProductColumns();
@@ -526,6 +528,22 @@ void TestPartsList::brandChoiceShowsProducts()
     row = rowWith(u"KV1"_s);
     QVERIFY(row >= 0);
     QCOMPARE(table->item(row, 5)->text(), u""_s);
+}
+
+void TestPartsList::itemColumnShowsWholeTexts()
+{
+    relayPanelInWindow();
+    openPartsList();
+    chooseComboItem(named<QComboBox>("brandCombo"), u"EKF"_s);
+    auto *table = named<QTableWidget>("partsTable");
+    const int row = rowWith(u"QD1"_s);
+    QVERIFY(row >= 0);
+    const QString text = table->item(row, 0)->text();
+    QVERIFY(text.startsWith(u"Residual current device"_s));
+    const int needed = table->fontMetrics().horizontalAdvance(text);
+    QVERIFY2(needed <= table->columnWidth(0) - 8,
+             qPrintable(u"%1 > %2"_s.arg(needed).arg(table->columnWidth(0))));
+    QVERIFY(table->horizontalHeader()->sectionResizeMode(0) != QHeaderView::Stretch);
 }
 
 void TestPartsList::brandIsRemembered()

@@ -103,9 +103,7 @@ void PartsListPanel::rebuild()
         for (int column = 0; column < table.header.size(); ++column)
             m_table->setItem(row, column, new QTableWidgetItem(table.rows[row][column]));
     }
-    m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    for (int column = 1; column < table.header.size(); ++column)
-        m_table->resizeColumnToContents(column);
+    m_table->resizeColumnsToContents();
 }
 
 void PartsListPanel::chooseAndSave(bool pdf)
