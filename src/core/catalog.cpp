@@ -496,6 +496,7 @@ void loadLoads(const QJsonObject &root, Catalog &catalog, QStringList &errors)
         load.plugsIn = o.value("plugsIn").toBool();
         load.light = o.value("light").toBool();
         load.burnsOnSurge = o.value("burnsOnSurge").toBool();
+        load.inPartsList = o.value("partsList").toBool();
         for (const auto &pv : o.value("places").toArray()) {
             const QJsonObject po = pv.toObject();
             load.places << QPointF(po.value("x").toDouble(), po.value("y").toDouble());

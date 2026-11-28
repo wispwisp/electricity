@@ -115,11 +115,12 @@ struct LoadType
     QString id, name, description;
     QString caption; // wired loads: the caption word, e.g. "Lamp"; "" for plug-in
     QString picture;
-    QSizeF size;                   // the picture's view box
-    int power = 0;                 // default W; 0 for the socket
-    bool plugsIn = false;          // a plug-in appliance: no terminals, goes into a socket
-    bool light = false;            // glows warm when it runs (the ceiling lamp)
-    bool burnsOnSurge = false;     // burns when on and above BurnVoltage
+    QSizeF size;               // the picture's view box
+    int power = 0;             // default W; 0 for the socket
+    bool plugsIn = false;      // a plug-in appliance: no terminals, goes into a socket
+    bool light = false;        // glows warm when it runs (the ceiling lamp)
+    bool burnsOnSurge = false; // burns when on and above BurnVoltage
+    bool inPartsList = false;  // bought with the installation (a lamp, a socket): a parts-list row
     QList<TerminalSpec> terminals; // wired loads: L, N, PE with matching roles
     QList<QPointF> places;         // the socket's two plug places; empty for other loads
 };
