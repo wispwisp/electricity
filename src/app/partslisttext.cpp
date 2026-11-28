@@ -151,15 +151,15 @@ std::unique_ptr<QTextDocument> partsListDocument(const QString &projectName, con
                                                  const PartsTable &table)
 {
     const QString date = currentLocale().toString(QDate::currentDate(), QLocale::ShortFormat);
-    QString html = u"<body style=\"color:#000000; background:#ffffff\">"_s
+    QString html = u"<body style=\"color:#000000; background:#ffffff\">"
                    u"<h2>%1</h2><p>%2<br>%3"_s.arg(
                            PartsListText::tr("Parts list").toHtmlEscaped(),
                            PartsListText::tr("Project: %1").arg(projectName).toHtmlEscaped(),
                            PartsListText::tr("Date: %1").arg(date).toHtmlEscaped());
     if (!brand.isEmpty())
         html += u"<br>"_s + PartsListText::tr("Brand: %1").arg(brand).toHtmlEscaped();
-    html += u"</p><table width=\"100%\" border=\"1\" cellspacing=\"0\" cellpadding=\"3\" style=\"border-color:#000000\">"_s
-            u"<thead><tr>"_s;
+    html += u"</p><table width=\"100%\" border=\"1\" cellspacing=\"0\" cellpadding=\"3\" "
+            u"style=\"border-color:#000000\"><thead><tr>"_s;
     for (const QString &cell : table.header)
         html += u"<th>"_s + cell.toHtmlEscaped() + u"</th>"_s;
     html += u"</tr></thead>"_s;
