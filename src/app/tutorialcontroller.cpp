@@ -50,6 +50,8 @@ TutorialController::TutorialController(const TutorialParts &parts, QObject *pare
     connect(&parts.panel, &TutorialPanel::nextClicked, this, &TutorialController::next);
     connect(&parts.panel, &TutorialPanel::skipClicked, this, &TutorialController::skipRequested);
     connect(&parts.panel, &TutorialPanel::saveClicked, this, &TutorialController::saveRequested);
+    connect(&parts.panel, &TutorialPanel::partsListClicked, this,
+            &TutorialController::partsListRequested);
 }
 
 // The window deletes its scene before its children.
@@ -156,6 +158,9 @@ RingTargets TutorialController::ringTargets() const
     case Kind::Save:
         targets.widgets = { m_parts.panel.saveButton() };
         break;
+    case Kind::OpenPartsList:
+        targets.widgets = { m_parts.panel.partsListButton() };
+        break;
     case Kind::Wait:
         break;
     }
@@ -237,6 +242,8 @@ void TutorialController::refresh()
     const TutorialStep &current = m_tutorial->steps().at(step);
     m_parts.panel.setStep(step, static_cast<int>(count), tutorialText(current.title),
                           tutorialText(current.text), instruction(), step == count - 1);
+    m_parts.panel.showPartsListButton(action
+                                      && action->kind == TutorialAction::Kind::OpenPartsList);
     layRings();
 }
 

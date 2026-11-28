@@ -139,6 +139,8 @@ TutorialAction parseAction(const QJsonObject &o, const Catalog &catalog, const Q
         }
     } else if (kind == u"save") {
         a.kind = Kind::Save;
+    } else if (kind == u"openPartsList") {
+        a.kind = Kind::OpenPartsList;
     } else {
         errors << u"%1: unknown kind %2"_s.arg(where, kind);
     }
@@ -280,6 +282,19 @@ bool Tutorial::finishStep()
     m_busy = wasBusy;
     emit progressed();
     return ok;
+}
+
+bool Tutorial::partsListOpened()
+{
+    const TutorialAction *action = nextAction();
+    if (!action || action->kind != TutorialAction::Kind::OpenPartsList)
+        return false;
+    const bool wasBusy = std::exchange(m_busy, true);
+    ++m_done;
+    tickOff();
+    m_busy = wasBusy;
+    emit progressed();
+    return true;
 }
 
 QString Tutorial::objectId(const QString &reference) const
@@ -510,6 +525,7 @@ bool Tutorial::happened(const TutorialAction &action) const
         return false;
     }
     case Kind::Save:
+    case Kind::OpenPartsList:
         return false;
     }
     return false;
@@ -583,6 +599,8 @@ bool Tutorial::perform(const TutorialAction &action)
     }
     case Kind::Surge:
         return m_simulation.startSurge();
+    case Kind::OpenPartsList:
+        return true;
     case Kind::Wait:
     case Kind::Save:
         break;

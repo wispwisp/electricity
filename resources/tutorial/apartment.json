@@ -224,6 +224,15 @@
       ]
     },
     {
+      "id": "parts-list",
+      "title": "Parts list",
+      "text": "Before buying anything, open the parts list. It lists what this panel needs: the enclosure, every device with its rating, the sockets and lamps, and the lengths of cable and wire. Choose a brand at the top to see its models and article numbers, and save the list as PDF or CSV for the shop or the electrician.",
+      "result": "The parts list follows every change you make to the panel.",
+      "actions": [
+        {"do": "openPartsList"}
+      ]
+    },
+    {
       "id": "done",
       "title": "Done",
       "text": "You have built and tested a real apartment panel. QF1 switches the whole apartment, KV1 saved the appliances from a surge, QD1 switched off on leakage, and QF2–QF4 guard their lines against overload and short circuit. The panel is yours to keep and change: save it.",

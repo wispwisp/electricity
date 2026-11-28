@@ -140,6 +140,14 @@ QStringList tutorialTranslationSources()
                 "is normal again, it waits 15 seconds and switches the power back on by itself."),
         QT_TRANSLATE_NOOP("Tutorial",
                           "KV1 saved every appliance and brought the power back by itself."),
+        QT_TRANSLATE_NOOP("Tutorial", "Parts list"),
+        QT_TRANSLATE_NOOP("Tutorial",
+                          "Before buying anything, open the parts list. It lists what this panel "
+                          "needs: the enclosure, every device with its rating, the sockets and "
+                          "lamps, and the lengths of cable and wire. Choose a brand at the top to "
+                          "see its models and article numbers, and save the list as PDF or CSV "
+                          "for the shop or the electrician."),
+        QT_TRANSLATE_NOOP("Tutorial", "The parts list follows every change you make to the panel."),
         QT_TRANSLATE_NOOP("Tutorial", "Done"),
         QT_TRANSLATE_NOOP("Tutorial",
                           "You have built and tested a real apartment panel. QF1 switches the "

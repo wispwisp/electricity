@@ -207,6 +207,11 @@ private slots:
     void waitRunsTimeUntilItHolds();
     void waitGivesUp();
     void finishStepStopsAtSave();
+    void loadsOpenPartsList();
+    void partsListOpenedTicksItOff();
+    void partsListOpenedOnlyWhenNext();
+    void finishStepPassesOpenPartsList();
+    void partsListStepBeforeDone();
     void deleteWireAndReplacePerform();
     void placeDeviceMatchesPresetAndSlot();
     void placeLoadSnapsToItsSpot();
@@ -495,6 +500,51 @@ void TstTutorial::finishStepStopsAtSave()
     QCOMPARE(t->nextAction()->kind, Kind::Save);
 }
 
+void TstTutorial::loadsOpenPartsList()
+{
+    const TutorialLoad load = loadTutorial(
+            script(step(action(u"\"do\": \"openPartsList\""_s), u"s1"_s)), embeddedCatalog());
+    QVERIFY2(load.errors.isEmpty(), qPrintable(load.errors.join('\n')));
+    QCOMPARE(load.steps.size(), 1);
+    QCOMPARE(load.steps[0].actions.size(), 1);
+    QCOMPARE(load.steps[0].actions[0].kind, Kind::OpenPartsList);
+}
+
+void TstTutorial::partsListOpenedTicksItOff()
+{
+    const auto t = tutorial({ stepOf({ simple(Kind::OpenPartsList), simple(Kind::Save) }) });
+    QVERIFY(t->goTo(0));
+    QCOMPARE(t->nextAction()->kind, Kind::OpenPartsList);
+    QVERIFY(t->partsListOpened());
+    QCOMPARE(t->nextAction()->kind, Kind::Save);
+    QVERIFY(!t->partsListOpened());
+}
+
+void TstTutorial::partsListOpenedOnlyWhenNext()
+{
+    const auto t = tutorial({ stepOf({ turnOn(u"QF1"_s) }) });
+    QVERIFY(t->goTo(0));
+    QVERIFY(!t->partsListOpened());
+    QCOMPARE(t->nextAction()->kind, Kind::Switch);
+}
+
+void TstTutorial::finishStepPassesOpenPartsList()
+{
+    const auto t = tutorial({ stepOf({ simple(Kind::OpenPartsList), simple(Kind::Save) }) });
+    QVERIFY(t->goTo(0));
+    QVERIFY(t->finishStep());
+    QCOMPARE(t->nextAction()->kind, Kind::Save);
+}
+
+void TstTutorial::partsListStepBeforeDone()
+{
+    const QList<TutorialStep> steps = embeddedTutorial();
+    QCOMPARE(steps.size(), 19);
+    QCOMPARE(steps[17].id, u"parts-list"_s);
+    QCOMPARE(steps[17].actions.size(), 1);
+    QCOMPARE(steps[17].actions[0].kind, Kind::OpenPartsList);
+}
+
 void TstTutorial::deleteWireAndReplacePerform()
 {
     const auto t = tutorial(
@@ -740,7 +790,7 @@ void TstTutorial::embeddedScriptLoads()
                            u"line-breakers"_s, u"feed"_s, u"relay-wiring"_s, u"lines"_s,
                            u"lighting"_s, u"sockets"_s, u"power-on"_s, u"overload"_s,
                            u"short-circuit"_s, u"leakage"_s, u"bypass"_s, u"repair"_s,
-                           u"relay-at-work"_s, u"done"_s }));
+                           u"relay-at-work"_s, u"parts-list"_s, u"done"_s }));
 }
 
 void TstTutorial::everyTextIsRegistered()
@@ -758,7 +808,7 @@ void TstTutorial::everyTextIsRegistered()
 
 void TstTutorial::everyStepReplays()
 {
-    for (int n = 0; n < 18; ++n) {
+    for (int n = 0; n < 19; ++n) {
         Project project(embeddedCatalog());
         Simulation simulation(project);
         Tutorial t(embeddedTutorial(), project, simulation);
@@ -770,9 +820,9 @@ void TstTutorial::finishingEveryStepBuildsTheApartment()
 {
     const auto t = tutorial(embeddedTutorial());
     QVERIFY(t->goTo(0));
-    for (int step = 0; step < 18; ++step) {
+    for (int step = 0; step < 19; ++step) {
         QVERIFY2(t->finishStep(), qPrintable(u"step %1"_s.arg(step + 1)));
-        if (step < 17)
+        if (step < 18)
             QVERIFY2(t->goTo(step + 1), qPrintable(u"step %1"_s.arg(step + 2)));
     }
     QVERIFY(t->nextAction());

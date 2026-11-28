@@ -32,7 +32,8 @@ struct TutorialAction
         Replace,
         Surge,
         Wait,
-        Save
+        Save,
+        OpenPartsList
     };
     enum class Until : std::uint8_t { None, RelayClosed, RelayCutOff, Tripped, Burned, SurgeOver };
     Kind kind = Kind::Wait;
@@ -98,6 +99,9 @@ public:
     bool goTo(int step);
     // Performs what is left of the current step, up to a Save action; false as for goTo.
     bool finishStep();
+    // Ticks off the next action when it is OpenPartsList, which only the app sees happen; true if
+    // it did (then progressed()).
+    bool partsListOpened();
     // "QF1" → "d1", "socket#3" → "l5", "supply", "nbar" and "pebar" as they are; "" if absent
     [[nodiscard]] QString objectId(const QString &reference) const;
     // "QF1:2" → "d1:2", "ceiling-lamp#1:L" → "l1:L", "nbar:3" → "nbar:3"; "" if absent

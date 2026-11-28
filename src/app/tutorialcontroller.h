@@ -70,6 +70,7 @@ signals:
     void skipRequested();
     void finishRequested(); // Next on the last step
     void saveRequested();
+    void partsListRequested(); // the panel's Parts list button
     void hint(const QString &text); // for the status bar
 
 private:

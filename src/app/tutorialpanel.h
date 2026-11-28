@@ -17,12 +17,15 @@ public:
                  const QString &instruction, bool last);
     [[nodiscard]] QPushButton *nextButton() const;
     [[nodiscard]] QPushButton *saveButton() const;
+    void showPartsListButton(bool shown);
+    [[nodiscard]] QPushButton *partsListButton() const; // tutorialPartsListButton, "Parts list"
 
 signals:
     void backClicked();
     void nextClicked();
     void skipClicked();
     void saveClicked();
+    void partsListClicked();
 
 private:
     QLabel *m_step;
@@ -32,5 +35,6 @@ private:
     QPushButton *m_back;
     QPushButton *m_next;
     QPushButton *m_save;
+    QPushButton *m_partsList;
     QPushButton *m_skip;
 };

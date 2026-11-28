@@ -22,6 +22,7 @@
 #include "core/project.h"
 #include "core/projectfile.h"
 #include "core/simulation.h"
+#include "core/tutorial.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -154,6 +155,10 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_partsListDock->toggleViewAction(), &QAction::triggered, this, [this](bool shown) {
         if (shown)
             m_partsListDock->raise();
+    });
+    connect(m_partsListDock, &QDockWidget::visibilityChanged, this, [this](bool visible) {
+        if (visible && m_tutorial)
+            m_tutorial->tutorial().partsListOpened();
     });
     connect(m_results, &ResultsPanel::objectClicked, this, [this, canvas](const QString &id) {
         m_scene->select(id);
@@ -525,6 +530,11 @@ void MainWindow::startTutorial(int step)
         connect(m_tutorial, &TutorialController::finishRequested, this,
                 [this] { endTutorial(false); });
         connect(m_tutorial, &TutorialController::saveRequested, this, [this] { save(); });
+        connect(m_tutorial, &TutorialController::partsListRequested, this, [this] {
+            m_partsListDock->show();
+            m_partsListDock->raise();
+            m_tutorial->tutorial().partsListOpened();
+        });
         connect(m_tutorial, &TutorialController::hint, this,
                 [this](const QString &text) { statusBar()->showMessage(text, kHintTimeout); });
         setActionGate(m_tutorial);

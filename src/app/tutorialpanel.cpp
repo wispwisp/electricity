@@ -34,6 +34,7 @@ TutorialPanel::TutorialPanel(QWidget *parent)
     , m_back(namedButton("tutorialBackButton", this))
     , m_next(namedButton("tutorialNextButton", this))
     , m_save(namedButton("tutorialSaveButton", this))
+    , m_partsList(namedButton("tutorialPartsListButton", this))
     , m_skip(namedButton("tutorialSkipButton", this))
 {
     setObjectName(QStringLiteral("tutorialPanel"));
@@ -46,6 +47,7 @@ TutorialPanel::TutorialPanel(QWidget *parent)
     m_instruction->setFont(bold);
     m_skip->setFlat(true);
     m_save->hide();
+    m_partsList->hide();
 
     // The texts scroll when the dock is too short for them; the buttons stay in view.
     auto *texts = new QWidget;
@@ -70,11 +72,13 @@ TutorialPanel::TutorialPanel(QWidget *parent)
     buttons->addWidget(m_next);
     layout->addLayout(buttons);
     layout->addWidget(m_save);
+    layout->addWidget(m_partsList);
     layout->addWidget(m_skip, 0, Qt::AlignLeft);
 
     connect(m_back, &QPushButton::clicked, this, &TutorialPanel::backClicked);
     connect(m_next, &QPushButton::clicked, this, &TutorialPanel::nextClicked);
     connect(m_save, &QPushButton::clicked, this, &TutorialPanel::saveClicked);
+    connect(m_partsList, &QPushButton::clicked, this, &TutorialPanel::partsListClicked);
     connect(m_skip, &QPushButton::clicked, this, &TutorialPanel::skipClicked);
 }
 
@@ -90,6 +94,7 @@ void TutorialPanel::setStep(int step, int count, const QString &title, const QSt
     m_next->setText(last ? tr("Finish") : tr("Next"));
     m_save->setText(tr("Save…"));
     m_save->setVisible(last);
+    m_partsList->setText(tr("Parts list"));
     m_skip->setText(tr("Skip tutorial"));
 }
 
@@ -101,4 +106,14 @@ QPushButton *TutorialPanel::nextButton() const
 QPushButton *TutorialPanel::saveButton() const
 {
     return m_save;
+}
+
+void TutorialPanel::showPartsListButton(bool shown)
+{
+    m_partsList->setVisible(shown);
+}
+
+QPushButton *TutorialPanel::partsListButton() const
+{
+    return m_partsList;
 }

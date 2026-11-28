@@ -139,6 +139,8 @@ QString instructionText(const Tutorial &tutorial, const Project &project,
                 ? text + QLatin1Char(' ') + TutorialText::tr("Time is paused: press ×10.")
                 : text;
     }
+    case Kind::OpenPartsList:
+        return TutorialText::tr("Open the parts list.");
     case Kind::Save:
         break;
     }

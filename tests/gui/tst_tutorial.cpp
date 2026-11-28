@@ -174,6 +174,9 @@ private slots:
     void surgeKeepsTheLoadsInView();
     void ringsKeepTheirWidthZoomedOut();
     void fitAfterTheTutorialFitsThePanel();
+    void partsListStepRingsItsButton();
+    void partsListStepByViewMenu();
+    void partsListStepWithListAlreadyOpen();
     void roadmapScenarioWalksTheTutorial();
     void scenarioInKazakhAndEnglish();
 
@@ -238,6 +241,8 @@ private:
     void deleteWireOnRing();
     // Clicks the one ringed widget, which must be the one expected.
     void clickRingedWidget(QWidget *expected);
+    // View → Parts list, by keyboard: a repeated click on one menu item can be ignored offscreen.
+    void openPartsListFromViewMenu();
     // Every text of the panel shows whole: each label as tall as its wrapped lines and in view
     // without scrolling, each button as wide as its text.
     void checkTextsShowWhole();
@@ -611,6 +616,17 @@ void TestTutorial::clickRingedWidget(QWidget *expected)
     QTest::mouseClick(expected, Qt::LeftButton);
 }
 
+void TestTutorial::openPartsListFromViewMenu()
+{
+    auto *viewMenu = named<QMenu>("viewMenu");
+    clickMenuBarItem(*window, viewMenu);
+    auto *action = named<QAction>("partsListAction");
+    for (int i = 0; i < 5 && viewMenu->activeAction() != action; ++i)
+        QTest::keyClick(viewMenu, Qt::Key_Down);
+    QCOMPARE(viewMenu->activeAction(), action);
+    QTest::keyClick(viewMenu, Qt::Key_Return);
+}
+
 void TestTutorial::checkTextsShowWhole()
 {
     QCoreApplication::processEvents(); // the panel's relayout is posted
@@ -656,7 +672,7 @@ void TestTutorial::startShowsStepOne()
     QVERIFY(dock->isVisible());
     QCOMPARE(window->dockWidgetArea(dock), Qt::RightDockWidgetArea);
     QVERIFY(dock->geometry().bottom() <= named<QDockWidget>("propertiesDock")->geometry().top());
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 1 of 18"));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 1 of 19"));
     QVERIFY(!named<QPushButton>("tutorialBackButton")->isEnabled());
     QCOMPARE(text("tutorialTitleLabel"), embeddedTutorial().at(0).title);
     QCOMPARE(text("tutorialTextLabel"), embeddedTutorial().at(0).text);
@@ -675,12 +691,12 @@ void TestTutorial::nextDoesTheStepThenGoesOn()
     Project &project = window->project();
     QVERIFY(start(0));
     click("tutorialNextButton");
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 2 of 18"));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 2 of 19"));
     QVERIFY(project.devices().isEmpty());
     QCOMPARE(instruction(), QStringLiteral("Drag Breaker 2P C40 onto the ringed place."));
 
     click("tutorialNextButton");
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 2 of 18"));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 2 of 19"));
     QCOMPARE(project.devices().size(), 1);
     QCOMPARE(project.designation(project.devices()[0].id), QStringLiteral("QF1"));
     QCOMPARE(project.devices()[0].module, 0);
@@ -688,7 +704,7 @@ void TestTutorial::nextDoesTheStepThenGoesOn()
     screenshot(QStringLiteral("result"));
 
     click("tutorialNextButton");
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 3 of 18"));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 3 of 19"));
     QVERIFY(named<QPushButton>("tutorialBackButton")->isEnabled());
     // The learner places KV1, which the undo history records.
     drop("voltage-relay-63", 2, 2);
@@ -696,7 +712,7 @@ void TestTutorial::nextDoesTheStepThenGoesOn()
     QCOMPARE(window->undoStack().count(), 1);
 
     click("tutorialBackButton");
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 2 of 18"));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 2 of 19"));
     QVERIFY(project.devices().isEmpty());
     QCOMPARE(window->undoStack().count(), 0);
 }
@@ -738,7 +754,7 @@ void TestTutorial::nextDrawsWiresAndBackRebuildsBurns()
 
     QVERIFY(start(16));
     click("tutorialBackButton");
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 16 of 18"));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 16 of 19"));
     QVERIFY(hasWire(QStringLiteral("QF1:2"), QStringLiteral("QD1:1"), 10));
     for (const char *load :
          { "ceiling-lamp#1", "ceiling-lamp#2", "tv#1", "air-conditioner#1", "microwave#1" })
@@ -762,7 +778,7 @@ void TestTutorial::backDropsStaleConditions()
     QVERIFY2(message().startsWith(QStringLiteral("QF3 tripped")), qPrintable(message()));
 
     click("tutorialBackButton");
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 12 of 18"));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 12 of 19"));
     QVERIFY2(!message().contains(QStringLiteral("QF3")), qPrintable(message()));
 }
 
@@ -780,7 +796,7 @@ void TestTutorial::helpTutorialRestartsWhileRunning()
 
     QVERIFY(!opensDialog([this] { chooseTutorial(); }));
     QVERIFY(window->isTutorialRunning());
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 1 of 18"));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 1 of 19"));
     QVERIFY(project.devices().isEmpty());
     QVERIFY(project.wires().isEmpty());
     QVERIFY(project.loads().isEmpty());
@@ -840,7 +856,7 @@ void TestTutorial::languageSwitchKeepsTheStep()
     clickMenuItem(languageMenu, named<QAction>("languageAction_ru"));
     QCOMPARE(currentLanguage(), Language::Russian);
     QCOMPARE(tutorial().step(), 5);
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Шаг 6 из 18"));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Шаг 6 из 19"));
     const TutorialStep &step = embeddedTutorial().at(5);
     QCOMPARE(text("tutorialTitleLabel"), tutorialText(step.title));
     QVERIFY(text("tutorialTitleLabel") != step.title);
@@ -879,8 +895,8 @@ void TestTutorial::pausedWaitSaysSoAndNextStillWorks()
 
 void TestTutorial::lastStepOffersSave()
 {
-    QVERIFY(start(17));
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 18 of 18"));
+    QVERIFY(start(18));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 19 of 19"));
     QCOMPARE(named<QPushButton>("tutorialNextButton")->text(), QStringLiteral("Finish"));
     QVERIFY(named<QPushButton>("tutorialSaveButton")->isVisible());
     QCOMPARE(named<QPushButton>("tutorialSaveButton")->text(), QStringLiteral("Save…"));
@@ -923,7 +939,7 @@ void TestTutorial::helpTutorialAsksFirst()
             [this] { chooseTutorial(); }, "saveChangesBox");
     QVERIFY(asked);
     QVERIFY(window->isTutorialRunning());
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 1 of 18"));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 1 of 19"));
     QVERIFY(window->project().devices().isEmpty());
 }
 
@@ -968,7 +984,7 @@ void TestTutorial::skipNoKeepsGoing()
 
 void TestTutorial::finishWithoutSaving()
 {
-    QVERIFY(start(17));
+    QVERIFY(start(18));
     QCOMPARE(named<QPushButton>("tutorialNextButton")->text(), QStringLiteral("Finish"));
     click("tutorialNextButton");
     QTRY_VERIFY(!named<QDockWidget>("tutorialDock"));
@@ -979,7 +995,7 @@ void TestTutorial::finishWithoutSaving()
 
 void TestTutorial::saveAtTheEnd()
 {
-    QVERIFY(start(17));
+    QVERIFY(start(18));
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("panel.panel"));
@@ -1002,7 +1018,7 @@ void TestTutorial::progressIsSaved()
     QVERIFY(start(0));
     for (int i = 0; i < 20 && controller->tutorial().step() < 4; ++i)
         click("tutorialNextButton");
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 5 of 18"));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 5 of 19"));
     QCOMPARE(Settings::savedTutorialStep(), std::optional<int>(4));
 }
 
@@ -1012,7 +1028,7 @@ void TestTutorial::launchResumesAtTheSavedStep()
     startTutorialOnLaunch(*window);
     controller = window->findChild<TutorialController *>();
     QVERIFY(controller);
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 12 of 18"));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 12 of 19"));
     QCOMPARE(window->project().devices().size(), 6);
     QCOMPARE(window->project().wires().size(), 29);
     for (const PlacedLoad &load : window->project().loads())
@@ -1030,14 +1046,14 @@ void TestTutorial::resumeOutOfRangeStartsOver()
     startTutorialOnLaunch(*window);
     controller = window->findChild<TutorialController *>();
     QVERIFY(controller);
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 1 of 18"));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 1 of 19"));
 }
 
 void TestTutorial::launchStartsWhenNeverEnded()
 {
     startTutorialOnLaunch(*window);
     QVERIFY(window->isTutorialRunning());
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 1 of 18"));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 1 of 19"));
 }
 
 void TestTutorial::launchDoesNothingWhenEnded()
@@ -1082,7 +1098,7 @@ void TestTutorial::firstLaunchOpensTheTutorial()
     askLanguageOnFirstLaunch();
     startTutorialOnLaunch(*window);
     QVERIFY(window->isTutorialRunning());
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Шаг 1 из 18"));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Шаг 1 из 19"));
     QCoreApplication::processEvents();
     saveScreenshot(*window, "f11", "first-launch");
 }
@@ -1201,9 +1217,44 @@ void TestTutorial::ringsMarkEachKind()
     QCOMPARE(controller->ringTargets().widgets,
              QList<QWidget *>{ toolButton("simulationToolBar", "surgeAction") });
 
-    QVERIFY(start(17));
+    QVERIFY(start(18));
     QCOMPARE(controller->ringTargets().widgets,
              QList<QWidget *>{ named<QPushButton>("tutorialSaveButton") });
+}
+
+void TestTutorial::partsListStepRingsItsButton()
+{
+    QVERIFY(start(17));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Step 18 of 19"));
+    auto *button = named<QPushButton>("tutorialPartsListButton");
+    QVERIFY(button && button->isVisible());
+    QCOMPARE(button->text(), QStringLiteral("Parts list"));
+    QCOMPARE(controller->ringTargets().widgets, QList<QWidget *>{ button });
+    QCOMPARE(instruction(), QStringLiteral("Open the parts list."));
+    screenshot(QStringLiteral("parts-list"));
+    QTest::mouseClick(button, Qt::LeftButton);
+    QVERIFY(named<QDockWidget>("partsListDock")->isVisible());
+    QVERIFY(tutorial().isStepDone());
+}
+
+void TestTutorial::partsListStepByViewMenu()
+{
+    QVERIFY(start(17));
+    QVERIFY(!tutorial().isStepDone());
+    openPartsListFromViewMenu();
+    QVERIFY(tutorial().isStepDone());
+}
+
+void TestTutorial::partsListStepWithListAlreadyOpen()
+{
+    openPartsListFromViewMenu();
+    auto *dock = named<QDockWidget>("partsListDock");
+    QVERIFY(dock->isVisible());
+    QVERIFY(start(17));
+    QVERIFY(!tutorial().isStepDone());
+    clickRingedWidget(named<QPushButton>("tutorialPartsListButton"));
+    QVERIFY(tutorial().isStepDone());
+    QVERIFY(dock->isVisible());
 }
 
 void TestTutorial::waitHasNoRing()
@@ -1497,7 +1548,7 @@ void TestTutorial::fitAfterTheTutorialFitsThePanel()
     QVERIFY(!canvas->viewport()->rect().contains(canvas->mapFromScene(spot).boundingRect()));
 }
 
-// All 18 steps in Russian by the learner's own drags and clicks, following the rings; Next only
+// All 19 steps in Russian by the learner's own drags and clicks, following the rings; Next only
 // once a step is done. Each step's actions and facts are a function, so that a failed check stops
 // the walk.
 void TestTutorial::roadmapScenarioWalksTheTutorial()
@@ -1509,7 +1560,7 @@ void TestTutorial::roadmapScenarioWalksTheTutorial()
     chooseTutorial();
     controller = window->findChild<TutorialController *>();
     QVERIFY(controller);
-    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Шаг 1 из 18"));
+    QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Шаг 1 из 19"));
 
     const auto placedAt = [&](const char *designation, int module) {
         const PlacedDevice *device = project.device(id(QString::fromLatin1(designation)));
@@ -1708,6 +1759,14 @@ void TestTutorial::roadmapScenarioWalksTheTutorial()
             for (const char *load : loads)
                 QVERIFY2(!simulation.isBurned(id(QString::fromLatin1(load))), load);
         },
+        // 18 Parts list
+        [&] {
+            auto *dock = named<QDockWidget>("partsListDock");
+            clickRingedWidget(named<QPushButton>("tutorialPartsListButton"));
+            QVERIFY(dock->isVisible());
+            QVERIFY(tutorial().isStepDone());
+            checkTextsShowWhole();
+        },
     };
     for (int number = 1; number <= steps.size(); ++number) {
         steps.at(number - 1)();
@@ -1716,17 +1775,17 @@ void TestTutorial::roadmapScenarioWalksTheTutorial()
         goOn(number);
         if (QTest::currentTestFailed())
             return;
-        QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Шаг %1 из 18").arg(number + 1));
+        QCOMPARE(text("tutorialStepLabel"), QStringLiteral("Шаг %1 из 19").arg(number + 1));
     }
 
-    // 18 Done: saving ends the tutorial.
+    // 19 Done: saving ends the tutorial.
     auto *save = named<QPushButton>("tutorialSaveButton");
     QCOMPARE(named<QPushButton>("tutorialNextButton")->text(), QStringLiteral("Завершить"));
     QCOMPARE(controller->ringTargets().widgets, QList<QWidget *>{ save });
     checkTextsShowWhole();
     if (QTest::currentTestFailed())
         return;
-    QVERIFY(saveScreenshot(*window, "f11", "step-18"));
+    QVERIFY(saveScreenshot(*window, "f11", "step-19"));
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("panel.panel"));
@@ -1768,7 +1827,7 @@ void TestTutorial::scenarioInKazakhAndEnglish()
         const char *code;
         const char *stepLabel; // of step 6
     };
-    for (const Case &language : { Case{ "kk", "Қадам 6 / 18" }, Case{ "en", "Step 6 of 18" } }) {
+    for (const Case &language : { Case{ "kk", "Қадам 6 / 19" }, Case{ "en", "Step 6 of 19" } }) {
         const QString code = QString::fromLatin1(language.code);
         chooseLanguage(code);
         for (const int number : { 6, 11, 15, 17 }) {
