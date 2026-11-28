@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/appsetup.h"
 #include "app/canvasview.h"
+#include "app/editorscene.h"
 #include "app/language.h"
 #include "app/mainwindow.h"
 #include "app/partslistpanel.h"
@@ -36,10 +37,10 @@
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTest>
-#include <QTimer>
 #include <QTextDocument>
 #include <QTextFrame>
 #include <QTextTable>
+#include <QTimer>
 
 #include <functional>
 #include <map>
@@ -119,7 +120,6 @@ QByteArray readAll(const QString &path)
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
 
-
 void setWireMaterial(Project &project, const QString &from, const QString &to, double section,
                      Material material)
 {
@@ -183,6 +183,7 @@ private slots:
     void exportNameKeepsDottedProjectName();
     void failedWriteShowsMessage();
     void dockTranslates();
+    void scenarioTutorialPanel();
 
 private:
     void createWindow();
@@ -208,6 +209,8 @@ private:
     // The wire rows from the project's wires with no load end, as the table shows them.
     static QList<QStringList> wireRows(const Project &p, const QLocale &locale,
                                        const QStringList &colours);
+    // The EKF table's rows for the project panel(), as the table shows them in English.
+    static QList<QStringList> ekfRows(const Project &p);
     QTemporaryDir folder;
     QTemporaryDir qtSettings;
 };
@@ -246,13 +249,9 @@ QList<QStringList> TestPartsList::wireRows(const Project &p, const QLocale &loca
     return rows;
 }
 
-void TestPartsList::tableTexts()
+QList<QStringList> TestPartsList::ekfRows(const Project &p)
 {
-    const auto p = panel();
-    const PartsTable table = partsTable(*p, partsList(*p, u"EKF"_s), true);
-    QCOMPARE(table.header, (QStringList{ u"Item"_s, u"Designation"_s, u"Modules"_s,
-                                         u"Quantity"_s, u"Unit"_s, u"Model"_s, u"Article"_s }));
-    QList<QStringList> expected{
+    QList<QStringList> rows{
         { u"Enclosure, 12 modules, with N and PE bars"_s, u""_s, u"12"_s, u"1"_s, u"pcs"_s, u""_s,
           u""_s },
         { u"Circuit breaker 2P C40"_s, u"QF1"_s, u"2"_s, u"1"_s, u"pcs"_s, u"ВА 47-63N 2P C40"_s,
@@ -270,8 +269,18 @@ void TestPartsList::tableTexts()
         { u"Cable 3×1.5 mm²"_s, u""_s, u""_s, u"30.0"_s, u"m"_s, u""_s, u""_s },
         { u"Cable 3×2.5 mm²"_s, u""_s, u""_s, u"60.0"_s, u"m"_s, u""_s, u""_s },
     };
-    expected += wireRows(*p, QLocale(QLocale::English),
-                         { u"brown"_s, u"blue"_s, u"yellow-green"_s });
+    rows += wireRows(p, QLocale(QLocale::English), { u"brown"_s, u"blue"_s, u"yellow-green"_s });
+    return rows;
+}
+
+void TestPartsList::tableTexts()
+{
+    const auto p = panel();
+    const PartsTable table = partsTable(*p, partsList(*p, u"EKF"_s), true);
+    QCOMPARE(table.header,
+             (QStringList{ u"Item"_s, u"Designation"_s, u"Modules"_s, u"Quantity"_s, u"Unit"_s,
+                           u"Model"_s, u"Article"_s }));
+    const QList<QStringList> expected = ekfRows(*p);
     QCOMPARE(table.rows, expected);
     QCOMPARE(table.rows.at(10).first(), u"Wire 6 mm², brown"_s);
 }
@@ -313,9 +322,8 @@ void TestPartsList::russianTexts()
     QVERIFY(items.contains(u"Потолочный светильник, 10 Вт"_s));
     QVERIFY(table.rows.contains(
             QStringList{ u"Кабель 3×1,5 mm²"_s, u""_s, u""_s, u"30,0"_s, u"м"_s, u""_s, u""_s }));
-    QVERIFY(std::ranges::any_of(items, [](const QString &i) {
-        return i.startsWith(u"Провод 6 mm², коричневый"_s);
-    }));
+    QVERIFY(std::ranges::any_of(
+            items, [](const QString &i) { return i.startsWith(u"Провод 6 mm², коричневый"_s); }));
 }
 
 void TestPartsList::documentHasTitleAndRows()
@@ -326,9 +334,9 @@ void TestPartsList::documentHasTitleAndRows()
     QVERIFY(text.contains(u"Parts list"_s));
     QVERIFY(text.contains(u"Project: Flat 12"_s));
     QVERIFY(text.contains(u"Brand: EKF"_s));
-    QVERIFY(text.contains(u"Date: "_s
-                          + QLocale(QLocale::English)
-                                    .toString(QDate::currentDate(), QLocale::ShortFormat)));
+    QVERIFY(text.contains(
+            u"Date: "_s
+            + QLocale(QLocale::English).toString(QDate::currentDate(), QLocale::ShortFormat)));
     QVERIFY(text.contains(u"ВА 47-63N 2P C40"_s));
     const QString noBrand = partsListDocument(u"Flat 12"_s, u""_s, table)->toPlainText();
     QVERIFY(!noBrand.contains(u"Brand:"_s));
@@ -337,8 +345,8 @@ void TestPartsList::documentHasTitleAndRows()
 void TestPartsList::pdfIsA4()
 {
     const auto p = panel();
-    const auto doc = partsListDocument(
-            u"Flat 12"_s, u"EKF"_s, partsTable(*p, partsList(*p, u"EKF"_s), true));
+    const auto doc = partsListDocument(u"Flat 12"_s, u"EKF"_s,
+                                       partsTable(*p, partsList(*p, u"EKF"_s), true));
     const QString path = folder.filePath(u"list.pdf"_s);
     QCOMPARE(writePartsListPdf(path, *doc), QString());
     const QByteArray bytes = pdfBytes(path);
@@ -376,8 +384,8 @@ void TestPartsList::documentIsBlackOnWhiteInDarkTheme()
     clearSettings();
     setupApplication(*qApp);
     const auto p = panel();
-    const auto doc = partsListDocument(
-            u"Flat 12"_s, u"EKF"_s, partsTable(*p, partsList(*p, u"EKF"_s), true));
+    const auto doc = partsListDocument(u"Flat 12"_s, u"EKF"_s,
+                                       partsTable(*p, partsList(*p, u"EKF"_s), true));
     QImage image(doc->size().toSize(), QImage::Format_RGB32);
     image.fill(Qt::white);
     QPainter painter(&image);
@@ -498,8 +506,8 @@ void TestPartsList::followsTheDesign()
     QVERIFY(row >= 0);
     QCOMPARE(table->item(row, 0)->text(), u"Circuit breaker 1P C16"_s);
 
-    const QString id = window->project().addDevice(
-            deviceFromPreset(preset(u"breaker-1p-c16"_s), 0, 9));
+    const QString id
+            = window->project().addDevice(deviceFromPreset(preset(u"breaker-1p-c16"_s), 0, 9));
     QVERIFY(!id.isEmpty());
     row = rowWith(u"QF3, QF4, QF5"_s);
     QVERIFY(row >= 0);
@@ -568,12 +576,10 @@ void TestPartsList::saveCsvByDialog()
     chooseComboItem(named<QComboBox>("brandCombo"), u"EKF"_s);
     const bool modified = window->isWindowModified();
     const QString path = folder.filePath(u"list.csv"_s);
-    QVERIFY(onModal<QFileDialog>([&](QFileDialog &dialog) { typeInFileDialog(dialog, path); },
-                                 [&] {
-                                     QTest::mouseClick(named<QPushButton>("saveCsvButton"),
-                                                       Qt::LeftButton);
-                                 },
-                                 "exportCsvDialog"));
+    QVERIFY(onModal<QFileDialog>(
+            [&](QFileDialog &dialog) { typeInFileDialog(dialog, path); },
+            [&] { QTest::mouseClick(named<QPushButton>("saveCsvButton"), Qt::LeftButton); },
+            "exportCsvDialog"));
     const QByteArray bytes = readAll(path);
     QVERIFY(bytes.startsWith("\xEF\xBB\xBF"));
     const QStringList lines = QString::fromUtf8(bytes.mid(3)).split(u"\r\n"_s);
@@ -590,12 +596,10 @@ void TestPartsList::savePdfByDialog()
     chooseComboItem(named<QComboBox>("brandCombo"), u"EKF"_s);
     const bool modified = window->isWindowModified();
     const QString path = folder.filePath(u"dialog.pdf"_s);
-    QVERIFY(onModal<QFileDialog>([&](QFileDialog &dialog) { typeInFileDialog(dialog, path); },
-                                 [&] {
-                                     QTest::mouseClick(named<QPushButton>("savePdfButton"),
-                                                       Qt::LeftButton);
-                                 },
-                                 "exportPdfDialog"));
+    QVERIFY(onModal<QFileDialog>(
+            [&](QFileDialog &dialog) { typeInFileDialog(dialog, path); },
+            [&] { QTest::mouseClick(named<QPushButton>("savePdfButton"), Qt::LeftButton); },
+            "exportPdfDialog"));
     QVERIFY(readAll(path).startsWith("%PDF"));
     QCOMPARE(window->isWindowModified(), modified);
 }
@@ -677,8 +681,127 @@ void TestPartsList::dockTranslates()
     clickMenuItem(languageMenu, named<QAction>("languageAction_ru"));
     QCOMPARE(named<QDockWidget>("partsListDock")->windowTitle(), u"Список материалов"_s);
     QCOMPARE(named<QComboBox>("brandCombo")->itemText(0), u"Любой производитель"_s);
-    QCOMPARE(named<QTableWidget>("partsTable")->horizontalHeaderItem(0)->text(),
-             u"Наименование"_s);
+    QCOMPARE(named<QTableWidget>("partsTable")->horizontalHeaderItem(0)->text(), u"Наименование"_s);
+}
+
+void TestPartsList::scenarioTutorialPanel()
+{
+    const auto expectedProject = panel();
+    relayPanelInWindow();
+    openPartsList();
+    auto *table = named<QTableWidget>("partsTable");
+    auto *brand = named<QComboBox>("brandCombo");
+    auto tableRows = [&] {
+        QList<QStringList> rows;
+        for (int r = 0; r < table->rowCount(); ++r) {
+            QStringList row;
+            for (int c = 0; c < table->columnCount(); ++c)
+                row << table->item(r, c)->text();
+            rows.append(row);
+        }
+        return rows;
+    };
+    auto deviceRowsHaveProducts = [&](bool all) {
+        for (int r = 0; r < table->rowCount(); ++r) {
+            if (table->item(r, 1)->text().isEmpty())
+                continue;
+            const bool has
+                    = !table->item(r, 5)->text().isEmpty() && !table->item(r, 6)->text().isEmpty();
+            if (all ? !has : (has == (table->item(r, 1)->text() == u"KV1"_s)))
+                return false;
+        }
+        return true;
+    };
+
+    // 1. Any brand
+    QCOMPARE(brand->currentText(), u"Any brand"_s);
+    QList<QStringList> expected = ekfRows(*expectedProject);
+    for (QStringList &row : expected)
+        row[5] = row[6] = u""_s;
+    QCOMPARE(tableRows(), expected);
+    QVERIFY(saveScreenshot(*window, "f13-scenario", "1-any"));
+
+    // 2. EKF
+    chooseComboItem(brand, u"EKF"_s);
+    QVERIFY(deviceRowsHaveProducts(true));
+    QVERIFY(saveScreenshot(*window, "f13-scenario", "2-ekf"));
+
+    // 3. IEK: only KV1 has no product
+    chooseComboItem(brand, u"IEK"_s);
+    QVERIFY(deviceRowsHaveProducts(false));
+    QCOMPARE(table->item(rowWith(u"KV1"_s), 5)->text(), u""_s);
+
+    // 4. Delete Socket 4 with the Delete key
+    auto *scene = qobject_cast<EditorScene *>(canvas->scene());
+    const PlacedLoad *socket = window->project().load(u"l6"_s);
+    QVERIFY(socket);
+    const LoadType *type = window->project().catalog().loadType(socket->type);
+    const QPointF centre = QRectF(window->project().loadPosition(*socket), type->size).center();
+    canvas->centerOn(centre);
+    QTest::mouseClick(canvas->viewport(), Qt::LeftButton, {}, viewportPoint(canvas, centre));
+    QCOMPARE(scene->selectedLoadId(), u"l6"_s);
+    canvas->setFocus();
+    QTest::keyClick(canvas, Qt::Key_Delete);
+    QVERIFY(!window->project().load(u"l6"_s));
+    auto itemRow = [&](const QString &item) {
+        for (int r = 0; r < table->rowCount(); ++r) {
+            if (table->item(r, 0)->text() == item)
+                return r;
+        }
+        return -1;
+    };
+    int row = itemRow(u"Cable 3×2.5 mm²"_s);
+    QVERIFY(row >= 0);
+    QCOMPARE(table->item(row, 3)->text(), u"45.0"_s);
+    row = itemRow(u"Double socket"_s);
+    QVERIFY(row >= 0);
+    QCOMPARE(table->item(row, 3)->text(), u"3"_s);
+    QVERIFY(saveScreenshot(*window, "f13-scenario", "4-deleted"));
+
+    // 5. Save both
+    const QString csv = folder.filePath(u"scenario.csv"_s);
+    const QString pdf = folder.filePath(u"scenario.pdf"_s);
+    QVERIFY(onModal<QFileDialog>(
+            [&](QFileDialog &dialog) { typeInFileDialog(dialog, csv); },
+            [&] { QTest::mouseClick(named<QPushButton>("saveCsvButton"), Qt::LeftButton); },
+            "exportCsvDialog"));
+    QVERIFY(onModal<QFileDialog>(
+            [&](QFileDialog &dialog) { typeInFileDialog(dialog, pdf); },
+            [&] { QTest::mouseClick(named<QPushButton>("savePdfButton"), Qt::LeftButton); },
+            "exportPdfDialog"));
+    const QByteArray csvBytes = readAll(csv);
+    QVERIFY(csvBytes.startsWith("\xEF\xBB\xBF"));
+    const QStringList lines = QString::fromUtf8(csvBytes.mid(3)).split(u"\r\n"_s);
+    QCOMPARE(lines.value(0), u"Item;Designation;Modules;Quantity;Unit;Model;Article"_s);
+    QVERIFY(std::ranges::any_of(lines, [](const QString &l) {
+        return l.startsWith(u"Circuit breaker 2P C40;QF1;2;1;pcs;"_s) && !l.endsWith(u";;"_s);
+    }));
+    QVERIFY(lines.contains(u"Double socket;;;3;pcs;;"_s));
+    QVERIFY(lines.contains(u"Cable 3×2.5 mm²;;;45.0;m;;"_s));
+    const QByteArray pdfData = readAll(pdf);
+    QVERIFY(pdfData.startsWith("%PDF"));
+    const QRegularExpression box(uR"(/MediaBox \[0 0 ([\d.]+) ([\d.]+)\])"_s);
+    const auto match = box.match(QString::fromLatin1(pdfData));
+    QVERIFY(match.hasMatch());
+    QVERIFY(qAbs(match.captured(1).toDouble() - 595.28) < 1);
+    QVERIFY(qAbs(match.captured(2).toDouble() - 841.89) < 1);
+
+    // 6. The brand survives a restart
+    window.reset();
+    createWindow();
+    QCOMPARE(named<QComboBox>("brandCombo")->currentText(), u"IEK"_s);
+
+    // 7. Russian and Kazakh
+    openPartsList();
+    auto *languageMenu = named<QMenu>("languageMenu");
+    clickMenuBarItem(*window, languageMenu);
+    clickMenuItem(languageMenu, named<QAction>("languageAction_ru"));
+    QTest::qWait(50); // the layout follows the new texts on the next event loop turn
+    QVERIFY(saveScreenshot(*window, "f13-scenario", "7-ru"));
+    clickMenuBarItem(*window, languageMenu);
+    clickMenuItem(languageMenu, named<QAction>("languageAction_kk"));
+    QTest::qWait(50);
+    QVERIFY(saveScreenshot(*window, "f13-scenario", "7-kk"));
 }
 
 QTEST_MAIN(TestPartsList)

@@ -27,7 +27,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F11 | Tutorial: single-phase apartment panel | ☑ |
 | F12 | Engineering values | ☑ |
 | F12b | Reading the results | ☑ |
-| F13 | Parts list | ◐ |
+| F13 | Parts list | ☑ |
 | F14 | Panel printout | ☐ |
 | F15 | Single-line diagram | ☐ |
 | F16 | Catalog extension | ☐ |
@@ -330,9 +330,10 @@ CSV, no prices ([0015](adr/0015-exports.md)).
 
 Design: [docs/superpowers/specs/2026-11-28-f13-parts-list-design.md](superpowers/specs/2026-11-28-f13-parts-list-design.md); decisions in [0036](adr/0036-parts-list.md).
 
-**Scenario test:** open parts list for the tutorial fixture, assert rows and
-wire totals; export CSV and PDF to temp, assert files exist and CSV content.
-Screenshot of the table; render PDF page check by size.
+**Scenario test:** open the parts list for the tutorial fixture, assert rows and
+wire totals; pick EKF and IEK; delete a socket and see the table follow;
+export CSV and PDF to temp, assert files exist, the CSV content and the A4 page;
+the brand survives a restart. Screenshots in English, Russian and Kazakh.
 
 ## F14. Panel printout
 
