@@ -287,13 +287,11 @@ void TestPartsList::missingProductLeavesTheRowEmpty()
     smallPanel(project);
     addDevice(project, "voltage-relay-63", 0, 7);
     const QList<PartsRow> ekf = rowsOfKind(partsList(project, u"EKF"_s), Kind::Device);
-    QVERIFY(ekf.last().product);
-    QCOMPARE(ekf.last().product->model, u"MRVA 63A"_s);
-    QCOMPARE(ekf.last().product->article, u"MRVA-63A-v2"_s);
+    QCOMPARE(ekf.last().product.value_or(Product()).model, u"MRVA 63A"_s);
+    QCOMPARE(ekf.last().product.value_or(Product()).article, u"MRVA-63A-v2"_s);
     const QList<PartsRow> iek = rowsOfKind(partsList(project, u"IEK"_s), Kind::Device);
     QVERIFY(!iek.last().product);
-    QVERIFY(iek[3].product);
-    QCOMPARE(iek[3].product->article, u"MVA20-1-016-C"_s);
+    QCOMPARE(iek[3].product.value_or(Product()).article, u"MVA20-1-016-C"_s);
 }
 
 void TestPartsList::curveBHasNoProduct()
@@ -311,8 +309,7 @@ void TestPartsList::matchesAfterRatingEdit()
     smallPanel(project);
     setDeviceParameter(project, u"d4"_s, u"ratedCurrent"_s, QJsonValue(25.0));
     const QList<PartsRow> rows = rowsOfKind(partsList(project, u"EKF"_s), Kind::Device);
-    QVERIFY(rows[2].product);
-    QCOMPARE(rows[2].product->article, u"M634125C"_s);
+    QCOMPARE(rows[2].product.value_or(Product()).article, u"M634125C"_s);
 }
 
 void TestPartsList::residualCurrentAndTypeMustMatch()
@@ -329,8 +326,7 @@ void TestPartsList::residualCurrentAndTypeMustMatch()
     Project project(catalog);
     smallPanel(project);
     const QList<PartsRow> rows = rowsOfKind(partsList(project, u"EKF"_s), Kind::Device);
-    QVERIFY(rows[1].product);
-    QCOMPARE(rows[1].product->article, u"E1026MA4030"_s);
+    QCOMPARE(rows[1].product.value_or(Product()).article, u"E1026MA4030"_s);
 }
 
 void TestPartsList::severalMatchesTakeTheFirst()
@@ -342,8 +338,7 @@ void TestPartsList::severalMatchesTakeTheFirst()
     Project project(catalog);
     smallPanel(project);
     const QList<PartsRow> rows = rowsOfKind(partsList(project, u"EKF"_s), Kind::Device);
-    QVERIFY(rows[3].product);
-    QCOMPARE(rows[3].product->article, u"FIRST"_s);
+    QCOMPARE(rows[3].product.value_or(Product()).article, u"FIRST"_s);
 }
 
 void TestPartsList::loadsCountedAppliancesLeftOut()
