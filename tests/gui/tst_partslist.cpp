@@ -31,6 +31,7 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QSettings>
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTest>
@@ -206,11 +207,14 @@ private:
     static QList<QStringList> wireRows(const Project &p, const QLocale &locale,
                                        const QStringList &colours);
     QTemporaryDir folder;
+    QTemporaryDir qtSettings;
 };
 
 void TestPartsList::initTestCase()
 {
     useTemporarySettings();
+    // Qt's file dialog keeps its own state in the native settings, which stay out of the user's.
+    QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, qtSettings.path());
     Settings::saveLanguage(Language::English);
     setupApplication(*qApp);
 }
