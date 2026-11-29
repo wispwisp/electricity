@@ -53,7 +53,7 @@ constexpr qreal kCurrentChipHeight = 7;
 constexpr qreal kCurrentChipPadding = 1; // beside the text
 constexpr qreal kCurrentChipRadius = 1;
 constexpr qreal kPrintedChipEdgeWidth = 0.3; // the section chip on paper
-constexpr qreal kCurrentLabelGap = 1; // kept around a wire's label
+constexpr qreal kCurrentLabelGap = 1;        // kept around a wire's label
 // From a wire's centre line to a label beside it, clear of the widest wire with its edge.
 constexpr qreal kCurrentLabelAside = 2;
 constexpr qreal kWireCoreReach = 1;   // from a wire's centre line, about half its core
@@ -765,7 +765,8 @@ void LoadItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidge
         painter->translate(m_band.center());
         painter->scale(m_captionScale, m_captionScale);
         painter->setFont(m_font);
-        painter->setPen(m_printed ? QColor(Qt::black) : QApplication::palette().color(QPalette::Text));
+        painter->setPen(m_printed ? QColor(Qt::black)
+                                  : QApplication::palette().color(QPalette::Text));
         const QSizeF band = m_band.size() / m_captionScale;
         painter->drawText(QRectF(QPointF(-band.width() / 2, -band.height() / 2), band),
                           Qt::AlignCenter, m_shownCaption);

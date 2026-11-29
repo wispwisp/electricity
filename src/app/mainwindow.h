@@ -84,7 +84,7 @@ private:
     QString chooseFile(bool save);
     void showFileError(const QString &text);
     // The project's file name without its suffix, or "Untitled".
-    QString projectName() const;
+    [[nodiscard]] QString projectName() const;
     void chooseAndExportPicture();
     void printPanel();
     // Moves the file to the top of the recent list.

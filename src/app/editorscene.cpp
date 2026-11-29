@@ -93,8 +93,7 @@ QString loadCaption(const Project &project, const PlacedLoad &load, const LoadTy
             + QLatin1Char(' ') + QString::number(project.loadNumber(load.id));
 }
 
-EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *parent,
-                         SceneLook look)
+EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *parent, SceneLook look)
     : QGraphicsScene(parent)
     , m_project(project)
     , m_undoStack(undoStack)

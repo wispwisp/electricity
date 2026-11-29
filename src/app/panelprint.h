@@ -23,8 +23,7 @@ struct PageLayout
 };
 
 // The page's printable area, all sizes in one unit (Global Constraints, Page).
-[[nodiscard]] PageLayout layoutPage(QSizeF printable, QSizeF picture, QSizeF titleBlock,
-                                    qreal gap);
+[[nodiscard]] PageLayout layoutPage(QSizeF printable, QSizeF picture, QSizeF titleBlock, qreal gap);
 // A4 with 15 mm margins: portrait or landscape, whichever gives the picture the larger scale in
 // layoutPage with a 5 mm gap; portrait on a tie. titleBlock in mm.
 [[nodiscard]] QPageLayout::Orientation bestOrientation(QSizeF picture, QSizeF titleBlock);

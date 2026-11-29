@@ -31,8 +31,8 @@ constexpr int kPngDpi = 200;
 
 qreal pictureScale(QSizeF printable, QSizeF picture, QSizeF titleBlock, qreal gap)
 {
-    const QRectF area(QPointF(0, 0), QSizeF(printable.width(),
-                                           printable.height() - titleBlock.height() - gap));
+    const QRectF area(QPointF(0, 0),
+                      QSizeF(printable.width(), printable.height() - titleBlock.height() - gap));
     return qMin(area.width() / picture.width(), area.height() / picture.height());
 }
 
@@ -58,18 +58,19 @@ PageLayout layoutPage(QSizeF printable, QSizeF picture, QSizeF titleBlock, qreal
 
 QPageLayout::Orientation bestOrientation(QSizeF picture, QSizeF titleBlock)
 {
-    const qreal portrait = pictureScale(printableMm(QPageLayout::Portrait), picture, titleBlock,
-                                        kGapMm);
-    const qreal landscape = pictureScale(printableMm(QPageLayout::Landscape), picture, titleBlock,
-                                         kGapMm);
+    const qreal portrait
+            = pictureScale(printableMm(QPageLayout::Portrait), picture, titleBlock, kGapMm);
+    const qreal landscape
+            = pictureScale(printableMm(QPageLayout::Landscape), picture, titleBlock, kGapMm);
     return landscape > portrait ? QPageLayout::Landscape : QPageLayout::Portrait;
 }
 
 QStringList titleBlockLines(const Project &project, const QString &projectName, QDate date)
 {
-    QStringList lines{ projectName,
-                       QLocale(languageCode(currentLanguage())).toString(date, QLocale::ShortFormat),
-                       PanelPrint::tr("Wire sections in mm²") };
+    QStringList lines{
+        projectName, QLocale(languageCode(currentLanguage())).toString(date, QLocale::ShortFormat),
+        PanelPrint::tr("Wire sections in mm²")
+    };
     for (const Wire &wire : project.wires())
         if (wire.material == Material::Aluminium) {
             lines << PanelPrint::tr("Al: aluminium");
@@ -79,8 +80,10 @@ QStringList titleBlockLines(const Project &project, const QString &projectName, 
 }
 
 PanelPrint::PanelPrint(Project &project, QString projectName, QDate date)
-    : m_project(project), m_scene(project, m_undoStack, nullptr, SceneLook::Print),
-      m_projectName(std::move(projectName)), m_date(date)
+    : m_project(project)
+    , m_scene(project, m_undoStack, nullptr, SceneLook::Print)
+    , m_projectName(std::move(projectName))
+    , m_date(date)
 {
 }
 
@@ -101,8 +104,8 @@ QRectF PanelPrint::pictureRect() const
 
 QSizeF PanelPrint::titleBlockSize() const
 {
-    const qsizetype lines = titleBlockLines(m_project, m_projectName, m_date).size();
-    return QSizeF(kBlockWidthMm, lines * kLineHeightMm + kBlockPaddingMm);
+    const auto lines = static_cast<qreal>(titleBlockLines(m_project, m_projectName, m_date).size());
+    return { kBlockWidthMm, lines * kLineHeightMm + kBlockPaddingMm };
 }
 
 QPageLayout::Orientation PanelPrint::orientation() const
@@ -114,8 +117,8 @@ void PanelPrint::paint(QPainter &painter, const QRectF &printable)
 {
     const qreal unit = painter.device()->logicalDpiX() / 25.4; // device units per mm
     const QSizeF block = titleBlockSize() * unit;
-    const PageLayout layout = layoutPage(printable.size(), pictureRect().size(), block,
-                                         kGapMm * unit);
+    const PageLayout layout
+            = layoutPage(printable.size(), pictureRect().size(), block, kGapMm * unit);
     painter.save();
     painter.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing
                            | QPainter::SmoothPixmapTransform);
@@ -134,9 +137,10 @@ void PanelPrint::paint(QPainter &painter, const QRectF &printable)
         font.setBold(i == 0);
         font.setPointSizeF(i == 0 ? 11 : 9);
         painter.setFont(font);
-        const QRectF row(frame.left() + inner,
-                         frame.top() + (kBlockPaddingMm / 2 + i * kLineHeightMm) * unit,
-                         frame.width() - 2 * inner, kLineHeightMm * unit);
+        const QRectF row(
+                frame.left() + inner,
+                frame.top() + (kBlockPaddingMm / 2 + static_cast<qreal>(i) * kLineHeightMm) * unit,
+                frame.width() - 2 * inner, kLineHeightMm * unit);
         // The device's own dpi sets the font size, so the metrics are the painter's.
         const QString text = QFontMetricsF(font, painter.device())
                                      .elidedText(lines.at(i), Qt::ElideRight, row.width());
@@ -194,7 +198,6 @@ bool PanelPrint::print(QPrinter &printer)
     if (!painter.begin(&printer))
         return false;
     paint(painter,
-          QRectF(QPointF(0, 0),
-                 printer.pageLayout().paintRectPixels(printer.resolution()).size()));
+          QRectF(QPointF(0, 0), printer.pageLayout().paintRectPixels(printer.resolution()).size()));
     return true;
 }
