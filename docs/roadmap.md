@@ -28,7 +28,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F12 | Engineering values | ☑ |
 | F12b | Reading the results | ☑ |
 | F13 | Parts list | ☑ |
-| F14 | Panel printout | ◐ |
+| F14 | Panel printout | ☑ |
 | F15 | Single-line diagram | ☐ |
 | F16 | Catalog extension | ☐ |
 | F17 | Three-phase panels | ☐ |
@@ -342,8 +342,13 @@ dialog ([0015](adr/0015-exports.md)).
 
 Design: [docs/superpowers/specs/2026-11-28-f14-panel-printout-design.md](superpowers/specs/2026-11-28-f14-panel-printout-design.md); decisions in [0037](adr/0037-panel-printout.md).
 
-**Scenario test:** export PNG/PDF of the tutorial fixture, assert files and
-image size; open the PNG for inspection.
+**Scenario test:** the relay tutorial panel with loads, everything on and QF3
+selected; File → Export panel picture… writes a PNG (A4 at 200 dpi, white
+corner) and a PDF (A4 media box) by the dialog, File → Print… to a file writes
+a PDF, and the canvas stays as it was; a write into a missing folder shows the
+error box; the Russian and Kazakh PNGs are exported; during the tutorial export
+and print work and the step label is unchanged. Screenshots of the live window
+and of the printout in English, Russian and Kazakh.
 
 ## F15. Single-line diagram
 

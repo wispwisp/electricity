@@ -183,8 +183,12 @@ private slots:
     void printCancelledWritesNothing();
     void exportAndPrintWorkDuringTutorial();
     void commandsTranslate();
+    void scenarioTutorialPanel();
 
 private:
+    // The File menu commands through their dialogs, as a user.
+    void exportByDialog(const QString &path);
+    void printByDialogTo(const QString &path);
     void relayPanelInWindow();
     // Triggers a File menu item by clicking it.
     void clickFileItem(const char *name);
@@ -805,6 +809,129 @@ void TestPrintout::commandsTranslate()
     QCoreApplication::sendPostedEvents();
     QCOMPARE(named<QAction>("exportPictureAction")->text(), u"Экспорт изображения щита…"_s);
     QCOMPARE(named<QAction>("printAction")->text(), u"Печать…"_s);
+}
+
+void TestPrintout::exportByDialog(const QString &path)
+{
+    QVERIFY(onModal<QFileDialog>([&](QFileDialog &dialog) { typeInFileDialog(dialog, path); },
+                                 [&] { clickFileItem("exportPictureAction"); },
+                                 "exportPictureDialog"));
+}
+
+void TestPrintout::printByDialogTo(const QString &path)
+{
+    QVERIFY(onModal<QPrintDialog>(
+            [&](QPrintDialog &dialog) {
+                auto *edit = dialog.findChild<QLineEdit *>(u"filename"_s);
+                QVERIFY(edit);
+                edit->setText(path);
+                dialog.accept();
+            },
+            [&] { clickFileItem("printAction"); }, "printDialog"));
+}
+
+void TestPrintout::scenarioTutorialPanel()
+{
+    relayPanelInWindow();
+    Project &project = window->project();
+    for (const PlacedDevice &device : project.devices())
+        window->simulation().setOn(device.id, true);
+    for (const PlacedLoad &load : project.loads())
+        window->simulation().setOn(load.id, true);
+    window->simulation().step(6);
+    auto *scene = qobject_cast<EditorScene *>(window->findChild<QGraphicsView *>()->scene());
+    QVERIFY(scene);
+    scene->select(u"d4"_s);
+    saveScreenshot(*window, u"f14"_s, u"live"_s);
+
+    const auto devicesOn = [&] {
+        int count = 0;
+        for (QGraphicsItem *item : scene->items()) {
+            const auto *device = dynamic_cast<DeviceItem *>(item);
+            count += device && device->isOn();
+        }
+        return count;
+    };
+    // The unit follows the language, so only that a current is shown counts.
+    const auto currentsShown = [&] {
+        for (QGraphicsItem *item : scene->items()) {
+            const auto *wire = dynamic_cast<WireItem *>(item);
+            if (wire && !wire->currentText().isEmpty())
+                return true;
+        }
+        return false;
+    };
+    const int on = devicesOn();
+    QVERIFY(on > 0);
+    QVERIFY(currentsShown());
+    const auto canvasUnchanged = [&] {
+        QCOMPARE(scene->selectedDeviceId(), u"d4"_s);
+        QCOMPARE(devicesOn(), on);
+        QVERIFY(currentsShown());
+    };
+    const QDate today = QDate::currentDate();
+    const PanelPrint print(project, u"Untitled"_s, today);
+
+    // 2. PNG by the dialog
+    const QString png = folder.filePath(u"scenario.png"_s);
+    exportByDialog(png);
+    QImage image(png);
+    QCOMPARE(image.size(), pngSize(print));
+    QCOMPARE(image.pixel(0, 0), QColor(Qt::white).rgb());
+    canvasUnchanged();
+    saveScreenshot(QPixmap::fromImage(image), u"f14"_s, u"printout-en"_s);
+
+    // 3. PDF by the dialog
+    const QString pdf = folder.filePath(u"scenario.pdf"_s);
+    exportByDialog(pdf);
+    const QByteArray pdfData = readAll(pdf);
+    QVERIFY(pdfData.startsWith("%PDF"));
+    const QRegularExpression box(uR"(/MediaBox \[0 0 ([\d.]+) ([\d.]+)\])"_s);
+    const auto match = box.match(QString::fromLatin1(pdfData));
+    QVERIFY(match.hasMatch());
+    const bool portrait = print.orientation() == QPageLayout::Portrait;
+    QVERIFY(qAbs(match.captured(1).toDouble() - (portrait ? 595.28 : 841.89)) < 1);
+    QVERIFY(qAbs(match.captured(2).toDouble() - (portrait ? 841.89 : 595.28)) < 1);
+
+    // 4. Print to a file
+    const QString printed = folder.filePath(u"scenario-print.pdf"_s);
+    printByDialogTo(printed);
+    QVERIFY(readAll(printed).startsWith("%PDF"));
+
+    // 5. A failed write is reported
+    bool result = true;
+    QVERIFY(onModal<QMessageBox>(
+            [](QMessageBox &) {},
+            [&] { result = window->exportPanelPicture(u"/nonexistent-dir/x.png"_s); },
+            "fileErrorBox"));
+    QVERIFY(!result);
+
+    // 6. Russian and Kazakh
+    for (const auto &[language, step] : { std::pair{ Language::Russian, u"printout-ru"_s },
+                                          std::pair{ Language::Kazakh, u"printout-kk"_s } }) {
+        installLanguage(language);
+        QCoreApplication::sendPostedEvents();
+        const QString path = folder.filePath(step + u".png"_s);
+        exportByDialog(path);
+        const QImage translated(path);
+        QCOMPARE(translated.size(), pngSize(print));
+        saveScreenshot(QPixmap::fromImage(translated), u"f14"_s, step);
+        canvasUnchanged();
+    }
+    installLanguage(Language::English);
+    QCoreApplication::sendPostedEvents();
+
+    // 7. During the tutorial the step stays
+    window->startTutorial(5);
+    auto *label = named<QLabel>("tutorialStepLabel");
+    QVERIFY(label);
+    const QString stepText = label->text();
+    QVERIFY(!stepText.isEmpty());
+    exportByDialog(folder.filePath(u"scenario-tutorial.png"_s));
+    QVERIFY(QFile::exists(folder.filePath(u"scenario-tutorial.png"_s)));
+    printByDialogTo(folder.filePath(u"scenario-tutorial.pdf"_s));
+    QVERIFY(QFile::exists(folder.filePath(u"scenario-tutorial.pdf"_s)));
+    QCOMPARE(label->text(), stepText);
 }
 
 QTEST_MAIN(TestPrintout)
