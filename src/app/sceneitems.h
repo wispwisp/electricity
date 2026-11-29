@@ -134,7 +134,6 @@ private:
     bool m_refused = false;
     bool m_on = false;
     bool m_tripped = false;
-    bool m_printed = false;
 };
 
 // A red outline and "!" badge over the supply picture while the stairwell breaker is tripped, as a

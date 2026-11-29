@@ -87,11 +87,6 @@ PanelPrint::PanelPrint(Project &project, QString projectName, QDate date)
 {
 }
 
-EditorScene &PanelPrint::scene()
-{
-    return m_scene;
-}
-
 QRectF PanelPrint::pictureRect() const
 {
     QRectF bounds;
@@ -161,7 +156,8 @@ QString PanelPrint::writePdf(const QString &path)
     writer.setResolution(kPdfDpi);
     QPainter painter;
     if (!painter.begin(&writer))
-        return u"cannot paint the page"_s;
+        return file.error() != QFileDevice::NoError ? file.errorString()
+                                                    : tr("the page couldn't be drawn");
     paint(painter, QRectF(QPointF(0, 0), writer.pageLayout().paintRectPixels(kPdfDpi).size()));
     painter.end();
     if (!file.commit())
@@ -186,7 +182,8 @@ QString PanelPrint::writePng(const QString &path)
     paint(painter, QRectF(image.rect()).adjusted(margin, margin, -margin, -margin));
     painter.end();
     if (!image.save(&file, "PNG"))
-        return u"cannot encode the image"_s;
+        return file.error() != QFileDevice::NoError ? file.errorString()
+                                                    : tr("the image couldn't be written");
     if (!file.commit())
         return file.errorString();
     return {};
@@ -199,5 +196,5 @@ bool PanelPrint::print(QPrinter &printer)
         return false;
     paint(painter,
           QRectF(QPointF(0, 0), printer.pageLayout().paintRectPixels(printer.resolution()).size()));
-    return true;
+    return painter.end();
 }

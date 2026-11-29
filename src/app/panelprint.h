@@ -37,7 +37,6 @@ class PanelPrint
     Q_DECLARE_TR_FUNCTIONS(PanelPrint)
 public:
     PanelPrint(Project &project, QString projectName, QDate date);
-    [[nodiscard]] EditorScene &scene();
     // scene rect of the picture: the united sceneBoundingRect() of every visible top-level
     // item, plus 4 units on every side
     [[nodiscard]] QRectF pictureRect() const;
@@ -49,7 +48,7 @@ public:
     // "" on success, else the reason (QSaveFile's or the painter's)
     [[nodiscard]] QString writePdf(const QString &path);
     [[nodiscard]] QString writePng(const QString &path);
-    // Paints on the printer's page as it is set now; false if painting can't begin.
+    // Paints on the printer's page as it is set now; false if painting can't begin or end.
     bool print(QPrinter &printer);
 
 private:

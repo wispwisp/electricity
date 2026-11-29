@@ -868,6 +868,7 @@ void MainWindow::printPanel()
     QPrinter printer(QPrinter::HighResolution);
     printer.setPageLayout(QPageLayout(QPageSize(QPageSize::A4), print.orientation(),
                                       QMarginsF(15, 15, 15, 15), QPageLayout::Millimeter));
+    printer.setDocName(tr("%1 - panel").arg(projectName()));
     QPrintDialog dialog(&printer, this);
     dialog.setObjectName(QStringLiteral("printDialog"));
     if (dialog.exec() == QDialog::Accepted && !print.print(printer))

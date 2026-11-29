@@ -338,7 +338,6 @@ void DeviceItem::setDevice(const PlacedDevice &device, const QString &designatio
 
 void DeviceItem::setPrinted(bool printed)
 {
-    m_printed = printed;
     m_designationItem->setColor(printed ? QColor(Qt::black) : Theme::enclosureTextColor());
 }
 
