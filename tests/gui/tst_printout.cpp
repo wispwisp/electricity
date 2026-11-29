@@ -16,10 +16,10 @@
 #include "screenshot.h"
 #include "testsettings.h"
 
+#include <QAbstractItemView>
 #include <QAction>
 #include <QApplication>
 #include <QBrush>
-#include <QAbstractItemView>
 #include <QComboBox>
 #include <QDeadlineTimer>
 #include <QDialogButtonBox>
@@ -115,7 +115,8 @@ void typeInFileDialog(QFileDialog &dialog, const QString &path)
     QTest::keyClick(edit, Qt::Key_Return);
 }
 
-// Types path into the print dialog's file field, as a user, then clicks its accept or cancel button.
+// Types path into the print dialog's file field, as a user, then clicks its accept or cancel
+// button.
 void printTo(QPrintDialog &dialog, const QString &path, QDialogButtonBox::ButtonRole role)
 {
     auto *edit = dialog.findChild<QLineEdit *>(u"filename"_s);
@@ -126,8 +127,8 @@ void printTo(QPrintDialog &dialog, const QString &path, QDialogButtonBox::Button
     QVERIFY(box);
     for (QAbstractButton *button : box->buttons())
         if (box->buttonRole(button) == role) {
-                    QTest::mouseClick(button, Qt::LeftButton);
-                    return;
+            QTest::mouseClick(button, Qt::LeftButton);
+            return;
         }
     QFAIL("the print dialog has no such button");
 }
@@ -447,8 +448,8 @@ void TestPrintout::printSceneRelayDisplayIsDark()
 {
     Project project(embeddedCatalog());
     QVERIFY(!project.addDevice(deviceFromPreset(preset("voltage-relay-63"), 0, 2)).isEmpty());
-    for (const auto &[from, to] : { std::pair{ u"supply:L"_s, u"d1:1"_s },
-                                    std::pair{ u"supply:N"_s, u"d1:N1"_s } })
+    for (const auto &[from, to] :
+         { std::pair{ u"supply:L"_s, u"d1:1"_s }, std::pair{ u"supply:N"_s, u"d1:N1"_s } })
         QVERIFY(!project.addWire(Wire{ {}, from, to, 10, project.conductorFor(from, to) })
                          .isEmpty());
     QUndoStack undo;
@@ -836,9 +837,7 @@ void TestPrintout::printByDialog()
     const QString path = folder.filePath(u"dialog-printed.pdf"_s);
     // Qt's own print dialog on Linux without CUPS; its file field is named "filename".
     QVERIFY(onModal<QPrintDialog>(
-            [&](QPrintDialog &dialog) {
-                printTo(dialog, path, QDialogButtonBox::AcceptRole);
-            },
+            [&](QPrintDialog &dialog) { printTo(dialog, path, QDialogButtonBox::AcceptRole); },
             [&] { clickFileItem("printAction"); }, "printDialog"));
     QVERIFY(readAll(path).startsWith("%PDF"));
 }
@@ -848,9 +847,7 @@ void TestPrintout::printCancelledWritesNothing()
     relayPanelInWindow();
     const QString path = folder.filePath(u"printed-cancel.pdf"_s);
     QVERIFY(onModal<QPrintDialog>(
-            [&](QPrintDialog &dialog) {
-                printTo(dialog, path, QDialogButtonBox::RejectRole);
-            },
+            [&](QPrintDialog &dialog) { printTo(dialog, path, QDialogButtonBox::RejectRole); },
             [&] { clickFileItem("printAction"); }, "printDialog"));
     QVERIFY(!QApplication::activeModalWidget());
     QVERIFY(!QFile::exists(path));
@@ -874,9 +871,7 @@ void TestPrintout::exportAndPrintWorkDuringTutorial()
     QVERIFY(QFile::exists(png));
     const QString pdf = folder.filePath(u"tutorial.pdf"_s);
     QVERIFY(onModal<QPrintDialog>(
-            [&](QPrintDialog &dialog) {
-                printTo(dialog, pdf, QDialogButtonBox::AcceptRole);
-            },
+            [&](QPrintDialog &dialog) { printTo(dialog, pdf, QDialogButtonBox::AcceptRole); },
             [&] { clickFileItem("printAction"); }, "printDialog"));
     QVERIFY(QFile::exists(pdf));
     QCOMPARE(label->text(), step);
@@ -901,9 +896,7 @@ void TestPrintout::exportByDialog(const QString &path)
 void TestPrintout::printByDialogTo(const QString &path)
 {
     QVERIFY(onModal<QPrintDialog>(
-            [&](QPrintDialog &dialog) {
-                printTo(dialog, path, QDialogButtonBox::AcceptRole);
-            },
+            [&](QPrintDialog &dialog) { printTo(dialog, path, QDialogButtonBox::AcceptRole); },
             [&] { clickFileItem("printAction"); }, "printDialog"));
 }
 
