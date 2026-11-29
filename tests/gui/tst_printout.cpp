@@ -19,7 +19,10 @@
 #include <QAction>
 #include <QApplication>
 #include <QBrush>
+#include <QAbstractItemView>
+#include <QComboBox>
 #include <QDeadlineTimer>
+#include <QDialogButtonBox>
 #include <QFile>
 #include <QFileDialog>
 #include <QGraphicsScene>
@@ -110,6 +113,23 @@ void typeInFileDialog(QFileDialog &dialog, const QString &path)
     QVERIFY(edit);
     typeText(edit, path);
     QTest::keyClick(edit, Qt::Key_Return);
+}
+
+// Types path into the print dialog's file field, as a user, then clicks its accept or cancel button.
+void printTo(QPrintDialog &dialog, const QString &path, QDialogButtonBox::ButtonRole role)
+{
+    auto *edit = dialog.findChild<QLineEdit *>(u"filename"_s);
+    QVERIFY(edit);
+    edit->clear();
+    typeText(edit, path);
+    auto *box = dialog.findChild<QDialogButtonBox *>();
+    QVERIFY(box);
+    for (QAbstractButton *button : box->buttons())
+        if (box->buttonRole(button) == role) {
+                    QTest::mouseClick(button, Qt::LeftButton);
+                    return;
+        }
+    QFAIL("the print dialog has no such button");
 }
 
 QByteArray readAll(const QString &path)
@@ -388,6 +408,39 @@ void TestPrintout::printSceneShowsDesignNotState()
         QVERIFY2(dynamic_cast<DeviceItem *>(sceneItem(&live, device.id))->isOn(),
                  qPrintable(device.id));
     }
+
+    // A trip and a burned appliance are state too: the panel without the relay, where a surge
+    // reaches the electronics, and a short circuit on a socket.
+    Project faulty(embeddedCatalog());
+    addTutorialDevices(faulty);
+    addTutorialWires(faulty);
+    addTutorialLoads(faulty);
+    QUndoStack undo3;
+    QUndoStack undo4;
+    EditorScene faultyLive(faulty, undo3);
+    for (const PlacedDevice &device : faulty.devices())
+        faultyLive.simulation().setOn(device.id, true);
+    for (const PlacedLoad &load : faulty.loads())
+        faultyLive.simulation().setOn(load.id, true);
+    faultyLive.simulation().step(6);
+    faultyLive.simulation().setFault(u"l3"_s, Fault::ShortCircuit);
+    faultyLive.simulation().step(1);
+    faultyLive.simulation().startSurge();
+    faultyLive.simulation().step(1);
+    bool anyTripped = false;
+    for (const PlacedDevice &device : faulty.devices())
+        anyTripped |= dynamic_cast<DeviceItem *>(sceneItem(&faultyLive, device.id))->isTripped();
+    QVERIFY(anyTripped);
+    bool anyBurned = false;
+    for (const PlacedLoad &load : faulty.loads())
+        anyBurned |= dynamic_cast<LoadItem *>(sceneItem(&faultyLive, load.id))->isBurned();
+    QVERIFY(anyBurned);
+
+    EditorScene faultyPrint(faulty, undo4, nullptr, SceneLook::Print);
+    for (const PlacedDevice &device : faulty.devices())
+        QVERIFY(!dynamic_cast<DeviceItem *>(sceneItem(&faultyPrint, device.id))->isTripped());
+    for (const PlacedLoad &load : faulty.loads())
+        QVERIFY(!dynamic_cast<LoadItem *>(sceneItem(&faultyPrint, load.id))->isBurned());
 }
 
 void TestPrintout::printSceneRelayDisplayIsDark()
@@ -667,8 +720,20 @@ void TestPrintout::exportPngByFilter()
     relayPanelInWindow();
     QVERIFY(onModal<QFileDialog>(
             [&](QFileDialog &dialog) {
-                dialog.selectNameFilter(u"PNG images (*.png)"_s);
-                // the new filter changed the suggested suffix and the selection with it
+                auto *combo = dialog.findChild<QComboBox *>(u"fileTypeCombo"_s);
+                QVERIFY(combo);
+                chooseComboItem(combo, u"PNG images (*.png)"_s);
+                QTRY_VERIFY(!combo->view()->isVisible());
+                QTRY_COMPARE(combo->currentText(), u"PNG images (*.png)"_s);
+                // the new filter changed the suggested suffix and the selection with it; the combo
+                // has the focus now, so the user clicks into the name field
+                auto *field = dialog.findChild<QLineEdit *>(u"fileNameEdit"_s);
+                QVERIFY(field);
+                dialog.activateWindow();
+                QTest::mouseClick(field, Qt::LeftButton);
+                // the offscreen mouse can ignore the click, as for the menu in clickFileItem
+                if (!field->hasFocus())
+                    field->setFocus();
                 QLineEdit *edit = fileNameField(dialog);
                 QVERIFY(edit);
                 edit->selectAll();
@@ -768,14 +833,11 @@ void TestPrintout::failedExportShowsMessage()
 void TestPrintout::printByDialog()
 {
     relayPanelInWindow();
-    const QString path = folder.filePath(u"printed.pdf"_s);
+    const QString path = folder.filePath(u"dialog-printed.pdf"_s);
     // Qt's own print dialog on Linux without CUPS; its file field is named "filename".
     QVERIFY(onModal<QPrintDialog>(
             [&](QPrintDialog &dialog) {
-                auto *edit = dialog.findChild<QLineEdit *>(u"filename"_s);
-                QVERIFY(edit);
-                edit->setText(path);
-                dialog.accept();
+                printTo(dialog, path, QDialogButtonBox::AcceptRole);
             },
             [&] { clickFileItem("printAction"); }, "printDialog"));
     QVERIFY(readAll(path).startsWith("%PDF"));
@@ -787,10 +849,7 @@ void TestPrintout::printCancelledWritesNothing()
     const QString path = folder.filePath(u"printed-cancel.pdf"_s);
     QVERIFY(onModal<QPrintDialog>(
             [&](QPrintDialog &dialog) {
-                auto *edit = dialog.findChild<QLineEdit *>(u"filename"_s);
-                QVERIFY(edit);
-                edit->setText(path);
-                dialog.reject();
+                printTo(dialog, path, QDialogButtonBox::RejectRole);
             },
             [&] { clickFileItem("printAction"); }, "printDialog"));
     QVERIFY(!QApplication::activeModalWidget());
@@ -816,10 +875,7 @@ void TestPrintout::exportAndPrintWorkDuringTutorial()
     const QString pdf = folder.filePath(u"tutorial.pdf"_s);
     QVERIFY(onModal<QPrintDialog>(
             [&](QPrintDialog &dialog) {
-                auto *edit = dialog.findChild<QLineEdit *>(u"filename"_s);
-                QVERIFY(edit);
-                edit->setText(pdf);
-                dialog.accept();
+                printTo(dialog, pdf, QDialogButtonBox::AcceptRole);
             },
             [&] { clickFileItem("printAction"); }, "printDialog"));
     QVERIFY(QFile::exists(pdf));
@@ -846,10 +902,7 @@ void TestPrintout::printByDialogTo(const QString &path)
 {
     QVERIFY(onModal<QPrintDialog>(
             [&](QPrintDialog &dialog) {
-                auto *edit = dialog.findChild<QLineEdit *>(u"filename"_s);
-                QVERIFY(edit);
-                edit->setText(path);
-                dialog.accept();
+                printTo(dialog, path, QDialogButtonBox::AcceptRole);
             },
             [&] { clickFileItem("printAction"); }, "printDialog"));
 }
@@ -888,10 +941,16 @@ void TestPrintout::scenarioTutorialPanel()
     const int on = devicesOn();
     QVERIFY(on > 0);
     QVERIFY(currentsShown());
+    const auto lampLit = [&] {
+        const auto *lamp = dynamic_cast<LoadItem *>(sceneItem(scene, u"l1"_s));
+        return lamp && lamp->isRunning();
+    };
+    QVERIFY(lampLit());
     const auto canvasUnchanged = [&] {
         QCOMPARE(scene->selectedDeviceId(), u"d4"_s);
         QCOMPARE(devicesOn(), on);
         QVERIFY(currentsShown());
+        QVERIFY(lampLit());
     };
     const QDate today = QDate::currentDate();
     const PanelPrint print(project, u"Untitled"_s, today);
