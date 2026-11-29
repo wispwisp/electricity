@@ -1189,6 +1189,10 @@ void EditorScene::syncRelayDisplay(const QString &id, DeviceItem *item)
         return;
     using Look = DeviceItem::DisplayLook;
     Look look = Look::Dark;
+    if (m_look == SceneLook::Print) {
+        item->setDisplay(QString(), look);
+        return;
+    }
     switch (m_simulation->relayState(id)) {
     case RelayState::NoPower:
         break;

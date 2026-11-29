@@ -159,6 +159,7 @@ private slots:
     void printedLoadIsForPaper();
     void printedLabelIsDarkOnWhite();
     void printSceneShowsDesignNotState();
+    void printSceneRelayDisplayIsDark();
     void printSceneLabelsAluminium();
     void printSceneTextIsDark();
     void printSceneEnclosureIsLight();
@@ -387,6 +388,29 @@ void TestPrintout::printSceneShowsDesignNotState()
         QVERIFY2(dynamic_cast<DeviceItem *>(sceneItem(&live, device.id))->isOn(),
                  qPrintable(device.id));
     }
+}
+
+void TestPrintout::printSceneRelayDisplayIsDark()
+{
+    Project project(embeddedCatalog());
+    QVERIFY(!project.addDevice(deviceFromPreset(preset("voltage-relay-63"), 0, 2)).isEmpty());
+    for (const auto &[from, to] : { std::pair{ u"supply:L"_s, u"d1:1"_s },
+                                    std::pair{ u"supply:N"_s, u"d1:N1"_s } })
+        QVERIFY(!project.addWire(Wire{ {}, from, to, 10, project.conductorFor(from, to) })
+                         .isEmpty());
+    QUndoStack undo;
+    QUndoStack undo2;
+    EditorScene live(project, undo);
+    live.simulation().step(6);
+    const auto *liveItem = dynamic_cast<DeviceItem *>(sceneItem(&live, u"d1"_s));
+    QVERIFY(liveItem);
+    QVERIFY(!liveItem->displayText().isEmpty());
+
+    EditorScene print(project, undo2, nullptr, SceneLook::Print);
+    const auto *item = dynamic_cast<DeviceItem *>(sceneItem(&print, u"d1"_s));
+    QVERIFY(item);
+    QVERIFY(item->displayText().isEmpty());
+    QCOMPARE(item->displayLook(), DeviceItem::DisplayLook::Dark);
 }
 
 void TestPrintout::printSceneLabelsAluminium()
