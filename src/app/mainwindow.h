@@ -46,6 +46,9 @@ public:
     // restarts it there while it runs.
     void startTutorial(int step = 0);
     [[nodiscard]] bool isTutorialRunning() const;
+    // Writes the printout to path, a PNG if its suffix is .png (case-insensitively), else a PDF;
+    // false, after the file error box, if it can't.
+    bool exportPanelPicture(const QString &path);
 
 protected:
     bool event(QEvent *event) override;
@@ -80,6 +83,10 @@ private:
     // A file chosen in the open or save dialog; "" if cancelled.
     QString chooseFile(bool save);
     void showFileError(const QString &text);
+    // The project's file name without its suffix, or "Untitled".
+    QString projectName() const;
+    void chooseAndExportPicture();
+    void printPanel();
     // Moves the file to the top of the recent list.
     void addRecentFile(const QString &path);
     void rebuildRecentMenu();
@@ -103,6 +110,8 @@ private:
     QMenu *m_recentMenu = nullptr;
     QAction *m_saveAction = nullptr;
     QAction *m_saveAsAction = nullptr;
+    QAction *m_exportPictureAction = nullptr;
+    QAction *m_printAction = nullptr;
     QAction *m_quitAction = nullptr;
     QMenu *m_editMenu = nullptr;
     QMenu *m_viewMenu = nullptr;

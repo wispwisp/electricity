@@ -2,6 +2,7 @@
 #include "app/appsetup.h"
 #include "app/editorscene.h"
 #include "app/language.h"
+#include "app/mainwindow.h"
 #include "app/panelprint.h"
 #include "app/sceneitems.h"
 #include "app/sectiontext.h"
@@ -11,27 +12,112 @@
 #include "core/project.h"
 #include "core/simulation.h"
 #include "editorhelpers.h"
+#include "menuclicks.h"
 #include "screenshot.h"
 #include "testsettings.h"
 
+#include <QAction>
 #include <QApplication>
 #include <QBrush>
-#include <QGraphicsScene>
-#include <QImage>
+#include <QDeadlineTimer>
 #include <QFile>
+#include <QFileDialog>
+#include <QGraphicsScene>
+#include <QGraphicsView>
+#include <QImage>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMenu>
+#include <QMessageBox>
 #include <QPainter>
 #include <QPixmap>
+#include <QPrintDialog>
 #include <QPrinter>
+#include <QPushButton>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QSvgRenderer>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 #include <QUndoStack>
+
+#include <functional>
+#include <memory>
 
 using namespace Qt::StringLiterals;
 
 namespace {
+constexpr int kModalTimeout = 5000; // ms
+
+// Runs trigger, and callback on the first modal T that shows meanwhile (checked every 10 ms).
+// Returns whether one showed. A modal the callback leaves open is closed; if none shows within
+// kModalTimeout, whatever modal is open is closed instead, so a failed check cannot hang the test.
+// With a name, only a modal of that object name counts.
+template<typename T>
+bool onModal(const std::function<void(T &)> &callback, const std::function<void()> &trigger,
+             const char *name = nullptr)
+{
+    bool found = false;
+    QTimer timer;
+    const QDeadlineTimer deadline(kModalTimeout);
+    QObject::connect(&timer, &QTimer::timeout, &timer, [&] {
+        QWidget *modal = QApplication::activeModalWidget();
+        auto *dialog = qobject_cast<T *>(modal);
+        if (dialog && (!name || dialog->objectName() == QLatin1String(name))) {
+            timer.stop();
+            found = true;
+            callback(*dialog);
+            if (dialog->isVisible())
+                dialog->close();
+        } else if (deadline.hasExpired()) {
+            timer.stop();
+            if (modal)
+                modal->close();
+        }
+    });
+    timer.start(10);
+    trigger();
+    return found;
+}
+
+// QTest::keyClicks handles ASCII; other characters go as key events carrying their text.
+void typeText(QWidget *widget, const QString &text)
+{
+    for (const QChar c : text) {
+        if (c.unicode() < 0x80)
+            QTest::keyClicks(widget, QString(c));
+        else
+            QTest::sendKeyEvent(QTest::Click, widget, Qt::Key_unknown, QString(c), Qt::NoModifier);
+    }
+}
+
+// The file name field once the dialog is the active window and the field has the focus, as for a
+// user; nullptr if that doesn't happen.
+QLineEdit *fileNameField(QFileDialog &dialog)
+{
+    if (!QTest::qWaitForWindowActive(&dialog))
+        return nullptr;
+    auto *edit = dialog.findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
+    // the focus can come a moment after the window is active
+    return edit && QTest::qWaitFor([edit] { return edit->hasFocus(); }) ? edit : nullptr;
+}
+
+// Types path into the file dialog's file name field and presses Return.
+void typeInFileDialog(QFileDialog &dialog, const QString &path)
+{
+    QLineEdit *edit = fileNameField(dialog);
+    QVERIFY(edit);
+    typeText(edit, path);
+    QTest::keyClick(edit, Qt::Key_Return);
+}
+
+QByteArray readAll(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
 QImage renderRegion(QGraphicsScene &scene, const QRectF &source, qreal scale)
 {
     QImage image((source.size() * scale).toSize(), QImage::Format_RGB32);
@@ -85,8 +171,29 @@ private slots:
     void writeFailureReturnsError();
     void largeEnclosureFitsOnePage();
     void emptyProjectExports();
+    void cleanup();
+    void fileMenuHasExportAndPrint();
+    void exportPdfByDialog();
+    void exportPngByFilter();
+    void typedPngSuffixWritesPng();
+    void exportSuggestsProjectName();
+    void exportLeavesCanvasAlone();
+    void failedExportShowsMessage();
+    void printByDialog();
+    void printCancelledWritesNothing();
+    void exportAndPrintWorkDuringTutorial();
+    void commandsTranslate();
 
 private:
+    void relayPanelInWindow();
+    // Triggers a File menu item by clicking it.
+    void clickFileItem(const char *name);
+    template<typename T>
+    T *named(const char *name) const
+    {
+        return window->findChild<T *>(QString::fromLatin1(name));
+    }
+    std::unique_ptr<MainWindow> window;
     static std::unique_ptr<Project> panel()
     {
         auto project = std::make_unique<Project>(embeddedCatalog());
@@ -103,8 +210,7 @@ private:
     }
     static QSize pngSize(const PanelPrint &print)
     {
-        return print.orientation() == QPageLayout::Portrait ? QSize(1654, 2339)
-                                                            : QSize(2339, 1654);
+        return print.orientation() == QPageLayout::Portrait ? QSize(1654, 2339) : QSize(2339, 1654);
     }
     QTemporaryDir folder;
     QTemporaryDir qtSettings;
@@ -452,8 +558,8 @@ void TestPrintout::largeEnclosureFitsOnePage()
                          .isEmpty());
     PanelPrint print(project, u"Big"_s, QDate(2026, 11, 28));
     const PageLayout layout = mmLayout(print);
-    const QSizeF printable = print.orientation() == QPageLayout::Portrait ? QSizeF(180, 267)
-                                                                          : QSizeF(267, 180);
+    const QSizeF printable
+            = print.orientation() == QPageLayout::Portrait ? QSizeF(180, 267) : QSizeF(267, 180);
     QVERIFY(QRectF(QPointF(0, 0), printable).contains(layout.picture));
     QVERIFY(!layout.picture.intersects(layout.titleBlock));
     const QString path = folder.filePath(u"big.png"_s);
@@ -469,6 +575,236 @@ void TestPrintout::emptyProjectExports()
     QCOMPARE(print.writePng(png), QString());
     QCOMPARE(print.writePdf(folder.filePath(u"empty.pdf"_s)), QString());
     QCOMPARE(QImage(png).pixel(0, 0), QColor(Qt::white).rgb());
+}
+
+void TestPrintout::cleanup()
+{
+    window.reset();
+    installLanguage(Language::English);
+}
+
+void TestPrintout::relayPanelInWindow()
+{
+    window = std::make_unique<MainWindow>();
+    window->show();
+    window->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+    addRelayTutorialPanel(window->project());
+    addTutorialLoads(window->project());
+}
+
+void TestPrintout::clickFileItem(const char *name)
+{
+    auto *fileMenu = named<QMenu>("fileMenu");
+    clickMenuBarItem(*window, fileMenu);
+    // By keyboard if the click is ignored: the offscreen mouse does that where the last test's was.
+    auto *action = named<QAction>(name);
+    for (int i = 0; i < 12 && fileMenu->activeAction() != action; ++i)
+        QTest::keyClick(fileMenu, Qt::Key_Down);
+    QCOMPARE(fileMenu->activeAction(), action);
+    QTest::keyClick(fileMenu, Qt::Key_Return);
+    window->activateWindow();
+}
+
+void TestPrintout::fileMenuHasExportAndPrint()
+{
+    relayPanelInWindow();
+    QStringList names;
+    for (const QAction *action : named<QMenu>("fileMenu")->actions())
+        names << (action->isSeparator() ? u"-"_s : action->objectName());
+    QCOMPARE(names.mid(names.indexOf(u"saveAsAction"_s)),
+             (QStringList{ u"saveAsAction"_s, u"-"_s, u"exportPictureAction"_s, u"printAction"_s,
+                           u"-"_s, u"quitAction"_s }));
+    QCOMPARE(named<QAction>("printAction")->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_P));
+    QVERIFY(named<QAction>("exportPictureAction")->shortcut().isEmpty());
+    QCOMPARE(named<QAction>("exportPictureAction")->text(), u"Export panel picture…"_s);
+    QCOMPARE(named<QAction>("printAction")->text(), u"Print…"_s);
+}
+
+void TestPrintout::exportPdfByDialog()
+{
+    relayPanelInWindow();
+    const QString path = folder.filePath(u"dlg.pdf"_s);
+    const bool modified = window->isWindowModified();
+    QVERIFY(onModal<QFileDialog>([&](QFileDialog &dialog) { typeInFileDialog(dialog, path); },
+                                 [&] { clickFileItem("exportPictureAction"); },
+                                 "exportPictureDialog"));
+    QVERIFY(readAll(path).startsWith("%PDF"));
+    QCOMPARE(window->isWindowModified(), modified);
+    saveScreenshot(*window, u"printout"_s, u"exported"_s);
+}
+
+void TestPrintout::exportPngByFilter()
+{
+    relayPanelInWindow();
+    QVERIFY(onModal<QFileDialog>(
+            [&](QFileDialog &dialog) {
+                dialog.selectNameFilter(u"PNG images (*.png)"_s);
+                // the new filter changed the suggested suffix and the selection with it
+                QLineEdit *edit = fileNameField(dialog);
+                QVERIFY(edit);
+                edit->selectAll();
+                typeInFileDialog(dialog, folder.filePath(u"byfilter"_s));
+            },
+            [&] { clickFileItem("exportPictureAction"); }, "exportPictureDialog"));
+    QVERIFY(QFile::exists(folder.filePath(u"byfilter.png"_s)));
+    QVERIFY(!QImage(folder.filePath(u"byfilter.png"_s)).isNull());
+}
+
+void TestPrintout::typedPngSuffixWritesPng()
+{
+    relayPanelInWindow();
+    QVERIFY(onModal<QFileDialog>(
+            [&](QFileDialog &dialog) { typeInFileDialog(dialog, folder.filePath(u"typed.png"_s)); },
+            [&] { clickFileItem("exportPictureAction"); }, "exportPictureDialog"));
+    QVERIFY(!QImage(folder.filePath(u"typed.png"_s)).isNull());
+    QVERIFY(!QFile::exists(folder.filePath(u"typed.png.pdf"_s)));
+}
+
+void TestPrintout::exportSuggestsProjectName()
+{
+    relayPanelInWindow();
+    QString suggested;
+    QVERIFY(onModal<QFileDialog>(
+            [&](QFileDialog &dialog) { suggested = dialog.selectedFiles().value(0); },
+            [&] { clickFileItem("exportPictureAction"); }, "exportPictureDialog"));
+    QVERIFY2(suggested.endsWith(u"Untitled - panel.pdf"_s), qPrintable(suggested));
+
+    const QString project = folder.filePath(u"ул. Абая 10.panel"_s);
+    QVERIFY(onModal<QFileDialog>([&](QFileDialog &dialog) { typeInFileDialog(dialog, project); },
+                                 [&] { clickFileItem("saveAsAction"); }));
+    QVERIFY(QFile::exists(project));
+    QVERIFY(onModal<QFileDialog>(
+            [&](QFileDialog &dialog) { suggested = dialog.selectedFiles().value(0); },
+            [&] { clickFileItem("exportPictureAction"); }, "exportPictureDialog"));
+    QVERIFY2(suggested.endsWith(u"ул. Абая 10 - panel.pdf"_s), qPrintable(suggested));
+    QVERIFY(onModal<QFileDialog>(
+            [&](QFileDialog &dialog) {
+                typeInFileDialog(dialog, folder.filePath(u"ул. Абая 10"_s));
+            },
+            [&] { clickFileItem("exportPictureAction"); }, "exportPictureDialog"));
+    QVERIFY(QFile::exists(folder.filePath(u"ул. Абая 10.pdf"_s)));
+}
+
+void TestPrintout::exportLeavesCanvasAlone()
+{
+    relayPanelInWindow();
+    Project &project = window->project();
+    // Relay-driven devices and loads without a switch refuse; the rest go on.
+    for (const PlacedDevice &device : project.devices())
+        window->simulation().setOn(device.id, true);
+    for (const PlacedLoad &load : project.loads())
+        window->simulation().setOn(load.id, true);
+    window->simulation().step(6);
+    auto *scene = qobject_cast<EditorScene *>(window->findChild<QGraphicsView *>()->scene());
+    QVERIFY(scene);
+    scene->select(u"d4"_s);
+    // Devices the simulation keeps off, such as an unpowered relay, stay as they are.
+    const auto devicesOn = [&] {
+        int count = 0;
+        for (QGraphicsItem *item : scene->items()) {
+            const auto *device = dynamic_cast<DeviceItem *>(item);
+            count += device && device->isOn();
+        }
+        return count;
+    };
+    const int before = devicesOn();
+    QVERIFY(before > 0);
+    QVERIFY(onModal<QFileDialog>(
+            [&](QFileDialog &dialog) { typeInFileDialog(dialog, folder.filePath(u"alone.png"_s)); },
+            [&] { clickFileItem("exportPictureAction"); }, "exportPictureDialog"));
+    QVERIFY(QFile::exists(folder.filePath(u"alone.png"_s)));
+    QCOMPARE(scene->selectedDeviceId(), u"d4"_s);
+    QCOMPARE(devicesOn(), before);
+    bool anyCurrent = false;
+    for (QGraphicsItem *item : scene->items()) {
+        if (const auto *wire = dynamic_cast<WireItem *>(item))
+            anyCurrent |= wire->currentText().endsWith(u" A"_s);
+    }
+    QVERIFY(anyCurrent);
+}
+
+void TestPrintout::failedExportShowsMessage()
+{
+    relayPanelInWindow();
+    bool result = true;
+    QString text;
+    QVERIFY(onModal<QMessageBox>(
+            [&](QMessageBox &box) { text = box.text(); },
+            [&] { result = window->exportPanelPicture(u"/nonexistent-dir/x.pdf"_s); },
+            "fileErrorBox"));
+    QVERIFY(!result);
+    QVERIFY2(text.startsWith(u"Can't save x.pdf:"_s), qPrintable(text));
+}
+
+void TestPrintout::printByDialog()
+{
+    relayPanelInWindow();
+    const QString path = folder.filePath(u"printed.pdf"_s);
+    // Qt's own print dialog on Linux without CUPS; its file field is named "filename".
+    QVERIFY(onModal<QPrintDialog>(
+            [&](QPrintDialog &dialog) {
+                auto *edit = dialog.findChild<QLineEdit *>(u"filename"_s);
+                QVERIFY(edit);
+                edit->setText(path);
+                dialog.accept();
+            },
+            [&] { clickFileItem("printAction"); }, "printDialog"));
+    QVERIFY(readAll(path).startsWith("%PDF"));
+}
+
+void TestPrintout::printCancelledWritesNothing()
+{
+    relayPanelInWindow();
+    const QString path = folder.filePath(u"printed-cancel.pdf"_s);
+    QVERIFY(onModal<QPrintDialog>(
+            [&](QPrintDialog &dialog) {
+                auto *edit = dialog.findChild<QLineEdit *>(u"filename"_s);
+                QVERIFY(edit);
+                edit->setText(path);
+                dialog.reject();
+            },
+            [&] { clickFileItem("printAction"); }, "printDialog"));
+    QVERIFY(!QApplication::activeModalWidget());
+    QVERIFY(!QFile::exists(path));
+}
+
+void TestPrintout::exportAndPrintWorkDuringTutorial()
+{
+    window = std::make_unique<MainWindow>();
+    window->show();
+    window->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+    window->startTutorial(5);
+    auto *label = named<QLabel>("tutorialStepLabel");
+    QVERIFY(label);
+    const QString step = label->text();
+    QVERIFY(!step.isEmpty());
+    const QString png = folder.filePath(u"tutorial.png"_s);
+    QVERIFY(onModal<QFileDialog>([&](QFileDialog &dialog) { typeInFileDialog(dialog, png); },
+                                 [&] { clickFileItem("exportPictureAction"); },
+                                 "exportPictureDialog"));
+    QVERIFY(QFile::exists(png));
+    const QString pdf = folder.filePath(u"tutorial.pdf"_s);
+    QVERIFY(onModal<QPrintDialog>(
+            [&](QPrintDialog &dialog) {
+                auto *edit = dialog.findChild<QLineEdit *>(u"filename"_s);
+                QVERIFY(edit);
+                edit->setText(pdf);
+                dialog.accept();
+            },
+            [&] { clickFileItem("printAction"); }, "printDialog"));
+    QVERIFY(QFile::exists(pdf));
+    QCOMPARE(label->text(), step);
+}
+
+void TestPrintout::commandsTranslate()
+{
+    relayPanelInWindow();
+    installLanguage(Language::Russian);
+    QCoreApplication::sendPostedEvents();
+    QCOMPARE(named<QAction>("exportPictureAction")->text(), u"Экспорт изображения щита…"_s);
+    QCOMPARE(named<QAction>("printAction")->text(), u"Печать…"_s);
 }
 
 QTEST_MAIN(TestPrintout)

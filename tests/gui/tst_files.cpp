@@ -437,7 +437,8 @@ void TestFiles::fileMenuComesFirst()
     }
     QCOMPARE(items,
              (QStringList{ "newAction", "openAction", "recentMenu", "-", "saveAction",
-                           "saveAsAction", "-", "quitAction" }));
+                           "saveAsAction", "-", "exportPictureAction", "printAction", "-",
+                           "quitAction" }));
     QCOMPARE(named<QMenu>("recentMenu")->title(), QStringLiteral("Open Recent"));
     struct Item
     {
