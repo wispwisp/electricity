@@ -49,3 +49,5 @@ This refines 0004, 0005, 0013 and 0015.
 - A new enclosure SVG must use `#34373c` for its interior, or `printedRenderer`
   must learn the new fill.
 - Qt's own Linux print-dialog texts stay English.
+- The print-dialog tests are skipped on Windows, where QPrintDialog is native and can't be
+  driven; printing to a PDF printer without the dialog is still tested there.

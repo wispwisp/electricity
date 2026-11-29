@@ -115,6 +115,7 @@ void typeInFileDialog(QFileDialog &dialog, const QString &path)
     QTest::keyClick(edit, Qt::Key_Return);
 }
 
+#ifndef Q_OS_WIN // only the print-dialog tests use it
 // Types path into the print dialog's file field, as a user, then clicks its accept or cancel
 // button.
 void printTo(QPrintDialog &dialog, const QString &path, QDialogButtonBox::ButtonRole role)
@@ -132,6 +133,7 @@ void printTo(QPrintDialog &dialog, const QString &path, QDialogButtonBox::Button
         }
     QFAIL("the print dialog has no such button");
 }
+#endif
 
 QByteArray readAll(const QString &path)
 {
@@ -833,6 +835,9 @@ void TestPrintout::failedExportShowsMessage()
 
 void TestPrintout::printByDialog()
 {
+#ifdef Q_OS_WIN
+    QSKIP("The Windows print dialog is native and can't be driven by a test");
+#endif
     relayPanelInWindow();
     const QString path = folder.filePath(u"dialog-printed.pdf"_s);
     // Qt's own print dialog on Linux without CUPS; its file field is named "filename".
@@ -844,6 +849,9 @@ void TestPrintout::printByDialog()
 
 void TestPrintout::printCancelledWritesNothing()
 {
+#ifdef Q_OS_WIN
+    QSKIP("The Windows print dialog is native and can't be driven by a test");
+#endif
     relayPanelInWindow();
     const QString path = folder.filePath(u"printed-cancel.pdf"_s);
     QVERIFY(onModal<QPrintDialog>(
@@ -870,10 +878,12 @@ void TestPrintout::exportAndPrintWorkDuringTutorial()
                                  "exportPictureDialog"));
     QVERIFY(QFile::exists(png));
     const QString pdf = folder.filePath(u"tutorial.pdf"_s);
+#ifndef Q_OS_WIN // the Windows print dialog is native and can't be driven by a test
     QVERIFY(onModal<QPrintDialog>(
             [&](QPrintDialog &dialog) { printTo(dialog, pdf, QDialogButtonBox::AcceptRole); },
             [&] { clickFileItem("printAction"); }, "printDialog"));
     QVERIFY(QFile::exists(pdf));
+#endif
     QCOMPARE(label->text(), step);
 }
 
@@ -970,9 +980,11 @@ void TestPrintout::scenarioTutorialPanel()
     QVERIFY(qAbs(match.captured(2).toDouble() - (portrait ? 841.89 : 595.28)) < 1);
 
     // 4. Print to a file
+#ifndef Q_OS_WIN // the Windows print dialog is native and can't be driven by a test
     const QString printed = folder.filePath(u"scenario-print.pdf"_s);
     printByDialogTo(printed);
     QVERIFY(readAll(printed).startsWith("%PDF"));
+#endif
 
     // 5. A failed write is reported
     bool result = true;
@@ -1005,8 +1017,10 @@ void TestPrintout::scenarioTutorialPanel()
     QVERIFY(!stepText.isEmpty());
     exportByDialog(folder.filePath(u"scenario-tutorial.png"_s));
     QVERIFY(QFile::exists(folder.filePath(u"scenario-tutorial.png"_s)));
+#ifndef Q_OS_WIN // the Windows print dialog is native and can't be driven by a test
     printByDialogTo(folder.filePath(u"scenario-tutorial.pdf"_s));
     QVERIFY(QFile::exists(folder.filePath(u"scenario-tutorial.pdf"_s)));
+#endif
     QCOMPARE(label->text(), stepText);
 }
 
