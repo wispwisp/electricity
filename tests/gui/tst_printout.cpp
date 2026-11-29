@@ -2,6 +2,7 @@
 #include "app/appsetup.h"
 #include "app/editorscene.h"
 #include "app/language.h"
+#include "app/panelprint.h"
 #include "app/sceneitems.h"
 #include "app/sectiontext.h"
 #include "app/settings.h"
@@ -10,13 +11,18 @@
 #include "core/project.h"
 #include "core/simulation.h"
 #include "editorhelpers.h"
+#include "screenshot.h"
 #include "testsettings.h"
 
 #include <QApplication>
 #include <QBrush>
 #include <QGraphicsScene>
 #include <QImage>
+#include <QFile>
 #include <QPainter>
+#include <QPixmap>
+#include <QPrinter>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QSvgRenderer>
 #include <QTemporaryDir>
@@ -70,8 +76,37 @@ private slots:
     void printSceneLabelsAluminium();
     void printSceneTextIsDark();
     void printSceneEnclosureIsLight();
+    void layoutFitsPictureAboveTitleBlock();
+    void orientationByShape();
+    void titleBlockTexts();
+    void pngIsA4At200Dpi();
+    void pdfIsA4();
+    void printPaintsThePage();
+    void writeFailureReturnsError();
+    void largeEnclosureFitsOnePage();
+    void emptyProjectExports();
 
 private:
+    static std::unique_ptr<Project> panel()
+    {
+        auto project = std::make_unique<Project>(embeddedCatalog());
+        addRelayTutorialPanel(*project);
+        addTutorialLoads(*project);
+        return project;
+    }
+    // layoutPage in millimetres for the page orientation() chose.
+    static PageLayout mmLayout(const PanelPrint &print)
+    {
+        const bool portrait = print.orientation() == QPageLayout::Portrait;
+        const QSizeF printable = portrait ? QSizeF(180, 267) : QSizeF(267, 180);
+        return layoutPage(printable, print.pictureRect().size(), print.titleBlockSize(), 5);
+    }
+    static QSize pngSize(const PanelPrint &print)
+    {
+        return print.orientation() == QPageLayout::Portrait ? QSize(1654, 2339)
+                                                            : QSize(2339, 1654);
+    }
+    QTemporaryDir folder;
     QTemporaryDir qtSettings;
 };
 
@@ -297,6 +332,143 @@ void TestPrintout::printSceneEnclosureIsLight()
         for (int x = 0; x < image.width(); ++x)
             sum += qGray(image.pixel(x, y));
     QVERIFY(double(sum) / (image.width() * image.height()) >= 230);
+}
+
+void TestPrintout::layoutFitsPictureAboveTitleBlock()
+{
+    const auto near = [](const QRectF &a, const QRectF &b) {
+        return qAbs(a.x() - b.x()) < 0.01 && qAbs(a.y() - b.y()) < 0.01
+                && qAbs(a.width() - b.width()) < 0.01 && qAbs(a.height() - b.height()) < 0.01;
+    };
+    const PageLayout tall = layoutPage({ 180, 267 }, { 300, 420 }, { 80, 22 }, 5);
+    QVERIFY(near(tall.picture, QRectF(4.2857, 0, 171.4286, 240)));
+    QCOMPARE(tall.titleBlock, QRectF(100, 245, 80, 22));
+    const PageLayout wide = layoutPage({ 180, 267 }, { 600, 300 }, { 80, 22 }, 5);
+    QVERIFY(near(wide.picture, QRectF(0, 0, 180, 90)));
+}
+
+void TestPrintout::orientationByShape()
+{
+    QCOMPARE(bestOrientation({ 300, 420 }, { 80, 22 }), QPageLayout::Portrait);
+    QCOMPARE(bestOrientation({ 600, 300 }, { 80, 22 }), QPageLayout::Landscape);
+}
+
+void TestPrintout::titleBlockTexts()
+{
+    const auto project = panel();
+    const QDate date(2026, 11, 28);
+    const QString shortDate = QLocale(u"en"_s).toString(date, QLocale::ShortFormat);
+    QStringList expected{ u"Flat 12"_s, shortDate, u"Wire sections in mm²"_s };
+    QCOMPARE(titleBlockLines(*project, u"Flat 12"_s, date), expected);
+    {
+        PanelPrint print(*project, u"Flat 12"_s, date);
+        QCOMPARE(print.titleBlockSize(), QSizeF(80, 22));
+    }
+    Wire wire = project->wires().first();
+    wire.material = Material::Aluminium;
+    QVERIFY(project->updateWire(wire));
+    expected << u"Al: aluminium"_s;
+    QCOMPARE(titleBlockLines(*project, u"Flat 12"_s, date), expected);
+    PanelPrint print(*project, u"Flat 12"_s, date);
+    QCOMPARE(print.titleBlockSize(), QSizeF(80, 28));
+
+    installLanguage(Language::Russian);
+    const auto plain = panel();
+    QCOMPARE(titleBlockLines(*plain, u"Flat 12"_s, date),
+             (QStringList{ u"Flat 12"_s, u"28.11.2026"_s, u"Сечения проводов в мм²"_s }));
+    installLanguage(Language::English);
+}
+
+void TestPrintout::pngIsA4At200Dpi()
+{
+    const auto project = panel();
+    PanelPrint print(*project, u"Flat 12"_s, QDate(2026, 11, 28));
+    const QString path = folder.filePath(u"panel.png"_s);
+    QCOMPARE(print.writePng(path), QString());
+    const QImage image(path);
+    QCOMPARE(image.size(), pngSize(print));
+    QCOMPARE(image.pixel(0, 0), QColor(Qt::white).rgb());
+    QCOMPARE(image.dotsPerMeterX(), 7874);
+    QVERIFY(saveScreenshot(QPixmap::fromImage(image), "f14-page", "1"));
+
+    const int margin = qRound(15 / 25.4 * 200);
+    const QSizeF printable = QSizeF(image.size() - QSize(2 * margin, 2 * margin));
+    const qreal px = 200 / 25.4;
+    const QSizeF block = print.titleBlockSize() * px;
+    const QRectF titleBlock
+            = layoutPage(printable, print.pictureRect().size(), block, 5 * px).titleBlock;
+    const QImage crop = image.copy(titleBlock.translated(margin, margin).toRect());
+    QVERIFY(darkPixels(crop) >= 100);
+
+    QVERIFY(mmLayout(print).picture.width() / print.pictureRect().width() >= 0.4);
+}
+
+void TestPrintout::pdfIsA4()
+{
+    const auto project = panel();
+    PanelPrint print(*project, u"Flat 12"_s, QDate(2026, 11, 28));
+    const QString path = folder.filePath(u"panel.pdf"_s);
+    QCOMPARE(print.writePdf(path), QString());
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QByteArray bytes = file.readAll();
+    QVERIFY(bytes.startsWith("%PDF"));
+    const QRegularExpression box(uR"(/MediaBox \[0 0 ([\d.]+) ([\d.]+)\])"_s);
+    const auto match = box.match(QString::fromLatin1(bytes));
+    QVERIFY(match.hasMatch());
+    const bool portrait = print.orientation() == QPageLayout::Portrait;
+    QVERIFY(qAbs(match.captured(1).toDouble() - (portrait ? 595.28 : 841.89)) < 1);
+    QVERIFY(qAbs(match.captured(2).toDouble() - (portrait ? 841.89 : 595.28)) < 1);
+}
+
+void TestPrintout::printPaintsThePage()
+{
+    const auto project = panel();
+    PanelPrint print(*project, u"Flat 12"_s, QDate(2026, 11, 28));
+    QPrinter printer;
+    printer.setOutputFormat(QPrinter::PdfFormat);
+    const QString path = folder.filePath(u"printed.pdf"_s);
+    printer.setOutputFileName(path);
+    QVERIFY(print.print(printer));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QVERIFY(file.readAll().startsWith("%PDF"));
+}
+
+void TestPrintout::writeFailureReturnsError()
+{
+    const auto project = panel();
+    PanelPrint print(*project, u"Flat 12"_s, QDate(2026, 11, 28));
+    QVERIFY(!print.writePng(u"/nonexistent-dir/x.png"_s).isEmpty());
+    QVERIFY(!print.writePdf(u"/nonexistent-dir/x.pdf"_s).isEmpty());
+}
+
+void TestPrintout::largeEnclosureFitsOnePage()
+{
+    Project project(embeddedCatalog());
+    QVERIFY(project.setEnclosure(u"enclosure-36"_s));
+    for (int row = 0; row < 3; ++row)
+        QVERIFY(!project.addDevice(deviceFromPreset(preset(u"breaker-1p-c16"_s), row, 0))
+                         .isEmpty());
+    PanelPrint print(project, u"Big"_s, QDate(2026, 11, 28));
+    const PageLayout layout = mmLayout(print);
+    const QSizeF printable = print.orientation() == QPageLayout::Portrait ? QSizeF(180, 267)
+                                                                          : QSizeF(267, 180);
+    QVERIFY(QRectF(QPointF(0, 0), printable).contains(layout.picture));
+    QVERIFY(!layout.picture.intersects(layout.titleBlock));
+    const QString path = folder.filePath(u"big.png"_s);
+    QCOMPARE(print.writePng(path), QString());
+    QCOMPARE(QImage(path).size(), pngSize(print));
+}
+
+void TestPrintout::emptyProjectExports()
+{
+    Project project(embeddedCatalog());
+    PanelPrint print(project, u"Empty"_s, QDate(2026, 11, 28));
+    const QString png = folder.filePath(u"empty.png"_s);
+    QCOMPARE(print.writePng(png), QString());
+    QCOMPARE(print.writePdf(folder.filePath(u"empty.pdf"_s)), QString());
+    QCOMPARE(QImage(png).pixel(0, 0), QColor(Qt::white).rgb());
 }
 
 QTEST_MAIN(TestPrintout)
