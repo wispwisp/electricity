@@ -6,6 +6,7 @@
 #include "app/editcommands.h"
 #include "app/palettewidget.h"
 #include "app/sceneitems.h"
+#include "app/sectiontext.h"
 #include "app/svgpixmap.h"
 #include "app/theme.h"
 #include "core/project.h"
@@ -92,7 +93,8 @@ QString loadCaption(const Project &project, const PlacedLoad &load, const LoadTy
             + QLatin1Char(' ') + QString::number(project.loadNumber(load.id));
 }
 
-EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *parent)
+EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *parent,
+                         SceneLook look)
     : QGraphicsScene(parent)
     , m_project(project)
     , m_undoStack(undoStack)
@@ -105,6 +107,7 @@ EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *paren
                                                    2 * kHighlightRadius, 2 * kHighlightRadius))
     , m_wirePreview(new QGraphicsLineItem)
 {
+    m_look = look;
     m_enclosure->setFlag(QGraphicsItem::ItemIsSelectable);
     addItem(m_enclosure);
     m_supplyMark->hide();
@@ -116,6 +119,12 @@ EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *paren
         letter->setText(terminal.name); // a conductor code, not translated
         addItem(letter);
         m_supplyLetters << letter;
+    }
+    if (m_look == SceneLook::Print) {
+        m_enclosure->setPrinted(true);
+        m_supplyText->setColor(Qt::black);
+        for (TextItem *letter : std::as_const(m_supplyLetters))
+            letter->setColor(Qt::black);
     }
     const auto addOverlay = [this](QGraphicsItem *overlay, const QString &id) {
         overlay->setData(IdKey, id);
@@ -1077,6 +1086,7 @@ void EditorScene::syncDevices()
         DeviceItem *item = previous.take(device.id);
         if (!item) {
             item = new DeviceItem(m_project.catalog(), device.id);
+            item->setPrinted(m_look == SceneLook::Print);
             addItem(item);
         }
         item->setDevice(device, m_project.designation(device.id));
@@ -1093,6 +1103,7 @@ void EditorScene::syncLoads()
         LoadItem *item = previous.take(load.id);
         if (!item) {
             item = new LoadItem(m_project.catalog(), load.id);
+            item->setPrinted(m_look == SceneLook::Print);
             addItem(item);
         }
         const LoadType *type = m_project.catalog().loadType(load.type);
@@ -1131,6 +1142,7 @@ void EditorScene::syncWires()
         WireItem *item = previous.take(wires[i].id);
         if (!item) {
             item = new WireItem(wires[i].id);
+            item->currentLabel()->setPrinted(m_look == SceneLook::Print);
             addItem(item);
         }
         item->setWire(QPolygonF(routes[i]), wires[i].conductor, wires[i].section);
@@ -1142,7 +1154,9 @@ void EditorScene::syncWires()
 void EditorScene::syncLive()
 {
     const auto label = [this](double amperes) {
-        return m_currentsShown && showsCurrent(amperes) ? currentText(amperes) : QString();
+        return m_look == SceneLook::Screen && m_currentsShown && showsCurrent(amperes)
+                ? currentText(amperes)
+                : QString();
     };
     // Tripped first, so that the handle drops when it goes off.
     for (auto it = m_devices.cbegin(); it != m_devices.cend(); ++it) {
@@ -1158,8 +1172,11 @@ void EditorScene::syncLive()
                              m_simulation->isDangerous(it.key()));
         it.value()->setBurned(m_simulation->isBurned(it.key()));
     }
-    for (auto it = m_wires.cbegin(); it != m_wires.cend(); ++it)
-        it.value()->setCurrentText(label(m_simulation->wireCurrent(it.key())));
+    for (auto it = m_wires.cbegin(); it != m_wires.cend(); ++it) {
+        const Wire *wire = m_look == SceneLook::Print ? m_project.wire(it.key()) : nullptr;
+        it.value()->setCurrentText(wire ? sectionLabel(wire->section, wire->material)
+                                        : label(m_simulation->wireCurrent(it.key())));
+    }
     m_supplyMark->setVisible(m_simulation->tripCause(SupplyBreakerId) != TripCause::None);
     syncHeat();
     placeCurrentLabels();

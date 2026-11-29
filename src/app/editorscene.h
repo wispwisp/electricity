@@ -41,6 +41,11 @@ struct RailSlot
 [[nodiscard]] QString loadCaption(const Project &project, const PlacedLoad &load,
                                   const LoadType &type);
 
+// The print look (ADR 0037): every item drawn for paper, the enclosure with its light inside,
+// the supply caption and letters black, and each wire's label its sectionLabel() whatever
+// currentsShown(); devices carry no current text. Nothing in the scene is edited or selected.
+enum class SceneLook : std::uint8_t { Screen, Print };
+
 // The panel: the supply block, the enclosure with its N and PE bars, one item per placed device,
 // one per load and one per wire, kept in sync with the project. Scene units are enclosure picture
 // units; the enclosure sits at (0, 0). One item is selected at a time: a device, a load, a wire or
@@ -53,7 +58,8 @@ class EditorScene : public QGraphicsScene
 public:
     static constexpr int IdKey = 0;
 
-    EditorScene(Project &project, QUndoStack &undoStack, QObject *parent = nullptr);
+    EditorScene(Project &project, QUndoStack &undoStack, QObject *parent = nullptr,
+                SceneLook look = SceneLook::Screen);
     ~EditorScene() override;
     // scene rect the device body would occupy
     [[nodiscard]] QRectF slotRect(int row, int module, int modules) const;
@@ -213,6 +219,7 @@ private:
     QHash<QString, LoadItem *> m_loads;
     QHash<QString, WireItem *> m_wires;
     Simulation *m_simulation = nullptr;
+    SceneLook m_look = SceneLook::Screen;
     bool m_currentsShown = true;
     ActionGate *m_gate = nullptr;
     DeviceItem *m_preview = nullptr;   // while a preset is dragged over the scene
