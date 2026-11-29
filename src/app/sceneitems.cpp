@@ -52,6 +52,7 @@ constexpr int kCurrentPixelSize = 5;
 constexpr qreal kCurrentChipHeight = 7;
 constexpr qreal kCurrentChipPadding = 1; // beside the text
 constexpr qreal kCurrentChipRadius = 1;
+constexpr qreal kPrintedChipEdgeWidth = 0.3; // the section chip on paper
 constexpr qreal kCurrentLabelGap = 1; // kept around a wire's label
 // From a wire's centre line to a label beside it, clear of the widest wire with its edge.
 constexpr qreal kCurrentLabelAside = 2;
@@ -227,6 +228,12 @@ void PictureItem::setPath(const QString &path)
     m_size = svgRenderer(m_path).viewBoxF().size();
 }
 
+void PictureItem::setPrinted(bool printed)
+{
+    m_printed = printed;
+    update();
+}
+
 QRectF PictureItem::boundingRect() const
 {
     return { QPointF(0, 0), m_size };
@@ -234,7 +241,7 @@ QRectF PictureItem::boundingRect() const
 
 void PictureItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
 {
-    svgRenderer(m_path).render(painter, boundingRect());
+    (m_printed ? printedRenderer(m_path) : svgRenderer(m_path)).render(painter, boundingRect());
     if (isSelected())
         drawOutline(painter, boundingRect(), Theme::selectionColor());
 }
@@ -327,6 +334,12 @@ void DeviceItem::setDevice(const PlacedDevice &device, const QString &designatio
     placeDesignation();
     m_rating = ratingText(device);
     update();
+}
+
+void DeviceItem::setPrinted(bool printed)
+{
+    m_printed = printed;
+    m_designationItem->setColor(printed ? QColor(Qt::black) : Theme::enclosureTextColor());
 }
 
 QString DeviceItem::designation() const
@@ -606,6 +619,12 @@ void LoadItem::setLoad(const PlacedLoad &load, const QString &caption,
     m_cords = cords;
 }
 
+void LoadItem::setPrinted(bool printed)
+{
+    m_printed = printed;
+    update();
+}
+
 QString LoadItem::caption() const
 {
     return m_caption;
@@ -746,7 +765,7 @@ void LoadItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidge
         painter->translate(m_band.center());
         painter->scale(m_captionScale, m_captionScale);
         painter->setFont(m_font);
-        painter->setPen(QApplication::palette().color(QPalette::Text));
+        painter->setPen(m_printed ? QColor(Qt::black) : QApplication::palette().color(QPalette::Text));
         const QSizeF band = m_band.size() / m_captionScale;
         painter->drawText(QRectF(QPointF(-band.width() / 2, -band.height() / 2), band),
                           Qt::AlignCenter, m_shownCaption);
@@ -756,14 +775,16 @@ void LoadItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidge
     painter->setPen(
             QPen(QApplication::palette().color(QPalette::Mid), kPlaceOutlineWidth, Qt::DashLine));
     const qreal inset = kPlaceOutlineWidth / 2;
-    for (const QRectF &place : m_emptyPlaces)
-        painter->drawRect(place.adjusted(inset, inset, -inset, -inset));
+    if (!m_printed) {
+        for (const QRectF &place : m_emptyPlaces)
+            painter->drawRect(place.adjusted(inset, inset, -inset, -inset));
+    }
     painter->setPen(QPen(kCordEdgeColor, kCordWidth + kCordEdgeWidth, Qt::SolidLine, Qt::FlatCap));
     painter->drawLines(m_cords);
     painter->setPen(QPen(kCordColor, kCordWidth, Qt::SolidLine, Qt::FlatCap));
     painter->drawLines(m_cords);
 
-    if (m_switchable)
+    if (m_switchable && !m_printed)
         drawButton(painter, buttonRect(), m_on);
     if (m_faulted)
         drawFaultMark(painter, faultMarkRect(), m_dangerous);
@@ -852,6 +873,12 @@ void CurrentLabelItem::setText(const QString &text)
     setVisible(!m_text.isEmpty());
 }
 
+void CurrentLabelItem::setPrinted(bool printed)
+{
+    m_printed = printed;
+    update();
+}
+
 QString CurrentLabelItem::text() const
 {
     return m_text;
@@ -866,11 +893,16 @@ QRectF CurrentLabelItem::boundingRect() const
 void CurrentLabelItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
 {
     const QRectF chip = boundingRect();
-    painter->setPen(Qt::NoPen);
-    painter->setBrush(kWireCurrentChipColor);
+    if (m_printed) {
+        painter->setPen(QPen(Qt::black, kPrintedChipEdgeWidth));
+        painter->setBrush(Qt::white);
+    } else {
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(kWireCurrentChipColor);
+    }
     painter->drawRoundedRect(chip, kCurrentChipRadius, kCurrentChipRadius);
     painter->setFont(m_font);
-    painter->setPen(kWireCurrentTextColor);
+    painter->setPen(m_printed ? QColor(Qt::black) : kWireCurrentTextColor);
     painter->drawText(chip, Qt::AlignCenter, m_text);
 }
 

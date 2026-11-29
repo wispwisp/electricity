@@ -28,7 +28,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F12 | Engineering values | ☑ |
 | F12b | Reading the results | ☑ |
 | F13 | Parts list | ☑ |
-| F14 | Panel printout | ☐ |
+| F14 | Panel printout | ◐ |
 | F15 | Single-line diagram | ☐ |
 | F16 | Catalog extension | ☐ |
 | F17 | Three-phase panels | ☐ |
@@ -339,6 +339,8 @@ the brand survives a restart. Screenshots in English, Russian and Kazakh.
 
 **Goal:** export the panel picture to PNG and PDF with a title block; print
 dialog ([0015](adr/0015-exports.md)).
+
+Design: [docs/superpowers/specs/2026-11-28-f14-panel-printout-design.md](superpowers/specs/2026-11-28-f14-panel-printout-design.md); decisions in [0037](adr/0037-panel-printout.md).
 
 **Scenario test:** export PNG/PDF of the tutorial fixture, assert files and
 image size; open the PNG for inspection.

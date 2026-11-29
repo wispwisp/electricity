@@ -26,6 +26,7 @@ class PictureItem : public QGraphicsItem
 public:
     PictureItem(QString path, const QString &id, QGraphicsItem *parent = nullptr);
     void setPath(const QString &path);
+    void setPrinted(bool printed); // paints with printedRenderer()
 
     [[nodiscard]] QRectF boundingRect() const override;
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override;
@@ -33,6 +34,7 @@ public:
 private:
     QString m_path;
     QSizeF m_size;
+    bool m_printed = false;
 };
 
 // Text in the current palette's Text colour, read at paint time so it follows a theme switch, or
@@ -71,6 +73,7 @@ public:
     DeviceItem(const Catalog &catalog, const QString &id);
     ~DeviceItem() override;
     void setDevice(const PlacedDevice &device, const QString &designation);
+    void setPrinted(bool printed); // designation in Qt::black
     [[nodiscard]] QString designation() const;
     [[nodiscard]] QString rating() const;
     void setRefused(bool refused);
@@ -131,6 +134,7 @@ private:
     bool m_refused = false;
     bool m_on = false;
     bool m_tripped = false;
+    bool m_printed = false;
 };
 
 // A red outline and "!" badge over the supply picture while the stairwell breaker is tripped, as a
@@ -156,6 +160,8 @@ public:
     // places and cords in item coordinates
     void setLoad(const PlacedLoad &load, const QString &caption, const QList<QRectF> &emptyPlaces,
                  const QList<QLineF> &cords);
+    // for paper: caption in Qt::black, no on/off button, no empty plug-place outlines
+    void setPrinted(bool printed);
     [[nodiscard]] QString caption() const;
     [[nodiscard]] QList<QRectF> emptyPlaces() const;
     [[nodiscard]] QList<QLineF> cords() const;
@@ -211,6 +217,7 @@ private:
     bool m_faulted = false;
     bool m_dangerous = false;
     bool m_burned = false;
+    bool m_printed = false;
 };
 
 // The tutorial's ring: an amber outline just outside a scene rect, so that it hides nothing of what
@@ -240,6 +247,8 @@ public:
     CurrentLabelItem();
     void setText(const QString &text); // "" hides it
     [[nodiscard]] QString text() const;
+    // for paper: black text, a white chip with a thin black edge
+    void setPrinted(bool printed);
 
     [[nodiscard]] QRectF boundingRect() const override;
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override;
@@ -247,6 +256,7 @@ public:
 private:
     QString m_text;
     QFont m_font;
+    bool m_printed = false;
 };
 
 // A wire along its route, which is in scene coordinates: a dark edge, the conductor colour and, on

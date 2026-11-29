@@ -70,3 +70,17 @@ QSvgRenderer &switchedOffRenderer(const QString &path)
     }
     return *renderer;
 }
+
+QSvgRenderer &printedRenderer(const QString &path)
+{
+    static std::map<QString, std::unique_ptr<QSvgRenderer>> renderers;
+    std::unique_ptr<QSvgRenderer> &renderer = renderers[path];
+    if (!renderer) {
+        QByteArray svg;
+        if (QFile file(path); file.open(QIODevice::ReadOnly))
+            svg = file.readAll();
+        svg.replace(R"(fill="#34373c")", R"(fill="#f0f1f3")");
+        renderer = std::make_unique<QSvgRenderer>(svg);
+    }
+    return *renderer;
+}

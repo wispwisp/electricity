@@ -15,6 +15,12 @@ QString sectionText(double section)
     return QLocale(languageCode(currentLanguage())).toString(section) + QStringLiteral(" mm²");
 }
 
+QString sectionLabel(double section, Material material)
+{
+    const QString text = QLocale(languageCode(currentLanguage())).toString(section);
+    return material == Material::Aluminium ? text + QStringLiteral(" Al") : text;
+}
+
 // The first breaker preset in catalog order that pairs with the section names its purpose.
 QString sectionChoiceText(const Catalog &catalog, double section)
 {

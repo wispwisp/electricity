@@ -85,6 +85,7 @@ add_gui_test(tst_engineeringgui gui/tst_engineering.cpp)
 # The core test is tst_results.
 add_gui_test(tst_resultsgui gui/tst_results.cpp)
 add_gui_test(tst_partslistgui gui/tst_partslist.cpp)
+add_gui_test(tst_printout gui/tst_printout.cpp)
 
 # Strings must be extracted before scanning: the fixture .ts has no unfinished entries,
 # only the fixture source has a new one.
