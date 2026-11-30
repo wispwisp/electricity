@@ -9,6 +9,7 @@
 #include "app/language.h"
 #include "app/mainwindow.h"
 #include "app/panelprint.h"
+#include "app/sceneitems.h"
 #include "app/settings.h"
 #include "app/theme.h"
 #include "core/catalog.h"
@@ -28,10 +29,12 @@
 #include <QDockWidget>
 #include <QFile>
 #include <QFileDialog>
+#include <QGraphicsItem>
 #include <QImage>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPixmap>
@@ -41,7 +44,9 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
+#include <QToolBar>
 
+#include <algorithm>
 #include <cstdlib>
 #include <functional>
 #include <memory>
@@ -111,6 +116,18 @@ void typeInFileDialog(QFileDialog &dialog, const QString &path)
     QVERIFY(edit);
     typeText(edit, path);
     QTest::keyClick(edit, Qt::Key_Return);
+}
+
+// Runs trigger, and clicks the button of that object name on the "Save changes?" question that
+// shows meanwhile. Returns whether it showed.
+bool answerQuestion(const char *button, const std::function<void()> &trigger)
+{
+    return onModal<QMessageBox>(
+            [&](QMessageBox &box) {
+                if (auto *b = box.findChild<QAbstractButton *>(QString::fromLatin1(button)))
+                    QTest::mouseClick(b, Qt::LeftButton);
+            },
+            trigger, "saveChangesBox");
 }
 
 QByteArray readAll(const QString &path)
@@ -354,6 +371,7 @@ private slots:
     void exportPngByDialog();
     void failedExportShowsMessage();
     void worksDuringTutorial();
+    void scenarioTutorialPanel();
     void cleanup();
 
 private:
@@ -365,11 +383,22 @@ private:
     {
         return window->findChild<T *>(QString::fromLatin1(name));
     }
-    EditorScene *scene() const { return qobject_cast<EditorScene *>(canvas->scene()); }
+    [[nodiscard]] EditorScene *scene() const
+    {
+        return qobject_cast<EditorScene *>(canvas->scene());
+    }
     // The dialog flow of one export button: the dialog's suggested file, then typing path.
     void exportByButton(const char *button, const char *dialogName, const QString &path,
                         QString *suggested = nullptr);
-    const DiagramPanel &diagramPanel() const { return *named<DiagramPanel>("diagramPanel"); }
+    void clickFileAction(const char *name);
+    void clickTerminal(const QString &id);
+    void clickWire(const QString &id);
+    void wireMode(bool on);
+    [[nodiscard]] QStringList shownWarnings() const;
+    [[nodiscard]] const DiagramPanel &diagramPanel() const
+    {
+        return *named<DiagramPanel>("diagramPanel");
+    }
     std::unique_ptr<MainWindow> window;
     CanvasView *canvas = nullptr;
 };
@@ -931,6 +960,208 @@ void TestDiagramGui::worksDuringTutorial()
     exportByButton("diagramPngButton", "exportDiagramPngDialog", png);
     QVERIFY(QFile::exists(png));
     QCOMPARE(label->text(), step);
+}
+
+void TestDiagramGui::clickFileAction(const char *name)
+{
+    auto *menu = named<QMenu>("fileMenu");
+    auto *action = named<QAction>(name);
+    QVERIFY2(menu && action, name);
+    QMenuBar *bar = window->menuBar();
+    QTest::mouseMove(bar, bar->actionGeometry(menu->menuAction()).center());
+    clickMenuBarItem(*window, menu);
+    clickMenuItem(menu, action);
+}
+
+void TestDiagramGui::clickTerminal(const QString &id)
+{
+    QTest::mouseClick(canvas->viewport(), Qt::LeftButton, {},
+                      viewportPoint(canvas, scene()->terminalPos(id)));
+}
+
+// Clicks the midpoint of the wire's longest segment that no other wire covers.
+void TestDiagramGui::clickWire(const QString &id)
+{
+    auto *item = dynamic_cast<WireItem *>(sceneItem(scene(), id));
+    QVERIFY(item);
+    const QPolygonF route = item->route();
+    QList<QLineF> segments;
+    for (qsizetype i = 1; i < route.size(); ++i)
+        segments << QLineF(route[i - 1], route[i]);
+    std::ranges::stable_sort(segments, std::ranges::greater{}, &QLineF::length);
+    for (const QLineF &segment : segments) {
+        const QPoint pos = viewportPoint(canvas, segment.center());
+        if (!canvas->viewport()->rect().contains(pos))
+            continue;
+        const QRectF pixel = canvas->mapToScene(QRect(pos, QSize(1, 1))).boundingRect();
+        QStringList wires;
+        for (QGraphicsItem *hit : scene()->items(pixel)) {
+            if (dynamic_cast<WireItem *>(hit))
+                wires << hit->data(0).toString();
+        }
+        if (wires == QStringList{ id }) {
+            QTest::mouseClick(canvas->viewport(), Qt::LeftButton, {}, pos);
+            return;
+        }
+    }
+    QFAIL(qPrintable(id + " has no segment midpoint free of other wires"));
+}
+
+// Clicks the wire tool's button if the tool isn't in the wanted state.
+void TestDiagramGui::wireMode(bool on)
+{
+    if (scene()->isWireMode() == on)
+        return;
+    QTest::mouseClick(named<QToolBar>("editToolBar")->widgetForAction(named<QAction>("wireAction")),
+                      Qt::LeftButton);
+    QCOMPARE(scene()->isWireMode(), on);
+}
+
+QStringList TestDiagramGui::shownWarnings() const
+{
+    const Diagram &diagram = diagramPanel().drawing().diagram();
+    QStringList texts;
+    for (const DiagramWarning &w : diagram.warnings)
+        texts << ::warningText(window->project(), diagram, w);
+    return texts;
+}
+
+// The spec's scenario: the tutorial panel's diagram, edited by the user's own clicks.
+void TestDiagramGui::scenarioTutorialPanel()
+{
+    relayPanelInWindow();
+    openDiagram();
+    const Project &project = window->project();
+    const auto diagram = [this]() -> const Diagram & { return diagramPanel().drawing().diagram(); };
+    const auto ctrlZ = [this] { QTest::keyClick(window.get(), Qt::Key_Z, Qt::ControlModifier); };
+
+    // 1. the tree, the cells, the totals
+    {
+        const Diagram &d = diagram();
+        QCOMPARE(d.nodes.size(), 7); // the supply and six devices
+        const auto deviceAt = [&](int node) { return d.nodes[node].device; };
+        QCOMPARE(deviceAt(0), QString());
+        const int qf1 = nodeOf(d, u"d1"_s);
+        const int kv1 = nodeOf(d, u"d6"_s);
+        const int qd1 = nodeOf(d, u"d2"_s);
+        QCOMPARE(d.nodes[0].children, QList<int>({ qf1 }));
+        QCOMPARE(d.nodes[qf1].children, QList<int>({ kv1 }));
+        QCOMPARE(d.nodes[kv1].children, QList<int>({ qd1 }));
+        QCOMPARE(d.nodes[qd1].children,
+                 QList<int>({ nodeOf(d, u"d3"_s), nodeOf(d, u"d4"_s), nodeOf(d, u"d5"_s) }));
+        QCOMPARE(supplyLines(project, d)[2], u"Total 4340 W, 18.9 A"_s);
+        QCOMPARE(lineCells(project, d.lines[0]),
+                 QStringList({ u"QF2 C10"_s, u"Lamp 1–2"_s, u"3×1.5"_s, u"30 m"_s, u"20 W"_s,
+                               u"0.09 A"_s }));
+        QCOMPARE(lineCells(project, d.lines[1]),
+                 QStringList({ u"QF3 C16"_s, u"Socket 1–2 (TV, Air conditioner)"_s, u"3×2.5"_s,
+                               u"30 m"_s, u"1120 W"_s, u"4.87 A"_s }));
+        QCOMPARE(lineCells(project, d.lines[2])[5], u"13.9 A"_s);
+        QVERIFY(d.warnings.isEmpty());
+        QVERIFY(saveScreenshot(*window, "f15", "1-tutorial"));
+    }
+
+    // 2. Socket 1's N moved from the N bar to QD1's N: N bypasses QD1
+    wireMode(false);
+    clickWire(wireBetween(project, u"nbar:3"_s, u"l3:N"_s));
+    QCOMPARE(scene()->selectedWireId(), wireBetween(project, u"nbar:3"_s, u"l3:N"_s));
+    canvas->setFocus();
+    QTest::keyClick(canvas, Qt::Key_Delete);
+    wireMode(true);
+    clickTerminal(u"d2:N1"_s);
+    clickTerminal(u"l3:N"_s);
+    QCOMPARE(shownWarnings(), QStringList({ u"Socket 1–2: N bypasses QD1"_s }));
+    QVERIFY(diagram().lines[1].marked);
+    QVERIFY(saveScreenshot(*window, "f15", "2-n-bypass"));
+
+    // 3. a wire around KV1
+    ctrlZ();
+    ctrlZ();
+    QVERIFY(diagram().warnings.isEmpty());
+    clickTerminal(u"d1:2"_s);
+    clickTerminal(u"d2:1"_s);
+    QCOMPARE(shownWarnings(),
+             QStringList({ u"KV1: bypassed: a wire joins its input and output"_s }));
+    QVERIFY(saveScreenshot(*window, "f15", "3-bypass"));
+    ctrlZ();
+    QVERIFY(diagram().warnings.isEmpty());
+
+    // 4. QF4's line loses its feed
+    wireMode(false);
+    clickWire(wireBetween(project, u"d5:2"_s, u"l5:L"_s));
+    canvas->setFocus();
+    QTest::keyClick(canvas, Qt::Key_Delete);
+    QCOMPARE(shownWarnings(), QStringList({ u"Socket 3–4: no feed"_s }));
+    QVERIFY(diagram().lines[2].loads.isEmpty());
+    QCOMPARE(lineCells(project, diagram().lines[2]).value(1), u"Spare"_s);
+    QVERIFY(saveScreenshot(*window, "f15", "4-no-feed"));
+    ctrlZ();
+    QVERIFY(diagram().warnings.isEmpty());
+
+    // 5. the export buttons
+    scene()->select(u"d3"_s);
+    const QString selected = scene()->selectedDeviceId();
+    QCOMPARE(selected, u"d3"_s);
+    QTemporaryDir folder;
+    const QString pdf = folder.filePath(u"scenario.pdf"_s);
+    const QString png = folder.filePath(u"scenario.png"_s);
+    exportByButton("diagramPdfButton", "exportDiagramPdfDialog", pdf);
+    exportByButton("diagramPngButton", "exportDiagramPngDialog", png);
+    const DiagramPrint print(project, u"Untitled"_s, QDate::currentDate());
+    const bool portrait = print.orientation() == QPageLayout::Portrait;
+    const QByteArray pdfBytes = readAll(pdf);
+    QVERIFY(pdfBytes.startsWith("%PDF"));
+    const QRegularExpression box(uR"(/MediaBox \[0 0 ([\d.]+) ([\d.]+)\])"_s);
+    const auto match = box.match(QString::fromLatin1(pdfBytes));
+    QVERIFY(match.hasMatch());
+    QVERIFY(qAbs(match.captured(1).toDouble() - (portrait ? 595.28 : 841.89)) < 1);
+    QVERIFY(qAbs(match.captured(2).toDouble() - (portrait ? 841.89 : 595.28)) < 1);
+    const QImage page(png);
+    QCOMPARE(page.size(), portrait ? QSize(1654, 2339) : QSize(2339, 1654));
+    QCOMPARE(page.pixel(0, 0), qRgb(255, 255, 255));
+    QCOMPARE(scene()->selectedDeviceId(), selected);
+    QVERIFY(saveScreenshot(QPixmap::fromImage(page), "f15", "5-page-en"));
+
+    // 6. Russian and Kazakh
+    for (const auto &[language, tag] :
+         { std::pair{ Language::Russian, "ru" }, std::pair{ Language::Kazakh, "kk" } }) {
+        installLanguage(language);
+        QCoreApplication::sendPostedEvents();
+        QCoreApplication::sendPostedEvents(); // the buttons' new layout
+        const QString step = QString::fromLatin1(language == Language::Russian ? "6" : "7");
+        QVERIFY(saveScreenshot(*window, "f15", step + u"-tab-"_s + QLatin1String(tag)));
+        const QString path = folder.filePath(QLatin1String(tag) + u".png"_s);
+        exportByButton("diagramPngButton", "exportDiagramPngDialog", path);
+        QVERIFY(QFile::exists(path));
+        QVERIFY(saveScreenshot(QPixmap::fromImage(QImage(path)), "f15",
+                               step + u"-page-"_s + QLatin1String(tag)));
+    }
+    installLanguage(Language::English);
+    QCoreApplication::sendPostedEvents();
+
+    // 7. during the tutorial
+    window->startTutorial(5);
+    auto *label = named<QLabel>("tutorialStepLabel");
+    QVERIFY(label);
+    const QString stepText = label->text();
+    const QString tutorialPng = folder.filePath(u"tutorial.png"_s);
+    exportByButton("diagramPngButton", "exportDiagramPngDialog", tutorialPng);
+    QVERIFY(QFile::exists(tutorialPng));
+    QCOMPARE(label->text(), stepText);
+
+    // 8. File -> New empties the diagram; the tutorial locks New, so it is skipped first
+    QVERIFY(onModal<QMessageBox>(
+            [](QMessageBox &box) {
+                QTest::mouseClick(box.button(QMessageBox::Yes), Qt::LeftButton);
+            },
+            [&] { QTest::mouseClick(named<QPushButton>("tutorialSkipButton"), Qt::LeftButton); },
+            "skipTutorialBox"));
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(!window->isTutorialRunning());
+    QVERIFY(answerQuestion("saveChangesDiscard", [&] { clickFileAction("newAction"); }));
+    QCOMPARE(diagram().nodes.size(), 1);
+    QVERIFY(diagram().lines.isEmpty());
+    QVERIFY2(diagram().warnings.isEmpty(), qPrintable(shownWarnings().join(u" | "_s)));
 }
 
 QTEST_MAIN(TestDiagramGui)

@@ -29,7 +29,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F12b | Reading the results | ☑ |
 | F13 | Parts list | ☑ |
 | F14 | Panel printout | ☑ |
-| F15 | Single-line diagram | ◐ |
+| F15 | Single-line diagram | ☑ |
 | F16 | Catalog extension | ☐ |
 | F17 | Three-phase panels | ☐ |
 | F18 | Release: About, licenses, packaging | ☐ |
@@ -360,9 +360,18 @@ to PDF/PNG ([0015](adr/0015-exports.md)).
 
 Design: [docs/superpowers/specs/2026-11-30-f15-single-line-diagram-design.md](superpowers/specs/2026-11-30-f15-single-line-diagram-design.md); decisions in [0038](adr/0038-single-line-diagram.md).
 
-**Scenario test:** open the diagram for the tutorial fixture, assert the
-trace structure (QF1 → KV1 → QD1 → QF2/QF3/QF4 with sections and loads);
-export; inspect screenshots.
+**Scenario test:** the relay tutorial panel with loads; View → Single-line
+diagram opens the tab with QF1 → KV1 → QD1 → QF2/QF3/QF4, the lines' cells,
+"Total 4340 W, 18.9 A" and no warnings. Moving Socket 1's N to QD1's N by
+clicks shows "Socket 1–2: N bypasses QD1" with QF3's line marked; Ctrl+Z
+clears it; a wire around KV1 shows its bypass warning; deleting QF4's load
+wire makes it a Spare line with "Socket 3–4: no feed"; Ctrl+Z restores. The
+PDF (A4 media box) and PNG (A4 at 200 dpi, white corner) export by the buttons
+and dialogs, and the canvas selection is unchanged. The Russian and Kazakh
+tabs and PNGs are exported; during the tutorial export works and the step label
+is unchanged; File → New (after skipping the tutorial, which locks New) leaves
+the supply alone in the diagram. Screenshots of the tab and the page in
+English, Russian and Kazakh.
 
 ## F16. Catalog extension
 
