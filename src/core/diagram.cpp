@@ -120,9 +120,12 @@ public:
         addLines(0);
         // A warning's line is known only once the lines are made.
         for (const auto &[warning, node] : m_warnedLines) {
-            m_diagram.warnings[warning].line = m_diagram.nodes[node].line;
-            m_diagram.lines[m_diagram.nodes[node].line].marked = true;
+            const int line = m_diagram.nodes[node].line;
+            m_diagram.warnings[warning].line = line;
+            if (line >= 0)
+                m_diagram.lines[line].marked = true;
         }
+        checkNeutral();
         for (const DiagramLine &l : m_diagram.lines)
             m_diagram.power += l.power;
         m_diagram.current = std::abs(m_totalPower) / m_project.supplySettings().voltage;
@@ -164,11 +167,13 @@ private:
                 const DeviceVariant *variant = variantOf(m_project, d);
                 if (!variant)
                     continue;
-                for (const ContactSpec &c : variant->contacts) {
+                for (qsizetype i = 0; i < variant->contacts.size(); ++i) {
+                    const ContactSpec &c = variant->contacts[i];
                     const int top = m_nets.of(terminalId(d.id, c.top));
                     const int bottom = m_nets.of(terminalId(d.id, c.bottom));
                     if (top != net && bottom != net)
                         continue;
+                    m_lPole.insert(d.id, static_cast<int>(i));
                     if (feed(d.id, net, top == net ? bottom : top))
                         queue.append(m_output.last());
                     break;
@@ -289,6 +294,163 @@ private:
             addLines(child);
     }
 
+    struct Edge
+    {
+        int a, b;
+        QString device;
+    };
+
+    // Trace rule 7's N graph: every device contact except the L pole of a device in the tree.
+    QList<Edge> neutralEdges() const
+    {
+        QList<Edge> edges;
+        for (const PlacedDevice &d : m_project.devices()) {
+            const DeviceVariant *variant = variantOf(m_project, d);
+            if (!variant)
+                continue;
+            for (qsizetype i = 0; i < variant->contacts.size(); ++i) {
+                if (m_lPole.value(d.id, -1) == i)
+                    continue;
+                const ContactSpec &c = variant->contacts[i];
+                edges.append({ m_nets.of(terminalId(d.id, c.top)),
+                               m_nets.of(terminalId(d.id, c.bottom)), d.id });
+            }
+        }
+        return edges;
+    }
+
+    // The nets reached from start in the N graph, with the edges of the removed devices cut.
+    static QSet<int> reach(const QList<Edge> &edges, int start, const QString &removed = {})
+    {
+        QSet<int> seen{ start };
+        QList<int> queue{ start };
+        for (qsizetype next = 0; next < queue.size(); ++next) {
+            for (const Edge &e : edges) {
+                if (e.device == removed)
+                    continue;
+                for (const auto &[from, to] : { std::pair{ e.a, e.b }, std::pair{ e.b, e.a } }) {
+                    if (from == queue[next] && !seen.contains(to)) {
+                        seen.insert(to);
+                        queue.append(to);
+                    }
+                }
+            }
+        }
+        return seen;
+    }
+
+    // Trace rule 7 for every line, in order.
+    void checkNeutral()
+    {
+        const QList<Edge> edges = neutralEdges();
+        const int supplyN = m_nets.of(u"supply:N"_s);
+        const QList<PlacedDevice> devices = devicesInOrder();
+        for (int line = 0; line < m_diagram.lines.size(); ++line) {
+            const QStringList loads = m_diagram.lines[line].loads;
+            if (loads.isEmpty() || m_anchored.contains(lineNet(line)))
+                continue;
+            QStringList withoutN;
+            QList<int> nNets;
+            for (const QString &id : loads) {
+                const int net = loadNeutralNet(id);
+                if (reach(edges, net).contains(supplyN))
+                    nNets.append(net);
+                else
+                    withoutN.append(id);
+            }
+            if (!withoutN.isEmpty()) {
+                DiagramWarning w;
+                w.kind = DiagramWarning::Kind::NoNeutral;
+                w.objects = withoutN;
+                w.line = line;
+                m_diagram.warnings.append(w);
+                m_diagram.lines[line].marked = true;
+            }
+            if (nNets.isEmpty())
+                continue;
+            const QStringList path = pathOf(line);
+            DiagramWarning w;
+            w.kind = DiagramWarning::Kind::NeutralMismatch;
+            w.line = line;
+            for (const PlacedDevice &d : devices) {
+                const DeviceVariant *variant = variantOf(m_project, d);
+                if (nodeOf(m_diagram, d.id) < 0 || !variant || variant->contacts.size() < 2)
+                    continue;
+                if (path.contains(d.id)) {
+                    const bool bypassed = std::ranges::all_of(nNets, [&](int net) {
+                        return reach(edges, net, d.id).contains(supplyN);
+                    });
+                    if (bypassed)
+                        w.bypassed.append(d.id);
+                } else if (std::ranges::any_of(nNets, [&](int net) {
+                               return neutralThrough(edges, net, d, supplyN);
+                           })) {
+                    w.through.append(d.id);
+                }
+            }
+            if (!w.bypassed.isEmpty() || !w.through.isEmpty()) {
+                m_diagram.warnings.append(w);
+                m_diagram.lines[line].marked = true;
+            }
+        }
+    }
+
+    // Whether the N net reaches one end of an N pole of the device without it, and the other
+    // end reaches the supply's N.
+    bool neutralThrough(const QList<Edge> &edges, int net, const PlacedDevice &d,
+                        int supplyN) const
+    {
+        const QSet<int> reached = reach(edges, net, d.id);
+        const DeviceVariant *variant = variantOf(m_project, d);
+        for (qsizetype i = 0; i < variant->contacts.size(); ++i) {
+            if (m_lPole.value(d.id, -1) == i)
+                continue;
+            const int a = m_nets.of(terminalId(d.id, variant->contacts[i].top));
+            const int b = m_nets.of(terminalId(d.id, variant->contacts[i].bottom));
+            if ((reached.contains(a) && reach(edges, b, d.id).contains(supplyN))
+                || (reached.contains(b) && reach(edges, a, d.id).contains(supplyN)))
+                return true;
+        }
+        return false;
+    }
+
+    // A swapped load's neutral is on its L terminal.
+    int loadNeutralNet(const QString &loadId) const
+    {
+        const int lNet = m_nets.of(terminalId(loadId, u"L"_s));
+        return m_nets.of(terminalId(loadId, m_feeder.contains(lNet) ? u"N"_s : u"L"_s));
+    }
+
+    int lineNet(int line) const
+    {
+        for (int node = 0; node < m_diagram.nodes.size(); ++node) {
+            if (m_diagram.nodes[node].line == line)
+                return m_output[node];
+        }
+        return -1;
+    }
+
+    // The line's device and its ancestors; empty for the supply's own line.
+    QStringList pathOf(int line) const
+    {
+        QStringList path;
+        int node = -1;
+        for (int i = 0; i < m_diagram.nodes.size(); ++i) {
+            if (m_diagram.nodes[i].line == line)
+                node = i;
+        }
+        while (node > 0) {
+            path.append(m_diagram.nodes[node].device);
+            for (int i = 0; i < m_diagram.nodes.size(); ++i) {
+                if (m_diagram.nodes[i].children.contains(node)) {
+                    node = i;
+                    break;
+                }
+            }
+        }
+        return path;
+    }
+
     DiagramLine lineFor(const QString &deviceId, bool ownBreaker, const QStringList &loads)
     {
         DiagramLine line;
@@ -345,6 +507,7 @@ private:
     QList<std::pair<int, int>> m_warnedLines; // warning index, node whose line it names
     QHash<int, QStringList> m_unfed;          // L net -> wired loads fed by no one
     QList<int> m_unfedOrder;                  // those nets, by their first load
+    QHash<QString, int> m_lPole;              // device -> index of the contact that feeds it
     QSet<QString> m_cabled;                   // wires already in a line's cables
     std::complex<double> m_totalPower;
 };

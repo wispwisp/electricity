@@ -162,6 +162,16 @@ DiagramWarning W(DiagramWarning::Kind kind, const QStringList &objects, int line
     return w;
 }
 
+DiagramWarning N(int line, const QStringList &bypassed, const QStringList &through)
+{
+    DiagramWarning w;
+    w.kind = DiagramWarning::Kind::NeutralMismatch;
+    w.line = line;
+    w.bypassed = bypassed;
+    w.through = through;
+    return w;
+}
+
 QList<DiagramWarning> warningList(std::initializer_list<DiagramWarning> list)
 {
     return list;
@@ -195,6 +205,13 @@ private slots:
     void swappedLoad();
     void noFeedDevice();
     void noFeedLoads();
+    void neutralBypassesRcd();
+    void neutralBypassesTwoPoleBreaker();
+    void neutralBypassesRcbo();
+    void lightingOutsideRcd();
+    void twoRcdsShareNBar();
+    void relayNeutralNotChecked();
+    void lineWithoutNeutral();
 };
 
 void TestDiagram::tutorialTree()
@@ -464,7 +481,7 @@ void TestDiagram::twoBreakersFeedOneLine()
     const Diagram d = traceDiagram(project);
     QCOMPARE(d.warnings, warningList({ W(Kind::TwoFeeds, { u"d4"_s, u"d5"_s }, 1) }));
     QCOMPARE(lineDevices(d), QStringList({ u"d3"_s, u"d4"_s }));
-    QVERIFY(d.lines.size() == 2);
+    QCOMPARE(d.lines.size(), 2);
     QCOMPARE(d.lines[1].loads, QStringList({ u"l3"_s, u"l4"_s, u"l5"_s, u"l6"_s }));
     QVERIFY(d.lines[1].marked);
     QVERIFY(nodeOf(d, u"d4"_s) != -1);
@@ -558,6 +575,97 @@ void TestDiagram::noFeedLoads()
     const Diagram d = traceDiagram(project);
     QCOMPARE(d.warnings, warningList({ W(Kind::NoFeed, { u"l5"_s, u"l6"_s }) }));
     QVERIFY(lineOf(d, u"d5"_s).loads.isEmpty());
+}
+
+void TestDiagram::neutralBypassesRcd()
+{
+    Project project(embeddedCatalog());
+    relayTutorialPanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"nbar:3"_s, u"l3:N"_s)));
+    addWire(project, u"d2:N1"_s, u"l3:N"_s, 15, 2.5);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings, warningList({ N(1, { u"d2"_s }, {}) }));
+    QVERIFY(d.lines[1].marked);
+}
+
+void TestDiagram::neutralBypassesTwoPoleBreaker()
+{
+    Project project(embeddedCatalog());
+    relayTutorialPanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"nbar:3"_s, u"l3:N"_s)));
+    addWire(project, u"supply:N"_s, u"l3:N"_s, 15, 2.5);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings, warningList({ N(1, { u"d1"_s, u"d2"_s }, {}) }));
+}
+
+void TestDiagram::neutralBypassesRcbo()
+{
+    Project project(embeddedCatalog());
+    addDevice(project, "breaker-2p-c40", 0, 0);
+    addDevice(project, "rcbo-c16-30", 0, 2);
+    for (const auto &ends : { std::pair{ "supply:L", "d1:1" }, std::pair{ "supply:N", "d1:3" },
+                              std::pair{ "supply:PE", "pebar:1" }, std::pair{ "d1:2", "d2:1" },
+                              std::pair{ "d1:4", "d2:N1" }, std::pair{ "d2:N2", "nbar:1" } })
+        addWire(project, QString::fromLatin1(ends.first), QString::fromLatin1(ends.second), 0.3,
+                10);
+    addLoad(project, "socket", QPointF(0, 270));
+    addCable(project, u"d2:2"_s, u"d1:4"_s, u"pebar:2"_s, u"l1"_s, 15, 2.5);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings, warningList({ N(0, { u"d2"_s }, {}) }));
+}
+
+void TestDiagram::lightingOutsideRcd()
+{
+    Project project(embeddedCatalog());
+    relayTutorialPanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"d2:2"_s, u"d3:1"_s)));
+    QVERIFY(project.removeWire(wireBetween(project, u"d3:1"_s, u"d4:1"_s)));
+    addWire(project, u"d6:2"_s, u"d3:1"_s, 0.3, 6);
+    addWire(project, u"d2:2"_s, u"d4:1"_s, 0.3, 6);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.nodes[nodeOf(d, u"d6"_s)].children,
+             QList<int>({ nodeOf(d, u"d2"_s), nodeOf(d, u"d3"_s) }));
+    const int i = d.nodes[nodeOf(d, u"d3"_s)].line;
+    QCOMPARE(d.warnings, warningList({ N(i, {}, { u"d2"_s }) }));
+}
+
+void TestDiagram::twoRcdsShareNBar()
+{
+    Project project(embeddedCatalog());
+    relayTutorialPanel(project);
+    addDevice(project, "rcd-2p-40-30", 0, 9);
+    addWire(project, u"d6:2"_s, u"d7:1"_s, 0.3, 10);
+    addWire(project, u"d6:N2"_s, u"d7:N1"_s, 0.3, 10);
+    addWire(project, u"d7:N2"_s, u"nbar:5"_s, 0.3, 10);
+    QVERIFY(project.removeWire(wireBetween(project, u"d4:1"_s, u"d5:1"_s)));
+    addWire(project, u"d7:2"_s, u"d5:1"_s, 0.3, 6);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings.size(), 3);
+    QCOMPARE(d.warnings,
+             warningList({ N(d.nodes[nodeOf(d, u"d3"_s)].line, { u"d2"_s }, { u"d7"_s }),
+                           N(d.nodes[nodeOf(d, u"d4"_s)].line, { u"d2"_s }, { u"d7"_s }),
+                           N(d.nodes[nodeOf(d, u"d5"_s)].line, { u"d7"_s }, { u"d2"_s }) }));
+}
+
+void TestDiagram::relayNeutralNotChecked()
+{
+    Project project(embeddedCatalog());
+    relayTutorialPanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"d6:N2"_s, u"d2:N1"_s)));
+    addWire(project, u"d1:4"_s, u"d2:N1"_s, 0.3, 10);
+    QVERIFY(traceDiagram(project).warnings.isEmpty());
+    QVERIFY(project.removeWire(wireBetween(project, u"d1:4"_s, u"d6:N1"_s)));
+    QVERIFY(traceDiagram(project).warnings.isEmpty());
+}
+
+void TestDiagram::lineWithoutNeutral()
+{
+    Project project(embeddedCatalog());
+    relayTutorialPanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"nbar:2"_s, u"l1:N"_s)));
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings, warningList({ W(Kind::NoNeutral, { u"l1"_s, u"l2"_s }, 0) }));
+    QVERIFY(d.lines[0].marked);
 }
 
 QTEST_APPLESS_MAIN(TestDiagram)
