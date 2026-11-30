@@ -86,6 +86,17 @@ QSet<int> anchoredNets(const Project &project, const Nets &nets)
     return anchored;
 }
 
+// The nets holding a terminal with role PE: the supply's, the PE bar, a load's.
+QSet<int> earthedNets(const Project &project, const Nets &nets)
+{
+    QSet<int> earthed;
+    for (const QString &terminal : project.terminalIds()) {
+        if (project.terminalRole(terminal) == Conductor::PE)
+            earthed.insert(nets.of(terminal));
+    }
+    return earthed;
+}
+
 std::complex<double> complexPower(const PlacedLoad &load)
 {
     const double tanPhi = std::sqrt(1 - load.powerFactor * load.powerFactor) / load.powerFactor;
@@ -99,6 +110,7 @@ public:
         : m_project(project)
         , m_nets(project)
         , m_anchored(anchoredNets(project, m_nets))
+        , m_earthed(earthedNets(project, m_nets))
     {
     }
 
@@ -114,6 +126,7 @@ public:
             return m_diagram;
         }
         m_feeder.insert(supplyNet, 0);
+        warnEarth(supplyNet, 0);
         tracePhase(supplyNet);
         feedLoads();
         warnNoFeed();
@@ -209,6 +222,7 @@ private:
         }
         m_feeder.insert(output, node);
         m_output.append(output);
+        warnEarth(output, node);
         // An output joined to N is reached, but the phase goes no further.
         if (m_anchored.contains(output)) {
             warn(DiagramWarning::Kind::LineToNeutral, { deviceId });
@@ -216,6 +230,17 @@ private:
             return false;
         }
         return true;
+    }
+
+    // A reached net joined to PE is a short to earth; the phase goes on through it.
+    void warnEarth(int net, int node)
+    {
+        if (!m_earthed.contains(net))
+            return;
+        const QString &device = m_diagram.nodes[node].device;
+        warn(DiagramWarning::Kind::LineToEarth,
+             device.isEmpty() ? QStringList() : QStringList{ device });
+        m_diagram.nodes[node].marked = true;
     }
 
     // Appends a warning; with a node, its line is that node's, set at the end, and marked.
@@ -500,6 +525,7 @@ private:
     const Project &m_project;
     const Nets m_nets;
     const QSet<int> m_anchored;
+    const QSet<int> m_earthed;
     Diagram m_diagram;
     QList<int> m_output;                // by node: its output net; -1 if it has none
     QHash<int, int> m_feeder;           // reached net -> the node it is the output of

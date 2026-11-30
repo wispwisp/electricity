@@ -51,7 +51,8 @@ struct DiagramWarning
         Swapped,
         NoFeed,
         NoNeutral,
-        NeutralMismatch
+        NeutralMismatch,
+        LineToEarth
     };
     Kind kind = Kind::NoFeed;
     QStringList objects{};  // the devices or loads it names (Trace rules); none: the supply

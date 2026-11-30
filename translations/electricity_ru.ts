@@ -222,27 +222,27 @@
 <context>
     <name>DiagramPanel</name>
     <message>
-        <location filename="../src/app/diagrampanel.cpp" line="102"/>
+        <location filename="../src/app/diagrampanel.cpp" line="105"/>
         <source>Export PDF…</source>
         <translation>Экспорт в PDF…</translation>
     </message>
     <message>
-        <location filename="../src/app/diagrampanel.cpp" line="103"/>
+        <location filename="../src/app/diagrampanel.cpp" line="106"/>
         <source>Export PNG…</source>
         <translation>Экспорт в PNG…</translation>
     </message>
     <message>
-        <location filename="../src/app/diagrampanel.cpp" line="117"/>
+        <location filename="../src/app/diagrampanel.cpp" line="120"/>
         <source>Export diagram as PDF</source>
         <translation>Экспорт схемы в PDF</translation>
     </message>
     <message>
-        <location filename="../src/app/diagrampanel.cpp" line="117"/>
+        <location filename="../src/app/diagrampanel.cpp" line="120"/>
         <source>Export diagram as PNG</source>
         <translation>Экспорт схемы в PNG</translation>
     </message>
     <message>
-        <location filename="../src/app/diagrampanel.cpp" line="118"/>
+        <location filename="../src/app/diagrampanel.cpp" line="121"/>
         <source>%1 - diagram</source>
         <translation>%1 - схема</translation>
     </message>
@@ -348,6 +348,11 @@
         <location filename="../src/app/diagramtext.cpp" line="205"/>
         <source>L and N swapped</source>
         <translation>L и N перепутаны</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="207"/>
+        <source>L joined to PE</source>
+        <translation>L соединён с PE</translation>
     </message>
 </context>
 <context>
@@ -889,7 +894,7 @@
     </message>
     <message>
         <location filename="../src/app/mainwindow.cpp" line="858"/>
-        <location filename="../src/app/diagrampanel.cpp" line="121"/>
+        <location filename="../src/app/diagrampanel.cpp" line="124"/>
         <source>PNG images (*.png)</source>
         <translation>Изображения PNG (*.png)</translation>
     </message>
@@ -999,7 +1004,7 @@
     <message>
         <location filename="../src/app/partslistpanel.cpp" line="141"/>
         <location filename="../src/app/partslistpanel.cpp" line="164"/>
-        <location filename="../src/app/diagrampanel.cpp" line="90"/>
+        <location filename="../src/app/diagrampanel.cpp" line="93"/>
         <source>Untitled</source>
         <translation>Без имени</translation>
     </message>
@@ -1020,7 +1025,7 @@
     </message>
     <message>
         <location filename="../src/app/partslistpanel.cpp" line="145"/>
-        <location filename="../src/app/diagrampanel.cpp" line="120"/>
+        <location filename="../src/app/diagrampanel.cpp" line="123"/>
         <source>PDF files (*.pdf)</source>
         <translation>Файлы PDF (*.pdf)</translation>
     </message>
@@ -1031,7 +1036,7 @@
     </message>
     <message>
         <location filename="../src/app/partslistpanel.cpp" line="188"/>
-        <location filename="../src/app/diagrampanel.cpp" line="156"/>
+        <location filename="../src/app/diagrampanel.cpp" line="159"/>
         <source>Can&apos;t save %1: %2</source>
         <translation>Не удалось сохранить %1: %2</translation>
     </message>

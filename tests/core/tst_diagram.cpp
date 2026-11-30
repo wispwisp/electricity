@@ -213,6 +213,10 @@ private slots:
     void twoRcdsShareNBar();
     void relayNeutralNotChecked();
     void lineWithoutNeutral();
+    void lineToEarth();
+    void spareLineToEarth();
+    void loadEarthOnLine();
+    void supplyJoinedToEarth();
 };
 
 void TestDiagram::tutorialTree()
@@ -678,6 +682,58 @@ void TestDiagram::lineWithoutNeutral()
     const Diagram d = traceDiagram(project);
     QCOMPARE(d.warnings, warningList({ W(Kind::NoNeutral, { u"l1"_s, u"l2"_s }, 0) }));
     QVERIFY(d.lines[0].marked);
+}
+
+void TestDiagram::lineToEarth()
+{
+    Project project(embeddedCatalog());
+    relayTutorialPanel(project);
+    addWire(project, u"d3:2"_s, u"pebar:5"_s, 1.5, 1.5);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings, warningList({ W(Kind::LineToEarth, { u"d3"_s }) }));
+    QVERIFY(nodeOf(d, u"d3"_s) != -1);
+    QVERIFY(d.nodes[nodeOf(d, u"d3"_s)].marked);
+    QCOMPARE(lineDevices(d), QStringList({ u"d3"_s, u"d4"_s, u"d5"_s }));
+    QCOMPARE(lineOf(d, u"d3"_s).loads, QStringList({ u"l1"_s, u"l2"_s }));
+}
+
+void TestDiagram::spareLineToEarth()
+{
+    Project project(embeddedCatalog());
+    relayTutorialPanel(project);
+    addDevice(project, "breaker-1p-c16", 0, 9);
+    addWire(project, u"d5:1"_s, u"d7:1"_s, 0.3, 6);
+    addWire(project, u"d7:2"_s, u"pebar:5"_s, 1.5, 2.5);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings, warningList({ W(Kind::LineToEarth, { u"d7"_s }) }));
+    QVERIFY(nodeOf(d, u"d7"_s) != -1);
+    QVERIFY(d.nodes[nodeOf(d, u"d7"_s)].marked);
+    QVERIFY(lineOf(d, u"d7"_s).loads.isEmpty());
+}
+
+void TestDiagram::loadEarthOnLine()
+{
+    Project project(embeddedCatalog());
+    relayTutorialPanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"pebar:3"_s, u"l3:PE"_s)));
+    addWire(project, u"d4:2"_s, u"l3:PE"_s, LoadWireLength, 2.5);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings, warningList({ W(Kind::LineToEarth, { u"d4"_s }) }));
+    QVERIFY(nodeOf(d, u"d4"_s) != -1);
+    QVERIFY(d.nodes[nodeOf(d, u"d4"_s)].marked);
+    QCOMPARE(lineOf(d, u"d4"_s).loads, QStringList({ u"l3"_s, u"l4"_s }));
+}
+
+void TestDiagram::supplyJoinedToEarth()
+{
+    Project project(embeddedCatalog());
+    relayTutorialPanel(project);
+    addWire(project, u"supply:L"_s, u"pebar:5"_s, 0.3, 10);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings, warningList({ W(Kind::LineToEarth, {}) }));
+    QVERIFY(d.nodes[0].marked);
+    QCOMPARE(d.nodes.size(), 7);
+    QCOMPARE(lineDevices(d), QStringList({ u"d3"_s, u"d4"_s, u"d5"_s }));
 }
 
 QTEST_APPLESS_MAIN(TestDiagram)

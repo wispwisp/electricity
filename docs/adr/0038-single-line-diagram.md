@@ -41,6 +41,10 @@ This refines 0015.
   - **LineToNeutral**: the supply's L, or a device's output, is in an
     N-anchored net. For the supply nothing else is traced. For a device its
     output's loads are its line, drawn but not checked for N.
+  - **LineToEarth**: the supply's L, or a device's output, is in a net that
+    holds a PE terminal: the supply's PE, the PE bar or a load's PE. N and PE
+    are bonded at the source (0007), so this is a short. It changes nothing
+    else in the trace: the net's loads are still a line.
   - **Bypassed**: a device's L pole has both ends in one net.
   - **Loop**: a device's output was already reached another way and holds no
     load's L.

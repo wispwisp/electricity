@@ -203,6 +203,8 @@ QString warningText(const Project &project, const Diagram &diagram, const Diagra
         return objectsText(project, warning) + u": "_s + DiagramText::tr("L joined to N");
     case Kind::Swapped:
         return loadsText(project, warning.objects) + u": "_s + DiagramText::tr("L and N swapped");
+    case Kind::LineToEarth:
+        return objectsText(project, warning) + u": "_s + DiagramText::tr("L joined to PE");
     }
     return {};
 }

@@ -222,27 +222,27 @@
 <context>
     <name>DiagramPanel</name>
     <message>
-        <location filename="../src/app/diagrampanel.cpp" line="102"/>
+        <location filename="../src/app/diagrampanel.cpp" line="105"/>
         <source>Export PDF…</source>
         <translation>PDF-ке экспорттау…</translation>
     </message>
     <message>
-        <location filename="../src/app/diagrampanel.cpp" line="103"/>
+        <location filename="../src/app/diagrampanel.cpp" line="106"/>
         <source>Export PNG…</source>
         <translation>PNG-ге экспорттау…</translation>
     </message>
     <message>
-        <location filename="../src/app/diagrampanel.cpp" line="117"/>
+        <location filename="../src/app/diagrampanel.cpp" line="120"/>
         <source>Export diagram as PDF</source>
         <translation>Сұлбаны PDF-ке экспорттау</translation>
     </message>
     <message>
-        <location filename="../src/app/diagrampanel.cpp" line="117"/>
+        <location filename="../src/app/diagrampanel.cpp" line="120"/>
         <source>Export diagram as PNG</source>
         <translation>Сұлбаны PNG-ге экспорттау</translation>
     </message>
     <message>
-        <location filename="../src/app/diagrampanel.cpp" line="118"/>
+        <location filename="../src/app/diagrampanel.cpp" line="121"/>
         <source>%1 - diagram</source>
         <translation>%1 - сұлба</translation>
     </message>
@@ -348,6 +348,11 @@
         <location filename="../src/app/diagramtext.cpp" line="205"/>
         <source>L and N swapped</source>
         <translation>L мен N ауыстырылған</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="207"/>
+        <source>L joined to PE</source>
+        <translation>L PE-ге қосылған</translation>
     </message>
 </context>
 <context>
@@ -889,7 +894,7 @@
     </message>
     <message>
         <location filename="../src/app/mainwindow.cpp" line="858"/>
-        <location filename="../src/app/diagrampanel.cpp" line="121"/>
+        <location filename="../src/app/diagrampanel.cpp" line="124"/>
         <source>PNG images (*.png)</source>
         <translation>PNG суреттері (*.png)</translation>
     </message>
@@ -999,7 +1004,7 @@
     <message>
         <location filename="../src/app/partslistpanel.cpp" line="141"/>
         <location filename="../src/app/partslistpanel.cpp" line="164"/>
-        <location filename="../src/app/diagrampanel.cpp" line="90"/>
+        <location filename="../src/app/diagrampanel.cpp" line="93"/>
         <source>Untitled</source>
         <translation>Атаусыз</translation>
     </message>
@@ -1020,7 +1025,7 @@
     </message>
     <message>
         <location filename="../src/app/partslistpanel.cpp" line="145"/>
-        <location filename="../src/app/diagrampanel.cpp" line="120"/>
+        <location filename="../src/app/diagrampanel.cpp" line="123"/>
         <source>PDF files (*.pdf)</source>
         <translation>PDF файлдары (*.pdf)</translation>
     </message>
@@ -1031,7 +1036,7 @@
     </message>
     <message>
         <location filename="../src/app/partslistpanel.cpp" line="188"/>
-        <location filename="../src/app/diagrampanel.cpp" line="156"/>
+        <location filename="../src/app/diagrampanel.cpp" line="159"/>
         <source>Can&apos;t save %1: %2</source>
         <translation>%1 сақталмады: %2</translation>
     </message>

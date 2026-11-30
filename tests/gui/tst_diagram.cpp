@@ -473,6 +473,7 @@ private slots:
     void emptySocketLineCells();
     void spareCells();
     void warningTexts();
+    void lineToEarthTexts();
     void russianTexts();
     void aluminiumFeed();
     void tutorialTexts();
@@ -633,6 +634,15 @@ void TestDiagramGui::warningTexts()
     QCOMPARE(text(W(Kind::LineToNeutral, { u"d3"_s })), u"QF2: L joined to N"_s);
     QCOMPARE(text(W(Kind::LineToNeutral, {})), u"Supply: L joined to N"_s);
     QCOMPARE(text(W(Kind::Swapped, { u"l1"_s }, 0)), u"Lamp 1: L and N swapped"_s);
+}
+
+void TestDiagramGui::lineToEarthTexts()
+{
+    Project p(embeddedCatalog());
+    panel(p);
+    const Diagram d = traceDiagram(p);
+    QCOMPARE(warningText(p, d, W(Kind::LineToEarth, { u"d3"_s })), u"QF2: L joined to PE"_s);
+    QCOMPARE(warningText(p, d, W(Kind::LineToEarth, {})), u"Supply: L joined to PE"_s);
 }
 
 void TestDiagramGui::russianTexts()
