@@ -61,6 +61,12 @@ QString namesText(const Project &project, const QStringList &devices)
     return names.join(u", "_s);
 }
 
+// The device's designation; the supply's name for ""
+QString feederName(const Project &project, const QString &device)
+{
+    return device.isEmpty() ? objectName(project, u"supply"_s) : project.designation(device);
+}
+
 QString objectsText(const Project &project, const DiagramWarning &warning)
 {
     if (warning.objects.isEmpty())
@@ -205,6 +211,10 @@ QString warningText(const Project &project, const Diagram &diagram, const Diagra
         return loadsText(project, warning.objects) + u": "_s + DiagramText::tr("L and N swapped");
     case Kind::LineToEarth:
         return objectsText(project, warning) + u": "_s + DiagramText::tr("L joined to PE");
+    case Kind::PhaseOnNeutral:
+        return feederName(project, warning.objects.value(0)) + u": "_s
+                + DiagramText::tr("L on the N terminal of %1")
+                          .arg(project.designation(warning.objects.value(1)));
     }
     return {};
 }

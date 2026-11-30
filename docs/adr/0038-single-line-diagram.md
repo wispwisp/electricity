@@ -37,10 +37,14 @@ This refines 0015.
   so it is never checked.
 - N anchors come from catalog roles: a net is N-anchored if it holds a supply,
   bar or device terminal with role N. Load terminals never anchor.
-- The warnings (Trace rules 3–7 of `docs/superpowers/plans/2026-11-30-f15-single-line-diagram.md` give them exactly):
-  - **LineToNeutral**: the supply's L, or a device's output, is in an
-    N-anchored net. For the supply nothing else is traced. For a device its
-    output's loads are its line, drawn but not checked for N.
+- The warnings (Trace rules 3–7 of `docs/superpowers/plans/2026-11-30-f15-single-line-diagram.md` give them exactly, except where this list adds to them after the final review):
+  - **LineToNeutral**: the supply's L, or a device's output, is in a net with
+    the supply's N or the N bar. For the supply nothing else is traced. For a
+    device its output's loads are its line, drawn but not checked for N.
+  - **PhaseOnNeutral**: as LineToNeutral, but the net's only N terminals are
+    devices': L and N swapped into the 2P main breaker, whose poles carry no
+    roles, put the phase on KV1's N. It isn't a short in itself, so it names
+    the first such device by (row, module) instead of saying L joined to N.
   - **LineToEarth**: the supply's L, or a device's output, is in a net that
     holds a PE terminal: the supply's PE, the PE bar or a load's PE. N and PE
     are bonded at the source (0007), so this is a short. It changes nothing

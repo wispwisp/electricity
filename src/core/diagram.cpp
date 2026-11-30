@@ -86,6 +86,19 @@ QSet<int> anchoredNets(const Project &project, const Nets &nets)
     return anchored;
 }
 
+// The N-anchored nets that hold the supply's N or the N bar, not only a device's N terminal.
+QSet<int> neutralNets(const Project &project, const Nets &nets)
+{
+    QSet<int> neutral;
+    for (const QString &terminal : project.terminalIds()) {
+        const QString object = terminalObject(terminal);
+        if (!project.load(object) && !project.device(object)
+            && project.terminalRole(terminal) == Conductor::N)
+            neutral.insert(nets.of(terminal));
+    }
+    return neutral;
+}
+
 // The nets holding a terminal with role PE: the supply's, the PE bar, a load's.
 QSet<int> earthedNets(const Project &project, const Nets &nets)
 {
@@ -110,6 +123,7 @@ public:
         : m_project(project)
         , m_nets(project)
         , m_anchored(anchoredNets(project, m_nets))
+        , m_neutral(neutralNets(project, m_nets))
         , m_earthed(earthedNets(project, m_nets))
     {
     }
@@ -122,7 +136,7 @@ public:
         m_output.append(supplyNet);
         // The supply's L joined to N: the diagram is the supply alone.
         if (m_anchored.contains(supplyNet)) {
-            m_diagram.warnings.append({ DiagramWarning::Kind::LineToNeutral });
+            warnNeutral(supplyNet, {});
             return m_diagram;
         }
         m_feeder.insert(supplyNet, 0);
@@ -225,11 +239,38 @@ private:
         warnEarth(output, node);
         // An output joined to N is reached, but the phase goes no further.
         if (m_anchored.contains(output)) {
-            warn(DiagramWarning::Kind::LineToNeutral, { deviceId });
+            warnNeutral(output, deviceId);
             m_diagram.nodes[node].marked = true;
             return false;
         }
         return true;
+    }
+
+    // An N-anchored net the device's output (the supply's L for "") is in: joined to N if the net
+    // holds the supply's N or the N bar, else the phase is only on a device's N terminal.
+    void warnNeutral(int net, const QString &deviceId)
+    {
+        if (m_neutral.contains(net)) {
+            warn(DiagramWarning::Kind::LineToNeutral,
+                 deviceId.isEmpty() ? QStringList() : QStringList{ deviceId });
+        } else {
+            warn(DiagramWarning::Kind::PhaseOnNeutral, { deviceId, neutralDevice(net) });
+        }
+    }
+
+    // The first device, by (row, module), with a terminal of role N in the net; "" if none.
+    [[nodiscard]] QString neutralDevice(int net) const
+    {
+        for (const PlacedDevice &d : devicesInOrder()) {
+            const DeviceVariant *variant = variantOf(m_project, d);
+            if (!variant)
+                continue;
+            for (const TerminalSpec &t : variant->terminals) {
+                if (t.role == Conductor::N && m_nets.of(terminalId(d.id, t.name)) == net)
+                    return d.id;
+            }
+        }
+        return {};
     }
 
     // A reached net joined to PE is a short to earth; the phase goes on through it.
@@ -525,6 +566,7 @@ private:
     const Project &m_project;
     const Nets m_nets;
     const QSet<int> m_anchored;
+    const QSet<int> m_neutral; // N-anchored by the supply's N or the N bar
     const QSet<int> m_earthed;
     Diagram m_diagram;
     QList<int> m_output;                // by node: its output net; -1 if it has none

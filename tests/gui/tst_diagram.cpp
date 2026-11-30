@@ -474,6 +474,7 @@ private slots:
     void spareCells();
     void warningTexts();
     void lineToEarthTexts();
+    void phaseOnNeutralTexts();
     void russianTexts();
     void aluminiumFeed();
     void tutorialTexts();
@@ -643,6 +644,17 @@ void TestDiagramGui::lineToEarthTexts()
     const Diagram d = traceDiagram(p);
     QCOMPARE(warningText(p, d, W(Kind::LineToEarth, { u"d3"_s })), u"QF2: L joined to PE"_s);
     QCOMPARE(warningText(p, d, W(Kind::LineToEarth, {})), u"Supply: L joined to PE"_s);
+}
+
+void TestDiagramGui::phaseOnNeutralTexts()
+{
+    Project p(embeddedCatalog());
+    panel(p);
+    const Diagram d = traceDiagram(p);
+    QCOMPARE(warningText(p, d, W(Kind::PhaseOnNeutral, { u"d1"_s, u"d6"_s })),
+             u"QF1: L on the N terminal of KV1"_s);
+    QCOMPARE(warningText(p, d, W(Kind::PhaseOnNeutral, { u""_s, u"d6"_s })),
+             u"Supply: L on the N terminal of KV1"_s);
 }
 
 void TestDiagramGui::russianTexts()

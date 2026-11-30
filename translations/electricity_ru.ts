@@ -250,109 +250,114 @@
 <context>
     <name>DiagramText</name>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="136"/>
+        <location filename="../src/app/diagramtext.cpp" line="142"/>
         <source>Supply %1 V</source>
         <translation>Ввод %1 В</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="139"/>
+        <location filename="../src/app/diagramtext.cpp" line="145"/>
         <source>Feed %1 mm²</source>
         <translation>Провод ввода %1 мм²</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="141"/>
+        <location filename="../src/app/diagramtext.cpp" line="147"/>
         <source>Total %1, %2</source>
         <translation>Всего %1, %2</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="148"/>
+        <location filename="../src/app/diagramtext.cpp" line="154"/>
         <source>Line</source>
         <translation>Линия</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="148"/>
+        <location filename="../src/app/diagramtext.cpp" line="154"/>
         <source>Purpose</source>
         <translation>Назначение</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="148"/>
+        <location filename="../src/app/diagramtext.cpp" line="154"/>
         <source>Cable</source>
         <translation>Кабель</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="149"/>
+        <location filename="../src/app/diagramtext.cpp" line="155"/>
         <source>Length</source>
         <translation>Длина</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="149"/>
+        <location filename="../src/app/diagramtext.cpp" line="155"/>
         <source>Power</source>
         <translation>Мощность</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="149"/>
+        <location filename="../src/app/diagramtext.cpp" line="155"/>
         <source>Current</source>
         <translation>Ток</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="158"/>
+        <location filename="../src/app/diagramtext.cpp" line="164"/>
         <source>Spare</source>
         <translation>Резерв</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="165"/>
+        <location filename="../src/app/diagramtext.cpp" line="171"/>
         <source>%1 m</source>
         <translation>%1 м</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="180"/>
+        <location filename="../src/app/diagramtext.cpp" line="186"/>
         <source>bypassed: a wire joins its input and output</source>
         <translation>зашунтирован: провод соединяет вход и выход</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="182"/>
+        <location filename="../src/app/diagramtext.cpp" line="188"/>
         <source>loop in the wiring</source>
         <translation>замкнутый контур в проводке</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="185"/>
+        <location filename="../src/app/diagramtext.cpp" line="191"/>
         <source>fed from both %1 and %2</source>
         <translation>питание и от %1, и от %2</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="191"/>
+        <location filename="../src/app/diagramtext.cpp" line="197"/>
         <source>no feed</source>
         <translation>нет питания</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="193"/>
+        <location filename="../src/app/diagramtext.cpp" line="199"/>
         <source>no N</source>
         <translation>нет N</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="197"/>
+        <location filename="../src/app/diagramtext.cpp" line="203"/>
         <source>N bypasses %1</source>
         <translation>N в обход %1</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="199"/>
+        <location filename="../src/app/diagramtext.cpp" line="205"/>
         <source>N goes through %1</source>
         <translation>N проходит через %1</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="203"/>
+        <location filename="../src/app/diagramtext.cpp" line="209"/>
         <source>L joined to N</source>
         <translation>L соединён с N</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="205"/>
+        <location filename="../src/app/diagramtext.cpp" line="211"/>
         <source>L and N swapped</source>
         <translation>L и N перепутаны</translation>
     </message>
     <message>
-        <location filename="../src/app/diagramtext.cpp" line="207"/>
+        <location filename="../src/app/diagramtext.cpp" line="213"/>
         <source>L joined to PE</source>
         <translation>L соединён с PE</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="216"/>
+        <source>L on the N terminal of %1</source>
+        <translation>L на клемме N %1</translation>
     </message>
 </context>
 <context>
@@ -469,7 +474,7 @@
     </message>
     <message>
         <location filename="../src/app/partslisttext.cpp" line="71"/>
-        <location filename="../src/app/diagramtext.cpp" line="122"/>
+        <location filename="../src/app/diagramtext.cpp" line="128"/>
         <location filename="../src/app/eventtext.cpp" line="42"/>
         <source>%1 mA</source>
         <translation>%1 мА</translation>
@@ -1065,7 +1070,7 @@
     </message>
     <message>
         <location filename="../src/app/partslisttext.cpp" line="75"/>
-        <location filename="../src/app/diagramtext.cpp" line="125"/>
+        <location filename="../src/app/diagramtext.cpp" line="131"/>
         <source>type %1</source>
         <translation>тип %1</translation>
     </message>

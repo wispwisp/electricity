@@ -5,6 +5,7 @@
 
 #include <QtTest>
 
+#include <algorithm>
 #include <cmath>
 #include <complex>
 
@@ -217,6 +218,9 @@ private slots:
     void spareLineToEarth();
     void loadEarthOnLine();
     void supplyJoinedToEarth();
+    void swappedMainIsPhaseOnNeutral();
+    void swappedAtRcdInput();
+    void supplyOnDeviceNeutral();
 };
 
 void TestDiagram::tutorialTree()
@@ -734,6 +738,51 @@ void TestDiagram::supplyJoinedToEarth()
     QVERIFY(d.nodes[0].marked);
     QCOMPARE(d.nodes.size(), 7);
     QCOMPARE(lineDevices(d), QStringList({ u"d3"_s, u"d4"_s, u"d5"_s }));
+}
+
+void TestDiagram::swappedMainIsPhaseOnNeutral()
+{
+    Project project(embeddedCatalog());
+    relayTutorialPanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"supply:L"_s, u"d1:1"_s)));
+    QVERIFY(project.removeWire(wireBetween(project, u"supply:N"_s, u"d1:3"_s)));
+    addWire(project, u"supply:L"_s, u"d1:3"_s, 0.3, 10);
+    addWire(project, u"supply:N"_s, u"d1:1"_s, 0.3, 10);
+    const Diagram d = traceDiagram(project);
+    QVERIFY(!d.warnings.isEmpty());
+    QCOMPARE(d.warnings.first(), W(Kind::PhaseOnNeutral, { u"d1"_s, u"d6"_s }));
+    QVERIFY(std::ranges::none_of(
+            d.warnings, [](const DiagramWarning &w) { return w.kind == Kind::LineToNeutral; }));
+    QVERIFY(nodeOf(d, u"d1"_s) != -1);
+    QVERIFY(d.nodes[nodeOf(d, u"d1"_s)].marked);
+    QCOMPARE(d.nodes[nodeOf(d, u"d1"_s)].line, -1);
+}
+
+void TestDiagram::swappedAtRcdInput()
+{
+    Project project(embeddedCatalog());
+    relayTutorialPanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"d6:2"_s, u"d2:1"_s)));
+    QVERIFY(project.removeWire(wireBetween(project, u"d6:N2"_s, u"d2:N1"_s)));
+    addWire(project, u"d6:2"_s, u"d2:N1"_s, 0.3, 10);
+    addWire(project, u"d6:N2"_s, u"d2:1"_s, 0.3, 10);
+    const Diagram d = traceDiagram(project);
+    QVERIFY(!d.warnings.isEmpty());
+    QCOMPARE(d.warnings.first(), W(Kind::PhaseOnNeutral, { u"d6"_s, u"d2"_s }));
+    QVERIFY(nodeOf(d, u"d6"_s) != -1);
+    QVERIFY(d.nodes[nodeOf(d, u"d6"_s)].marked);
+    QCOMPARE(d.nodes[nodeOf(d, u"d6"_s)].line, -1);
+}
+
+void TestDiagram::supplyOnDeviceNeutral()
+{
+    Project project(embeddedCatalog());
+    relayTutorialPanel(project);
+    addWire(project, u"supply:L"_s, u"d6:N1"_s, 0.3, 10);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings, warningList({ W(Kind::PhaseOnNeutral, { u""_s, u"d6"_s }) }));
+    QCOMPARE(d.nodes.size(), 1);
+    QVERIFY(d.lines.isEmpty());
 }
 
 QTEST_APPLESS_MAIN(TestDiagram)
