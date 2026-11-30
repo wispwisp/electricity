@@ -145,7 +145,7 @@ private:
         m_diagram.feedMaterial = feed->material;
     }
 
-    QList<PlacedDevice> devicesInOrder() const
+    [[nodiscard]] QList<PlacedDevice> devicesInOrder() const
     {
         QList<PlacedDevice> devices = m_project.devices();
         std::ranges::sort(devices, [](const PlacedDevice &a, const PlacedDevice &b) {
@@ -229,7 +229,7 @@ private:
         m_diagram.warnings.append(w);
     }
 
-    bool holdsLoadL(int net) const
+    [[nodiscard]] bool holdsLoadL(int net) const
     {
         return std::ranges::any_of(m_project.loads(), [&](const PlacedLoad &l) {
             const LoadType *type = m_project.catalog().loadType(l.type);
@@ -301,7 +301,7 @@ private:
     };
 
     // Trace rule 7's N graph: every device contact except the L pole of a device in the tree.
-    QList<Edge> neutralEdges() const
+    [[nodiscard]] QList<Edge> neutralEdges() const
     {
         QList<Edge> edges;
         for (const PlacedDevice &d : m_project.devices()) {
@@ -397,7 +397,8 @@ private:
 
     // Whether the N net reaches one end of an N pole of the device without it, and the other
     // end reaches the supply's N.
-    bool neutralThrough(const QList<Edge> &edges, int net, const PlacedDevice &d, int supplyN) const
+    [[nodiscard]] bool neutralThrough(const QList<Edge> &edges, int net, const PlacedDevice &d,
+                                      int supplyN) const
     {
         const QSet<int> reached = reach(edges, net, d.id);
         const DeviceVariant *variant = variantOf(m_project, d);
@@ -414,13 +415,13 @@ private:
     }
 
     // A swapped load's neutral is on its L terminal.
-    int loadNeutralNet(const QString &loadId) const
+    [[nodiscard]] int loadNeutralNet(const QString &loadId) const
     {
         const int lNet = m_nets.of(terminalId(loadId, u"L"_s));
         return m_nets.of(terminalId(loadId, m_feeder.contains(lNet) ? u"N"_s : u"L"_s));
     }
 
-    int lineNet(int line) const
+    [[nodiscard]] int lineNet(int line) const
     {
         for (int node = 0; node < m_diagram.nodes.size(); ++node) {
             if (m_diagram.nodes[node].line == line)
@@ -430,7 +431,7 @@ private:
     }
 
     // The line's device and its ancestors; empty for the supply's own line.
-    QStringList pathOf(int line) const
+    [[nodiscard]] QStringList pathOf(int line) const
     {
         QStringList path;
         int node = -1;
