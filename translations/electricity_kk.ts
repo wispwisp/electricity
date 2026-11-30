@@ -220,6 +220,109 @@
     </message>
 </context>
 <context>
+    <name>DiagramText</name>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="134"/>
+        <source>Supply %1 V</source>
+        <translation>Кіріс %1 В</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="137"/>
+        <source>Feed %1 mm²</source>
+        <translation>Кіріс сымы %1 мм²</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="141"/>
+        <source>Total %1, %2</source>
+        <translation>Барлығы %1, %2</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="148"/>
+        <source>Line</source>
+        <translation>Желі</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="148"/>
+        <source>Purpose</source>
+        <translation>Мақсат</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="148"/>
+        <source>Cable</source>
+        <translation>Кабель</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="149"/>
+        <source>Length</source>
+        <translation>Ұзындық</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="149"/>
+        <source>Power</source>
+        <translation>Қуат</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="149"/>
+        <source>Current</source>
+        <translation>Ток</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="158"/>
+        <source>Spare</source>
+        <translation>Резерв</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="165"/>
+        <source>%1 m</source>
+        <translation>%1 м</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="180"/>
+        <source>bypassed: a wire joins its input and output</source>
+        <translation>айналып өтілген: сым кірісі мен шығысын қосады</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="182"/>
+        <source>loop in the wiring</source>
+        <translation>сымдарда тұйық контур</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="185"/>
+        <source>fed from both %1 and %2</source>
+        <translation>қорек әрі %1, әрі %2 арқылы келеді</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="191"/>
+        <source>no feed</source>
+        <translation>қорек жоқ</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="193"/>
+        <source>no N</source>
+        <translation>N жоқ</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="197"/>
+        <source>N bypasses %1</source>
+        <translation>N %1 айналып өтеді</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="199"/>
+        <source>N goes through %1</source>
+        <translation>N %1 арқылы өтеді</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="204"/>
+        <source>L joined to N</source>
+        <translation>L N-ге қосылған</translation>
+    </message>
+    <message>
+        <location filename="../src/app/diagramtext.cpp" line="206"/>
+        <source>L and N swapped</source>
+        <translation>L мен N ауыстырылған</translation>
+    </message>
+</context>
+<context>
     <name>EditorScene</name>
     <message>
         <location filename="../src/app/editorscene.cpp" line="338"/>
@@ -333,6 +436,7 @@
     </message>
     <message>
         <location filename="../src/app/partslisttext.cpp" line="71"/>
+        <location filename="../src/app/diagramtext.cpp" line="121"/>
         <location filename="../src/app/eventtext.cpp" line="42"/>
         <source>%1 mA</source>
         <translation>%1 мА</translation>
@@ -808,6 +912,7 @@
     <message>
         <location filename="../src/app/palettewidget.cpp" line="145"/>
         <location filename="../src/app/partslisttext.cpp" line="105"/>
+        <location filename="../src/app/diagramtext.cpp" line="35"/>
         <source>%1 W</source>
         <translation>%1 Вт</translation>
     </message>
@@ -918,6 +1023,7 @@
     </message>
     <message>
         <location filename="../src/app/partslisttext.cpp" line="75"/>
+        <location filename="../src/app/diagramtext.cpp" line="124"/>
         <source>type %1</source>
         <translation>%1 түрі</translation>
     </message>
