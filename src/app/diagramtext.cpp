@@ -189,14 +189,14 @@ QString warningText(const Project &project, const Diagram &diagram, const Diagra
     case Kind::TwoFeeds:
         return lineName() + u": "_s
                 + DiagramText::tr("fed from both %1 and %2")
-                          .arg(project.designation(warning.objects.value(0)),
-                               project.designation(warning.objects.value(1)));
+                          .arg(feederName(project, warning.objects.value(0)),
+                               feederName(project, warning.objects.value(1)));
     case Kind::NoFeed:
         return (project.load(warning.objects.value(0)) ? loadsText(project, warning.objects)
                                                        : objectsText(project, warning))
                 + u": "_s + DiagramText::tr("no feed");
     case Kind::NoNeutral:
-        return lineName() + u": "_s + DiagramText::tr("no N");
+        return loadsText(project, warning.objects) + u": "_s + DiagramText::tr("no N");
     case Kind::NeutralMismatch: {
         QStringList parts;
         if (!warning.bypassed.isEmpty())

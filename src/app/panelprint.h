@@ -3,7 +3,6 @@
 
 #include "app/editorscene.h"
 
-#include <functional>
 #include <QCoreApplication>
 #include <QDate>
 #include <QPageLayout>
@@ -12,6 +11,8 @@
 #include <QString>
 #include <QStringList>
 #include <QUndoStack>
+
+#include <functional>
 
 class Project;
 class QPainter;

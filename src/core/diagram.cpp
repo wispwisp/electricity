@@ -306,6 +306,7 @@ private:
     // Trace rule 4: each wired load by the reached net it is fed from.
     void feedLoads()
     {
+        QList<QStringList> twoFeeds; // the feeders of each TwoFeeds warned
         for (const PlacedLoad &l : m_project.loads()) {
             const LoadType *type = m_project.catalog().loadType(l.type);
             if (!type || type->plugsIn)
@@ -317,10 +318,13 @@ private:
             if (lReached) {
                 m_fedLoads[lNet].append(l.id);
                 if (nReached && nNet != lNet) {
-                    warn(DiagramWarning::Kind::TwoFeeds,
-                         { m_diagram.nodes[m_feeder.value(lNet)].device,
-                           m_diagram.nodes[m_feeder.value(nNet)].device },
-                         m_feeder.value(lNet));
+                    const QStringList feeders{ m_diagram.nodes[m_feeder.value(lNet)].device,
+                                               m_diagram.nodes[m_feeder.value(nNet)].device };
+                    // once for the two nets, however many loads join them
+                    if (!twoFeeds.contains(feeders)) {
+                        twoFeeds << feeders;
+                        warn(DiagramWarning::Kind::TwoFeeds, feeders, m_feeder.value(lNet));
+                    }
                 }
             } else if (nReached) {
                 m_fedLoads[nNet].append(l.id);
@@ -442,6 +446,7 @@ private:
                 const DeviceVariant *variant = variantOf(m_project, d);
                 if (nodeOf(m_diagram, d.id) < 0 || !variant || variant->contacts.size() < 2)
                     continue;
+                // Either check warns when any one of the line's loads' N meets it, not all.
                 if (path.contains(d.id)) {
                     const bool bypassed = std::ranges::any_of(nNets, [&](int net) {
                         return reach(edges, net, d.id).contains(supplyN);

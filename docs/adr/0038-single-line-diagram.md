@@ -54,7 +54,8 @@ This refines 0015.
     load's L.
   - **TwoFeeds**: a device's output was already reached and holds a load's L,
     or a load's L and N are in two different reached nets, the N's not
-    N-anchored. The load stays in its L's line.
+    N-anchored. The load stays in its L's line. Either feeder can be the
+    supply, and the loads that join the same two nets give one warning.
   - **Swapped**: a load's L is not reached but its N is, in a net that isn't
     N-anchored. It counts as fed, in its N's line.
   - **NoFeed**: a device the phase doesn't reach, or the loads that aren't fed,
@@ -92,3 +93,6 @@ This refines 0015.
 - F17's three phases need the trace to follow each phase.
 - A new device type with an N pole is a two-pole device automatically.
 - A new catalog terminal with role N anchors.
+- A 2P breaker whose two poles are both fed from the phase, used as two 1P
+  lines, shows the second pole's loads as "no feed": the trace follows only
+  the L pole.

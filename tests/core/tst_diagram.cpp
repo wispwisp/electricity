@@ -221,6 +221,7 @@ private slots:
     void swappedMainIsPhaseOnNeutral();
     void swappedAtRcdInput();
     void supplyOnDeviceNeutral();
+    void loadOnSupplyAndLineWarnsOnce();
 };
 
 void TestDiagram::tutorialTree()
@@ -783,6 +784,17 @@ void TestDiagram::supplyOnDeviceNeutral()
     QCOMPARE(d.warnings, warningList({ W(Kind::PhaseOnNeutral, { u""_s, u"d6"_s }) }));
     QCOMPARE(d.nodes.size(), 1);
     QVERIFY(d.lines.isEmpty());
+}
+
+void TestDiagram::loadOnSupplyAndLineWarnsOnce()
+{
+    Project project(embeddedCatalog());
+    relayTutorialPanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"nbar:3"_s, u"l3:N"_s)));
+    addWire(project, u"supply:L"_s, u"l3:N"_s, LoadWireLength, 2.5);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(std::ranges::count(d.warnings, Kind::TwoFeeds, &DiagramWarning::kind), 1);
+    QCOMPARE(d.warnings.first(), W(Kind::TwoFeeds, { u"d4"_s, u""_s }, 1));
 }
 
 QTEST_APPLESS_MAIN(TestDiagram)

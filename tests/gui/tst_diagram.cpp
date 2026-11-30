@@ -475,6 +475,8 @@ private slots:
     void warningTexts();
     void lineToEarthTexts();
     void phaseOnNeutralTexts();
+    void noNeutralNamesItsLoads();
+    void twoFeedsNamesTheSupply();
     void russianTexts();
     void aluminiumFeed();
     void tutorialTexts();
@@ -655,6 +657,33 @@ void TestDiagramGui::phaseOnNeutralTexts()
              u"QF1: L on the N terminal of KV1"_s);
     QCOMPARE(warningText(p, d, W(Kind::PhaseOnNeutral, { u""_s, u"d6"_s })),
              u"Supply: L on the N terminal of KV1"_s);
+}
+
+void TestDiagramGui::noNeutralNamesItsLoads()
+{
+    Project p(embeddedCatalog());
+    panel(p);
+    QVERIFY(p.removeWire(wireBetween(p, u"l3:N"_s, u"l4:N"_s)));
+    const Diagram d = traceDiagram(p);
+    QCOMPARE(d.warnings.size(), 1);
+    QCOMPARE(d.warnings[0], W(Kind::NoNeutral, { u"l4"_s }, 1));
+    QCOMPARE(warningText(p, d, d.warnings[0]), u"Socket 2: no N"_s);
+}
+
+// Socket 1's N moved from the N bar onto the supply's L
+void TestDiagramGui::twoFeedsNamesTheSupply()
+{
+    Project p(embeddedCatalog());
+    panel(p);
+    QVERIFY(p.removeWire(wireBetween(p, u"nbar:3"_s, u"l3:N"_s)));
+    addWire(p, u"supply:L"_s, u"l3:N"_s, LoadWireLength, 2.5);
+    const Diagram d = traceDiagram(p);
+    QStringList twoFeeds;
+    for (const DiagramWarning &w : d.warnings) {
+        if (w.kind == Kind::TwoFeeds)
+            twoFeeds << warningText(p, d, w);
+    }
+    QCOMPARE(twoFeeds, QStringList({ u"Socket 1–2: fed from both QF3 and Supply"_s }));
 }
 
 void TestDiagramGui::russianTexts()
