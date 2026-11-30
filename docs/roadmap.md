@@ -29,7 +29,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F12b | Reading the results | ☑ |
 | F13 | Parts list | ☑ |
 | F14 | Panel printout | ☑ |
-| F15 | Single-line diagram | ☐ |
+| F15 | Single-line diagram | ◐ |
 | F16 | Catalog extension | ☐ |
 | F17 | Three-phase panels | ☐ |
 | F18 | Release: About, licenses, packaging | ☐ |
@@ -358,9 +358,11 @@ to PDF/PNG ([0015](adr/0015-exports.md)).
 - Core trace with tests (tree, meshes, unconnected devices); app drawing with
   ГОСТ-style symbols and the line table; warnings for untraceable parts.
 
+Design: [docs/superpowers/specs/2026-11-30-f15-single-line-diagram-design.md](superpowers/specs/2026-11-30-f15-single-line-diagram-design.md); decisions in [0038](adr/0038-single-line-diagram.md).
+
 **Scenario test:** open the diagram for the tutorial fixture, assert the
-trace structure (QF1 → QD1 → QF2/QF3/QF4 with sections and loads); export;
-inspect screenshots.
+trace structure (QF1 → KV1 → QD1 → QF2/QF3/QF4 with sections and loads);
+export; inspect screenshots.
 
 ## F16. Catalog extension
 
