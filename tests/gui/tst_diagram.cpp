@@ -1,17 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/appsetup.h"
+#include "app/diagramdrawing.h"
 #include "app/diagramtext.h"
 #include "app/language.h"
 #include "app/settings.h"
+#include "app/theme.h"
 #include "core/catalog.h"
 #include "core/diagram.h"
 #include "core/project.h"
 #include "editorhelpers.h"
+#include "screenshot.h"
 #include "testsettings.h"
 
+#include <QImage>
+#include <QPainter>
+#include <QPixmap>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTest>
+
+#include <cstdlib>
 
 using namespace Qt::StringLiterals;
 
@@ -43,6 +51,40 @@ DiagramWarning N(int line, const QStringList &bypassed, const QStringList &throu
     return w;
 }
 
+// power 0 keeps the type's default
+QString addLoad(Project &project, const char *type, QPointF position, int power = 0)
+{
+    const LoadType *t = embeddedCatalog().loadType(QString::fromLatin1(type));
+    if (!t)
+        qFatal("unknown load type %s", type);
+    PlacedLoad load = loadFromType(*t, position);
+    if (power > 0)
+        load.power = power;
+    const QString id = project.addLoad(load);
+    if (id.isEmpty())
+        qFatal("load refused: %s at %g, %g", type, position.x(), position.y());
+    return id;
+}
+
+QString addWire(Project &project, const QString &from, const QString &to, double length,
+                double section)
+{
+    const QString id = project.addWire(
+            Wire{ {}, from, to, section, project.conductorFor(from, to), length });
+    if (id.isEmpty())
+        qFatal("wire refused: %s -> %s", qPrintable(from), qPrintable(to));
+    return id;
+}
+
+// One cable of three wires from the L, N and PE terminals to the load's
+void addCable(Project &project, const QString &l, const QString &n, const QString &pe,
+              const QString &load, double length, double section)
+{
+    addWire(project, l, load + u":L"_s, length, section);
+    addWire(project, n, load + u":N"_s, length, section);
+    addWire(project, pe, load + u":PE"_s, length, section);
+}
+
 // The wire with these ends, in either direction
 QString wireBetween(const Project &project, const QString &from, const QString &to)
 {
@@ -51,6 +93,126 @@ QString wireBetween(const Project &project, const QString &from, const QString &
             return w.id;
     }
     qFatal("no wire %s -> %s", qPrintable(from), qPrintable(to));
+}
+
+QString addDevice(Project &project, const QString &presetId, int row, int module)
+{
+    const QString id = project.addDevice(deviceFromPreset(preset(presetId), row, module));
+    if (id.isEmpty())
+        qFatal("device refused: %s at %d, %d", qPrintable(presetId), row, module);
+    return id;
+}
+
+// The tutorial panel with Socket 1's N moved from the N bar to QD1's N in: "Socket 1–2: N bypasses
+// QD1" (the core test's neutralBypassesRcd).
+void neutralBypassPanel(Project &project)
+{
+    panel(project);
+    if (!project.removeWire(wireBetween(project, u"nbar:3"_s, u"l3:N"_s)))
+        qFatal("no N wire to remove");
+    addWire(project, u"d2:N1"_s, u"l3:N"_s, LoadWireLength, 2.5);
+}
+
+// A 36-module enclosure (12 modules a row, 16 holes a bar): QF1 2P at (0, 0) fed from the supply,
+// QF1:4 to the N bar; 15 C10 breakers at (0, 2…11) and (1, 0…4), the first's 1 from QF1:2, each
+// next one's 1 from the previous one's 1; lamp n 30 below the enclosure on breaker n: 15 lines.
+void manyLinesPanel(Project &project)
+{
+    if (!project.setEnclosure(u"enclosure-36"_s))
+        qFatal("enclosure-36 refused");
+    const QString qf1 = addDevice(project, u"breaker-2p-c40"_s, 0, 0);
+    addWire(project, u"supply:L"_s, qf1 + u":1"_s, 0.3, 10);
+    addWire(project, u"supply:N"_s, qf1 + u":3"_s, 0.3, 10);
+    addWire(project, qf1 + u":4"_s, u"nbar:1"_s, 0.3, 10);
+    addWire(project, u"supply:PE"_s, u"pebar:1"_s, 0.3, 10);
+    const qreal bottom = project.enclosure().size.height();
+    QString feed = qf1 + u":2"_s;
+    for (int n = 1; n <= 15; ++n) {
+        const QString breaker = addDevice(project, u"breaker-1p-c10"_s, n <= 10 ? 0 : 1,
+                                          n <= 10 ? n + 1 : n - 11);
+        addWire(project, feed, breaker + u":1"_s, 0.3, 6);
+        feed = breaker + u":1"_s;
+        const QString lamp = addLoad(project, "ceiling-lamp", QPointF(45 * (n - 1), bottom + 30));
+        addCable(project, breaker + u":2"_s, u"nbar:%1"_s.arg(n + 1), u"pebar:%1"_s.arg(n + 1),
+                 lamp, LoadWireLength, 1.5);
+    }
+}
+
+QStringList labelTexts(const DiagramDrawing &drawing)
+{
+    QStringList texts;
+    for (const DiagramLabel &label : drawing.labels())
+        texts << label.text;
+    return texts;
+}
+
+// The first label with this text; a null rect if there is none
+QRectF labelRect(const DiagramDrawing &drawing, const QString &text)
+{
+    for (const DiagramLabel &label : drawing.labels()) {
+        if (label.text == text)
+            return label.rect;
+    }
+    return {};
+}
+
+// The first two labels whose rects intersect, "" if none do
+QString overlappingLabels(const DiagramDrawing &drawing)
+{
+    const QList<DiagramLabel> &labels = drawing.labels();
+    for (qsizetype i = 0; i < labels.size(); ++i) {
+        for (qsizetype j = i + 1; j < labels.size(); ++j) {
+            if (labels[i].rect.intersects(labels[j].rect))
+                return labels[i].text + u" / "_s + labels[j].text;
+        }
+    }
+    return {};
+}
+
+// The first label outside the drawing's size, "" if all are inside
+QString labelOutside(const DiagramDrawing &drawing)
+{
+    const QRectF bounds(QPointF(0, 0), drawing.size());
+    for (const DiagramLabel &label : drawing.labels()) {
+        if (!bounds.contains(label.rect))
+            return label.text;
+    }
+    return {};
+}
+
+int darkPixels(const QImage &image)
+{
+    int count = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x)
+            count += qGray(image.pixel(x, y)) < 128;
+    }
+    return count;
+}
+
+int pixelsNear(const QImage &image, const QColor &colour)
+{
+    int count = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            const QRgb pixel = image.pixel(x, y);
+            count += std::abs(qRed(pixel) - colour.red()) <= 40
+                    && std::abs(qGreen(pixel) - colour.green()) <= 40
+                    && std::abs(qBlue(pixel) - colour.blue()) <= 40;
+        }
+    }
+    return count;
+}
+
+QImage paintedDrawing(const Project &project, const QColor &background, const QColor &ink)
+{
+    const DiagramDrawing drawing(project, traceDiagram(project));
+    QImage image(1600, 1200, QImage::Format_RGB32);
+    image.fill(background);
+    QPainter painter(&image);
+    drawing.paint(painter, image.rect(), { ink, Theme::overloadedColor() });
+    painter.end();
+    return image;
 }
 } // namespace
 
@@ -70,6 +232,12 @@ private slots:
     void warningTexts();
     void russianTexts();
     void aluminiumFeed();
+    void tutorialTexts();
+    void textsDontOverlapAndFit();
+    void seriesThenColumns();
+    void warningsOnTop();
+    void manyLinesDontOverlap();
+    void paintsInk();
 };
 
 void TestDiagramGui::initTestCase()
@@ -203,6 +371,117 @@ void TestDiagramGui::aluminiumFeed()
     feed.material = Material::Aluminium;
     QVERIFY(p.updateWire(feed));
     QCOMPARE(supplyLines(p, traceDiagram(p))[1], u"Feed 10 mm² Al"_s);
+}
+
+void TestDiagramGui::tutorialTexts()
+{
+    Project p(embeddedCatalog());
+    panel(p);
+    const Diagram d = traceDiagram(p);
+    const DiagramDrawing drawing(p, d);
+    const QStringList texts = labelTexts(drawing);
+    const QStringList designations{ u"QF1"_s, u"QF2"_s, u"QF3"_s, u"QF4"_s, u"KV1"_s, u"QD1"_s };
+    QStringList expected = designations;
+    expected << u"C40 2P"_s << u"30 mA, type A"_s << rowHeaders() << supplyLines(p, d);
+    for (const DiagramLine &line : d.lines) {
+        for (const QString &cell : lineCells(p, line)) {
+            if (!cell.isEmpty())
+                expected << cell;
+        }
+    }
+    for (const QString &text : expected)
+        QVERIFY2(texts.contains(text), qPrintable(text));
+    for (const DiagramLabel &label : drawing.labels()) {
+        if (designations.contains(label.text))
+            QVERIFY2(label.bold, qPrintable(label.text));
+        QVERIFY2(!label.warning, qPrintable(label.text));
+    }
+    QVERIFY(drawing.marks().isEmpty());
+}
+
+void TestDiagramGui::textsDontOverlapAndFit()
+{
+    Project p(embeddedCatalog());
+    panel(p);
+    const DiagramDrawing drawing(p, traceDiagram(p));
+    QVERIFY(!drawing.labels().isEmpty());
+    QCOMPARE(overlappingLabels(drawing), QString());
+    QCOMPARE(labelOutside(drawing), QString());
+}
+
+void TestDiagramGui::seriesThenColumns()
+{
+    Project p(embeddedCatalog());
+    panel(p);
+    const DiagramDrawing drawing(p, traceDiagram(p));
+    const QRectF qf1 = labelRect(drawing, u"QF1"_s);
+    const QRectF kv1 = labelRect(drawing, u"KV1"_s);
+    const QRectF qd1 = labelRect(drawing, u"QD1"_s);
+    const QRectF qf2 = labelRect(drawing, u"QF2"_s);
+    const QRectF qf3 = labelRect(drawing, u"QF3"_s);
+    const QRectF qf4 = labelRect(drawing, u"QF4"_s);
+    for (const QRectF &rect : { qf1, kv1, qd1, qf2, qf3, qf4 })
+        QVERIFY(!rect.isNull());
+    QVERIFY(qf1.bottom() <= kv1.top());
+    QVERIFY(kv1.bottom() <= qd1.top());
+    QVERIFY(qd1.bottom() <= qf2.top());
+    QCOMPARE(qf3.top(), qf2.top());
+    QCOMPARE(qf4.top(), qf2.top());
+    QVERIFY(qf2.left() < qf3.left());
+    QVERIFY(qf3.left() < qf4.left());
+}
+
+void TestDiagramGui::warningsOnTop()
+{
+    Project p(embeddedCatalog());
+    neutralBypassPanel(p);
+    const DiagramDrawing drawing(p, traceDiagram(p));
+    QList<DiagramLabel> warnings;
+    for (const DiagramLabel &label : drawing.labels()) {
+        if (label.warning)
+            warnings << label;
+    }
+    QCOMPARE(warnings.size(), 1);
+    QCOMPARE(warnings[0].text, u"Socket 1–2: N bypasses QD1"_s);
+    for (const DiagramLabel &label : drawing.labels()) {
+        if (!label.warning)
+            QVERIFY2(warnings[0].rect.bottom() <= label.rect.top(), qPrintable(label.text));
+    }
+    QCOMPARE(drawing.marks().size(), 2);
+}
+
+void TestDiagramGui::manyLinesDontOverlap()
+{
+    Project p(embeddedCatalog());
+    manyLinesPanel(p);
+    const Diagram d = traceDiagram(p);
+    QCOMPARE(d.lines.size(), 15);
+    const DiagramDrawing drawing(p, d);
+    QVERIFY(!drawing.labels().isEmpty());
+    QCOMPARE(overlappingLabels(drawing), QString());
+    QCOMPARE(labelOutside(drawing), QString());
+}
+
+void TestDiagramGui::paintsInk()
+{
+    Project p(embeddedCatalog());
+    panel(p);
+    const QImage paper = paintedDrawing(p, Qt::white, Qt::black);
+    QVERIFY(saveScreenshot(QPixmap::fromImage(paper), "f15-drawing", "paper"));
+    QVERIFY(darkPixels(paper) >= 2000);
+    const QPalette dark = Theme::darkPalette();
+    const QImage screen
+            = paintedDrawing(p, dark.color(QPalette::Window), dark.color(QPalette::WindowText));
+    QVERIFY(saveScreenshot(QPixmap::fromImage(screen), "f15-drawing", "screen"));
+
+    Project bypass(embeddedCatalog());
+    neutralBypassPanel(bypass);
+    const QImage warning = paintedDrawing(bypass, Qt::white, Qt::black);
+    QVERIFY(saveScreenshot(QPixmap::fromImage(warning), "f15-drawing", "warning"));
+    QVERIFY(pixelsNear(warning, Theme::overloadedColor()) >= 20);
+    QVERIFY(saveScreenshot(QPixmap::fromImage(paintedDrawing(bypass, dark.color(QPalette::Window),
+                                                             dark.color(QPalette::WindowText))),
+                           "f15-drawing", "warning-screen"));
 }
 
 QTEST_MAIN(TestDiagramGui)
