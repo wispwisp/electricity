@@ -30,7 +30,7 @@ public:
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     }
 
-    QSize sizeHint() const override { return { 400, 200 }; }
+    [[nodiscard]] QSize sizeHint() const override { return { 400, 200 }; }
 
 protected:
     void paintEvent(QPaintEvent *) override
