@@ -115,7 +115,6 @@ void typeInFileDialog(QFileDialog &dialog, const QString &path)
     QTest::keyClick(edit, Qt::Key_Return);
 }
 
-#ifndef Q_OS_WIN // only the print-dialog tests use it
 // Types path into the print dialog's file field, as a user, then clicks its accept or cancel
 // button.
 void printTo(QPrintDialog &dialog, const QString &path, QDialogButtonBox::ButtonRole role)
@@ -133,7 +132,6 @@ void printTo(QPrintDialog &dialog, const QString &path, QDialogButtonBox::Button
         }
     QFAIL("the print dialog has no such button");
 }
-#endif
 
 QByteArray readAll(const QString &path)
 {
