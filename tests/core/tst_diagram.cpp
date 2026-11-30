@@ -206,6 +206,7 @@ private slots:
     void noFeedDevice();
     void noFeedLoads();
     void neutralBypassesRcd();
+    void neutralBypassesRcdForOneLoad();
     void neutralBypassesTwoPoleBreaker();
     void neutralBypassesRcbo();
     void lightingOutsideRcd();
@@ -583,6 +584,17 @@ void TestDiagram::neutralBypassesRcd()
     relayTutorialPanel(project);
     QVERIFY(project.removeWire(wireBetween(project, u"nbar:3"_s, u"l3:N"_s)));
     addWire(project, u"d2:N1"_s, u"l3:N"_s, 15, 2.5);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings, warningList({ N(1, { u"d2"_s }, {}) }));
+    QVERIFY(d.lines[1].marked);
+}
+
+void TestDiagram::neutralBypassesRcdForOneLoad()
+{
+    Project project(embeddedCatalog());
+    relayTutorialPanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"l3:N"_s, u"l4:N"_s)));
+    addWire(project, u"d2:N1"_s, u"l4:N"_s, 15, 2.5);
     const Diagram d = traceDiagram(project);
     QCOMPARE(d.warnings, warningList({ N(1, { u"d2"_s }, {}) }));
     QVERIFY(d.lines[1].marked);

@@ -377,7 +377,7 @@ private:
                 if (nodeOf(m_diagram, d.id) < 0 || !variant || variant->contacts.size() < 2)
                     continue;
                 if (path.contains(d.id)) {
-                    const bool bypassed = std::ranges::all_of(nNets, [&](int net) {
+                    const bool bypassed = std::ranges::any_of(nNets, [&](int net) {
                         return reach(edges, net, d.id).contains(supplyN);
                     });
                     if (bypassed)
