@@ -3,6 +3,7 @@
 
 #include "app/editorscene.h"
 
+#include <functional>
 #include <QCoreApplication>
 #include <QDate>
 #include <QPageLayout>
@@ -30,6 +31,17 @@ struct PageLayout
 // The title block's lines, in the current language.
 [[nodiscard]] QStringList titleBlockLines(const Project &project, const QString &projectName,
                                           QDate date);
+// mm: 80 x (lines * 6 + 4)
+[[nodiscard]] QSizeF titleBlockSize(const QStringList &lines);
+// The frame and the lines as F14 draws them; unit = device units per mm.
+void paintTitleBlock(QPainter &painter, const QRectF &frame, const QStringList &lines, qreal unit);
+using PagePainter = std::function<void(QPainter &painter, const QRectF &printable)>;
+// A4, 15 mm margins, 300 dpi, through QSaveFile; "" on success, else the reason
+[[nodiscard]] QString writeA4Pdf(const QString &path, QPageLayout::Orientation orientation,
+                                 const PagePainter &paint);
+// 200 dpi, white, RGB32, 7874 dots per metre, printable = the image less 118 px a side
+[[nodiscard]] QString writeA4Png(const QString &path, QPageLayout::Orientation orientation,
+                                 const PagePainter &paint);
 
 // The panel drawn for paper (ADR 0037): a print scene of the project, never the live one.
 class PanelPrint

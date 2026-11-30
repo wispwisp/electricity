@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/appsetup.h"
 #include "app/diagramdrawing.h"
+#include "app/diagramprint.h"
 #include "app/diagramtext.h"
 #include "app/language.h"
+#include "app/panelprint.h"
 #include "app/settings.h"
 #include "app/theme.h"
 #include "core/catalog.h"
@@ -12,9 +14,12 @@
 #include "screenshot.h"
 #include "testsettings.h"
 
+#include <QDate>
+#include <QFile>
 #include <QImage>
 #include <QPainter>
 #include <QPixmap>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTest>
@@ -214,6 +219,13 @@ QImage paintedDrawing(const Project &project, const QColor &background, const QC
     painter.end();
     return image;
 }
+
+// The A4 page's printable area in mm for the orientation
+QSizeF printableMm(QPageLayout::Orientation orientation)
+{
+    const QSizeF page = orientation == QPageLayout::Portrait ? QSizeF(210, 297) : QSizeF(297, 210);
+    return page - QSizeF(30, 30);
+}
 } // namespace
 
 class TestDiagramGui : public QObject
@@ -238,6 +250,11 @@ private slots:
     void warningsOnTop();
     void manyLinesDontOverlap();
     void paintsInk();
+    void pngIsA4AndBlackOnWhite();
+    void pdfIsA4();
+    void smallDiagramIsNotEnlarged();
+    void manyLinesFitOnePage();
+    void writeFailureReturnsError();
 };
 
 void TestDiagramGui::initTestCase()
@@ -482,6 +499,107 @@ void TestDiagramGui::paintsInk()
     QVERIFY(saveScreenshot(QPixmap::fromImage(paintedDrawing(bypass, dark.color(QPalette::Window),
                                                              dark.color(QPalette::WindowText))),
                            "f15-drawing", "warning-screen"));
+}
+
+void TestDiagramGui::pngIsA4AndBlackOnWhite()
+{
+    Project p(embeddedCatalog());
+    panel(p);
+    DiagramPrint print(p, u"Flat 12"_s, QDate(2026, 11, 30));
+    QTemporaryDir folder;
+    const QString path = folder.filePath(u"d.png"_s);
+    QCOMPARE(print.writePng(path), QString());
+    QImage image(path);
+    QVERIFY(saveScreenshot(QPixmap::fromImage(image), "f15-page", "tutorial"));
+    const bool portrait = print.orientation() == QPageLayout::Portrait;
+    QCOMPARE(image.size(), portrait ? QSize(1654, 2339) : QSize(2339, 1654));
+    QCOMPARE(image.pixel(0, 0), qRgb(255, 255, 255));
+    QCOMPARE(image.dotsPerMeterX(), 7874);
+    qint64 dark = 0;
+    qint64 sum = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            const int gray = qGray(image.pixel(x, y));
+            dark += gray < 128;
+            sum += gray;
+        }
+    }
+    QVERIFY(dark >= 2000);
+    QVERIFY(sum / (static_cast<qint64>(image.width()) * image.height()) >= 200);
+}
+
+void TestDiagramGui::pdfIsA4()
+{
+    Project p(embeddedCatalog());
+    panel(p);
+    DiagramPrint print(p, u"Flat 12"_s, QDate(2026, 11, 30));
+    QTemporaryDir folder;
+    const QString path = folder.filePath(u"d.pdf"_s);
+    QCOMPARE(print.writePdf(path), QString());
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QByteArray bytes = file.readAll();
+    QVERIFY(bytes.startsWith("%PDF"));
+    const QRegularExpression box(uR"(/MediaBox \[0 0 ([\d.]+) ([\d.]+)\])"_s);
+    const auto match = box.match(QString::fromLatin1(bytes));
+    QVERIFY(match.hasMatch());
+    const bool portrait = print.orientation() == QPageLayout::Portrait;
+    QVERIFY(qAbs(match.captured(1).toDouble() - (portrait ? 595.28 : 841.89)) < 1);
+    QVERIFY(qAbs(match.captured(2).toDouble() - (portrait ? 841.89 : 595.28)) < 1);
+}
+
+void TestDiagramGui::smallDiagramIsNotEnlarged()
+{
+    Project p(embeddedCatalog());
+    DiagramPrint print(p, u"Flat 12"_s, QDate(2026, 11, 30));
+    QTemporaryDir folder;
+    const QString path = folder.filePath(u"d.png"_s);
+    QCOMPARE(print.writePng(path), QString());
+    const QImage image(path);
+    const qreal px = 200 / 25.4;
+    const PageLayout layout = layoutPage(printableMm(print.orientation()), print.drawing().size(),
+                                         print.titleBlockSize(), 5);
+    // the frame's stroke reaches 0.15 mm outside the rect
+    const QRectF block = layout.titleBlock.translated(15, 15).adjusted(-0.5, -0.5, 0.5, 0.5);
+    int left = image.width();
+    int right = -1;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            if (qGray(image.pixel(x, y)) < 128 && !block.contains(QPointF(x, y) / px)) {
+                left = qMin(left, x);
+                right = qMax(right, x);
+            }
+        }
+    }
+    QVERIFY(right >= left);
+    QVERIFY2(right - left + 1 <= print.drawing().size().width() / 25.4 * 200 + 4,
+             qPrintable(u"%1 px wide"_s.arg(right - left + 1)));
+}
+
+void TestDiagramGui::manyLinesFitOnePage()
+{
+    Project p(embeddedCatalog());
+    manyLinesPanel(p);
+    DiagramPrint print(p, u"Flat 12"_s, QDate(2026, 11, 30));
+    const QSizeF printable = printableMm(print.orientation());
+    const PageLayout layout
+            = layoutPage(printable, print.drawing().size(), print.titleBlockSize(), 5);
+    QVERIFY(QRectF(QPointF(0, 0), printable).contains(layout.picture));
+    QVERIFY(!layout.picture.intersects(layout.titleBlock));
+    QTemporaryDir folder;
+    const QString path = folder.filePath(u"d.png"_s);
+    QCOMPARE(print.writePng(path), QString());
+    const bool portrait = print.orientation() == QPageLayout::Portrait;
+    QCOMPARE(QImage(path).size(), portrait ? QSize(1654, 2339) : QSize(2339, 1654));
+}
+
+void TestDiagramGui::writeFailureReturnsError()
+{
+    Project p(embeddedCatalog());
+    panel(p);
+    DiagramPrint print(p, u"Flat 12"_s, QDate(2026, 11, 30));
+    QVERIFY(!print.writePng(u"/nonexistent-dir/x.png"_s).isEmpty());
+    QVERIFY(!print.writePdf(u"/nonexistent-dir/x.pdf"_s).isEmpty());
 }
 
 QTEST_MAIN(TestDiagramGui)

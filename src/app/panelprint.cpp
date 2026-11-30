@@ -79,6 +79,82 @@ QStringList titleBlockLines(const Project &project, const QString &projectName, 
     return lines;
 }
 
+QSizeF titleBlockSize(const QStringList &lines)
+{
+    return { kBlockWidthMm, static_cast<qreal>(lines.size()) * kLineHeightMm + kBlockPaddingMm };
+}
+
+void paintTitleBlock(QPainter &painter, const QRectF &frame, const QStringList &lines, qreal unit)
+{
+    painter.setPen(QPen(Qt::black, kFrameMm * unit));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRect(frame);
+
+    QFont font = QGuiApplication::font();
+    const qreal inner = kInnerPaddingMm * unit;
+    for (qsizetype i = 0; i < lines.size(); ++i) {
+        font.setBold(i == 0);
+        font.setPointSizeF(i == 0 ? 11 : 9);
+        painter.setFont(font);
+        const QRectF row(
+                frame.left() + inner,
+                frame.top() + (kBlockPaddingMm / 2 + static_cast<qreal>(i) * kLineHeightMm) * unit,
+                frame.width() - 2 * inner, kLineHeightMm * unit);
+        // The device's own dpi sets the font size, so the metrics are the painter's.
+        const QString text = QFontMetricsF(font, painter.device())
+                                     .elidedText(lines.at(i), Qt::ElideRight, row.width());
+        painter.drawText(row, Qt::AlignLeft | Qt::AlignVCenter, text);
+    }
+}
+
+QString writeA4Pdf(const QString &path, QPageLayout::Orientation orientation,
+                   const PagePainter &paint)
+{
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly))
+        return file.errorString();
+    QPdfWriter writer(&file);
+    writer.setPageLayout(QPageLayout(QPageSize(QPageSize::A4), orientation,
+                                     QMarginsF(kMarginMm, kMarginMm, kMarginMm, kMarginMm),
+                                     QPageLayout::Millimeter));
+    writer.setResolution(kPdfDpi);
+    QPainter painter;
+    if (!painter.begin(&writer))
+        return file.error() != QFileDevice::NoError ? file.errorString()
+                                                    : PanelPrint::tr("the page couldn't be drawn");
+    paint(painter, QRectF(QPointF(0, 0), writer.pageLayout().paintRectPixels(kPdfDpi).size()));
+    painter.end();
+    if (!file.commit())
+        return file.errorString();
+    return {};
+}
+
+QString writeA4Png(const QString &path, QPageLayout::Orientation orientation,
+                   const PagePainter &paint)
+{
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly))
+        return file.errorString();
+    const QSize portrait(qRound(210 / 25.4 * kPngDpi), qRound(297 / 25.4 * kPngDpi));
+    QImage image(orientation == QPageLayout::Portrait ? portrait : portrait.transposed(),
+                 QImage::Format_RGB32);
+    image.fill(Qt::white);
+    const int dotsPerMeter = qRound(kPngDpi / 0.0254);
+    image.setDotsPerMeterX(dotsPerMeter);
+    image.setDotsPerMeterY(dotsPerMeter);
+    const int margin = qRound(kMarginMm / 25.4 * kPngDpi);
+    QPainter painter(&image);
+    paint(painter, QRectF(image.rect()).adjusted(margin, margin, -margin, -margin));
+    painter.end();
+    if (!image.save(&file, "PNG"))
+        return file.error() != QFileDevice::NoError
+                ? file.errorString()
+                : PanelPrint::tr("the image couldn't be written");
+    if (!file.commit())
+        return file.errorString();
+    return {};
+}
+
 PanelPrint::PanelPrint(Project &project, QString projectName, QDate date)
     : m_project(project)
     , m_scene(project, m_undoStack, nullptr, SceneLook::Print)
@@ -99,8 +175,7 @@ QRectF PanelPrint::pictureRect() const
 
 QSizeF PanelPrint::titleBlockSize() const
 {
-    const auto lines = static_cast<qreal>(titleBlockLines(m_project, m_projectName, m_date).size());
-    return { kBlockWidthMm, lines * kLineHeightMm + kBlockPaddingMm };
+    return ::titleBlockSize(titleBlockLines(m_project, m_projectName, m_date));
 }
 
 QPageLayout::Orientation PanelPrint::orientation() const
@@ -120,73 +195,23 @@ void PanelPrint::paint(QPainter &painter, const QRectF &printable)
     m_scene.render(&painter, layout.picture.translated(printable.topLeft()), pictureRect(),
                    Qt::KeepAspectRatio);
 
-    const QRectF frame = layout.titleBlock.translated(printable.topLeft());
-    painter.setPen(QPen(Qt::black, kFrameMm * unit));
-    painter.setBrush(Qt::NoBrush);
-    painter.drawRect(frame);
-
-    const QStringList lines = titleBlockLines(m_project, m_projectName, m_date);
-    QFont font = QGuiApplication::font();
-    const qreal inner = kInnerPaddingMm * unit;
-    for (qsizetype i = 0; i < lines.size(); ++i) {
-        font.setBold(i == 0);
-        font.setPointSizeF(i == 0 ? 11 : 9);
-        painter.setFont(font);
-        const QRectF row(
-                frame.left() + inner,
-                frame.top() + (kBlockPaddingMm / 2 + static_cast<qreal>(i) * kLineHeightMm) * unit,
-                frame.width() - 2 * inner, kLineHeightMm * unit);
-        // The device's own dpi sets the font size, so the metrics are the painter's.
-        const QString text = QFontMetricsF(font, painter.device())
-                                     .elidedText(lines.at(i), Qt::ElideRight, row.width());
-        painter.drawText(row, Qt::AlignLeft | Qt::AlignVCenter, text);
-    }
+    paintTitleBlock(painter, layout.titleBlock.translated(printable.topLeft()),
+                    titleBlockLines(m_project, m_projectName, m_date), unit);
     painter.restore();
 }
 
 QString PanelPrint::writePdf(const QString &path)
 {
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly))
-        return file.errorString();
-    QPdfWriter writer(&file);
-    writer.setPageLayout(QPageLayout(QPageSize(QPageSize::A4), orientation(),
-                                     QMarginsF(kMarginMm, kMarginMm, kMarginMm, kMarginMm),
-                                     QPageLayout::Millimeter));
-    writer.setResolution(kPdfDpi);
-    QPainter painter;
-    if (!painter.begin(&writer))
-        return file.error() != QFileDevice::NoError ? file.errorString()
-                                                    : tr("the page couldn't be drawn");
-    paint(painter, QRectF(QPointF(0, 0), writer.pageLayout().paintRectPixels(kPdfDpi).size()));
-    painter.end();
-    if (!file.commit())
-        return file.errorString();
-    return {};
+    return writeA4Pdf(path, orientation(), [this](QPainter &painter, const QRectF &printable) {
+        paint(painter, printable);
+    });
 }
 
 QString PanelPrint::writePng(const QString &path)
 {
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly))
-        return file.errorString();
-    const QSize portrait(qRound(210 / 25.4 * kPngDpi), qRound(297 / 25.4 * kPngDpi));
-    QImage image(orientation() == QPageLayout::Portrait ? portrait : portrait.transposed(),
-                 QImage::Format_RGB32);
-    image.fill(Qt::white);
-    const int dotsPerMeter = qRound(kPngDpi / 0.0254);
-    image.setDotsPerMeterX(dotsPerMeter);
-    image.setDotsPerMeterY(dotsPerMeter);
-    const int margin = qRound(kMarginMm / 25.4 * kPngDpi);
-    QPainter painter(&image);
-    paint(painter, QRectF(image.rect()).adjusted(margin, margin, -margin, -margin));
-    painter.end();
-    if (!image.save(&file, "PNG"))
-        return file.error() != QFileDevice::NoError ? file.errorString()
-                                                    : tr("the image couldn't be written");
-    if (!file.commit())
-        return file.errorString();
-    return {};
+    return writeA4Png(path, orientation(), [this](QPainter &painter, const QRectF &printable) {
+        paint(painter, printable);
+    });
 }
 
 bool PanelPrint::print(QPrinter &printer)
