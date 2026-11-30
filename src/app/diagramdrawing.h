@@ -57,6 +57,7 @@ private:
     QSizeF m_size;
     QList<DiagramLabel> m_labels;
     QList<Qt::Alignment> m_alignments; // of each label's text in its rect
+    QList<qreal> m_wrapWidths;         // mm, the width each label's text was wrapped to
     QList<QRectF> m_marks;
     QList<Symbol> m_symbols;
     QList<QLineF> m_wires; // mm

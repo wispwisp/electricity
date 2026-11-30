@@ -56,7 +56,13 @@ QFont diagramFont(qreal heightMm, bool bold, qreal pixelsPerMm, int dpi)
     return font;
 }
 
-// The rect a label needs, in mm: its text wrapped on words to fit maxWidth, plus the slack.
+// The width in mm a label's text is wrapped to, so that its rect, with the slack, fits maxWidth.
+qreal wrapWidth(qreal maxWidth)
+{
+    return qMax(0.0, (maxWidth - kSlackMm) / kSlackFactor);
+}
+
+// The rect a label needs, in mm: its text wrapped on words to wrapWidth(maxWidth), plus the slack.
 QSizeF labelSize(const QString &text, qreal heightMm, bool bold, qreal maxWidth = kUnlimited)
 {
     static QImage reference = [] {
@@ -68,7 +74,7 @@ QSizeF labelSize(const QString &text, qreal heightMm, bool bold, qreal maxWidth 
     }();
     const qreal unit = kReferenceDpi / 25.4;
     const QFontMetricsF metrics(diagramFont(heightMm, bold, unit, kReferenceDpi), &reference);
-    const qreal width = qMax(0.0, (maxWidth - kSlackMm) / kSlackFactor) * unit;
+    const qreal width = wrapWidth(maxWidth) * unit;
     const QSizeF size
             = metrics.boundingRect(QRectF(0, 0, width, kUnlimited), Qt::TextWordWrap, text).size()
             / unit;
@@ -116,11 +122,13 @@ DiagramDrawing::DiagramDrawing(const Project &project, Diagram diagram)
 {
     const QList<DiagramNode> &nodes = m_diagram.nodes;
     const QList<DiagramLine> &lines = m_diagram.lines;
-    const auto addLabel = [this](const QString &text, QPointF topLeft, QSizeF size, bool bold,
-                                 bool warning, Qt::Alignment alignment = Qt::AlignLeft) {
-        m_labels << DiagramLabel{ text, QRectF(topLeft, size), bold, warning };
-        m_alignments << alignment;
-    };
+    const auto addLabel
+            = [this](const QString &text, QPointF topLeft, QSizeF size, bool bold, bool warning,
+                     Qt::Alignment alignment = Qt::AlignLeft, qreal maxWidth = kUnlimited) {
+                  m_labels << DiagramLabel{ text, QRectF(topLeft, size), bold, warning };
+                  m_alignments << alignment;
+                  m_wrapWidths << wrapWidth(maxWidth);
+              };
 
     // Columns: a node's own line first, then its children's, as in Diagram::lines. A node with
     // children is as wide as their columns, so it sits above their middle.
@@ -252,7 +260,7 @@ DiagramDrawing::DiagramDrawing(const Project &project, Diagram diagram)
             const qreal rowHeight = qMax(kMinRowMm, height + 2 * kCellPaddingMm);
             addLabel(headers[row],
                      QPointF(kCellPaddingMm, rowTop + (rowHeight - headerSize.height()) / 2),
-                     headerSize, false, false);
+                     headerSize, false, false, Qt::AlignLeft, kHeaderColumnMm - 2 * kCellPaddingMm);
             for (qsizetype i = 0; i < cells.size(); ++i) {
                 if (cells[i][row].isEmpty())
                     continue;
@@ -260,7 +268,7 @@ DiagramDrawing::DiagramDrawing(const Project &project, Diagram diagram)
                 addLabel(cells[i][row],
                          QPointF(middle - sizes[i].width() / 2,
                                  rowTop + (rowHeight - sizes[i].height()) / 2),
-                         sizes[i], false, false, Qt::AlignHCenter);
+                         sizes[i], false, false, Qt::AlignHCenter, kColumnMm - 2 * kCellPaddingMm);
             }
             rowTop += rowHeight;
             m_grid << QLineF(0, rowTop, right, rowTop);
@@ -410,18 +418,27 @@ void DiagramDrawing::paint(QPainter &painter, const QRectF &target,
     painter.drawLines(m_grid);
     for (const QRectF &mark : m_marks)
         paintMark(painter, mark, colors.warning);
-    painter.restore();
 
-    // The texts at the device's own size, so that their glyphs are rendered for it.
+    // The texts in the reference device's units, in the font and at the width they were measured
+    // with: under the scaling, glyphs are drawn linearly scaled, so each label keeps its lines. A
+    // font at the device's own size would round to whole pixels and could wrap differently.
+    const qreal unit = kReferenceDpi / 25.4;
+    painter.scale(1 / unit, 1 / unit);
     for (qsizetype i = 0; i < m_labels.size(); ++i) {
         const DiagramLabel &label = m_labels[i];
-        painter.setFont(diagramFont(label.bold ? kDesignationMm : kTextMm, label.bold, scale,
+        painter.setFont(diagramFont(label.bold ? kDesignationMm : kTextMm, label.bold, unit,
                                     painter.device()->logicalDpiY()));
         painter.setPen(label.warning ? colors.warning : colors.ink);
-        painter.drawText(QRectF(label.rect.topLeft() * scale, label.rect.size() * scale),
+        const qreal width = m_wrapWidths[i];
+        const qreal left = m_alignments[i].testFlag(Qt::AlignHCenter)
+                ? label.rect.center().x() - width / 2
+                : label.rect.left();
+        painter.drawText(QRectF(left * unit, label.rect.top() * unit, width * unit,
+                                label.rect.height() * unit),
                          static_cast<int>((m_alignments[i] | Qt::AlignTop).toInt())
                                  | Qt::TextWordWrap,
                          label.text);
     }
+    painter.restore();
     painter.restore();
 }

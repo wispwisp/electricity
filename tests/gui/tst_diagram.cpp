@@ -36,6 +36,8 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QPaintDevice>
+#include <QPaintEngine>
 #include <QPainter>
 #include <QPixmap>
 #include <QPushButton>
@@ -47,6 +49,7 @@
 #include <QToolBar>
 
 #include <algorithm>
+#include <climits>
 #include <cstdlib>
 #include <functional>
 #include <memory>
@@ -333,6 +336,127 @@ QSizeF printableMm(QPageLayout::Orientation orientation)
     const QSizeF page = orientation == QPageLayout::Portrait ? QSizeF(210, 297) : QSizeF(297, 210);
     return page - QSizeF(30, 30);
 }
+
+// A paint device of that size and dpi that draws nothing and records each run of text painted on
+// it: its text and where its baseline starts, in device pixels.
+class TextRecorder : public QPaintDevice
+{
+public:
+    struct Run
+    {
+        QString text;
+        QPointF at;
+    };
+
+    TextRecorder(QSize size, int dpi)
+        : m_size(size)
+        , m_dpi(dpi)
+    {
+    }
+    [[nodiscard]] QPaintEngine *paintEngine() const override { return &m_engine; }
+    [[nodiscard]] const QList<Run> &runs() const { return m_engine.runs; }
+
+protected:
+    [[nodiscard]] int metric(PaintDeviceMetric metric) const override
+    {
+        switch (metric) {
+        case PdmWidth:
+            return m_size.width();
+        case PdmHeight:
+            return m_size.height();
+        case PdmWidthMM:
+            return qRound(m_size.width() * 25.4 / m_dpi);
+        case PdmHeightMM:
+            return qRound(m_size.height() * 25.4 / m_dpi);
+        case PdmDpiX:
+        case PdmDpiY:
+        case PdmPhysicalDpiX:
+        case PdmPhysicalDpiY:
+            return m_dpi;
+        case PdmDepth:
+            return 32;
+        case PdmNumColors:
+            return INT_MAX;
+        default:
+            return QPaintDevice::metric(metric);
+        }
+    }
+
+private:
+    // With every feature, the painter hands it the text untransformed, with its transform.
+    class Engine : public QPaintEngine
+    {
+    public:
+        Engine()
+            : QPaintEngine(AllFeatures)
+        {
+        }
+        bool begin(QPaintDevice *) override { return true; }
+        bool end() override { return true; }
+        void updateState(const QPaintEngineState &) override { }
+        void drawPixmap(const QRectF &, const QPixmap &, const QRectF &) override { }
+        void drawPath(const QPainterPath &) override { }
+        void drawPolygon(const QPointF *, int, PolygonDrawMode) override { }
+        void drawTextItem(const QPointF &p, const QTextItem &item) override
+        {
+            runs << Run{ item.text(), painter()->combinedTransform().map(p) };
+        }
+        [[nodiscard]] Type type() const override { return User; }
+        QList<Run> runs;
+    };
+
+    QSize m_size;
+    int m_dpi;
+    mutable Engine m_engine;
+};
+
+// Each label's lines as paint() draws them at pixelsPerMm on a device of that dpi: its runs' texts,
+// joined baseline by baseline. Empty, and error set, if a label isn't drawn whole inside its rect.
+QList<QStringList> paintedLines(const DiagramDrawing &drawing, qreal pixelsPerMm, int dpi,
+                                QString &error)
+{
+    const QSizeF size = drawing.size() * pixelsPerMm;
+    TextRecorder device(size.toSize() + QSize(1, 1), dpi);
+    QPainter painter(&device);
+    drawing.paint(painter, QRectF(QPointF(0, 0), size), { Qt::black, Theme::overloadedColor() });
+    painter.end();
+    const auto squeezed = [](QString text) { return text.remove(QRegularExpression(uR"(\s)"_s)); };
+    const QList<TextRecorder::Run> &runs = device.runs();
+    QList<QStringList> lines;
+    qsizetype next = 0;
+    for (const DiagramLabel &label : drawing.labels()) {
+        const QRectF rect(label.rect.topLeft() * pixelsPerMm, label.rect.size() * pixelsPerMm);
+        const QString whole = squeezed(label.text);
+        QString drawn;
+        QStringList labelLines;
+        qreal baseline = -1;
+        // A label's runs are the next ones that spell its text.
+        while (drawn != whole && next < runs.size()
+               && whole.startsWith(drawn + squeezed(runs[next].text))) {
+            const TextRecorder::Run &run = runs[next++];
+            if (squeezed(run.text).isEmpty())
+                continue;
+            if (!rect.adjusted(-0.5, -0.5, 0.5, 0.5).contains(run.at)) {
+                error = u"'%1' drawn outside its rect"_s.arg(run.text);
+                return {};
+            }
+            drawn += squeezed(run.text);
+            if (labelLines.isEmpty() || qAbs(run.at.y() - baseline) > 0.01) {
+                baseline = run.at.y();
+                labelLines << QString();
+            }
+            labelLines.last() += run.text;
+        }
+        if (drawn != whole) {
+            error = u"'%1' drawn as '%2'"_s.arg(label.text, drawn);
+            return {};
+        }
+        for (QString &line : labelLines)
+            line = line.trimmed();
+        lines << labelLines;
+    }
+    return lines;
+}
 } // namespace
 
 class TestDiagramGui : public QObject
@@ -356,6 +480,7 @@ private slots:
     void seriesThenColumns();
     void warningsOnTop();
     void manyLinesDontOverlap();
+    void labelsKeepTheirLinesAtAnyScale();
     void paintsInk();
     void pngIsA4AndBlackOnWhite();
     void pdfIsA4();
@@ -623,6 +748,35 @@ void TestDiagramGui::manyLinesDontOverlap()
     QVERIFY(!drawing.labels().isEmpty());
     QCOMPARE(overlappingLabels(drawing), QString());
     QCOMPARE(labelOutside(drawing), QString());
+}
+
+// At the tab's scales, as on the page, every label is drawn whole on the lines it was laid out
+// with.
+void TestDiagramGui::labelsKeepTheirLinesAtAnyScale()
+{
+    for (const Language language : { Language::English, Language::Russian }) {
+        installLanguage(language);
+        Project p(embeddedCatalog());
+        panel(p);
+        const DiagramDrawing drawing(p, traceDiagram(p));
+        QString error;
+        // the PDF page at true size: the device the layout measures on
+        const QList<QStringList> page = paintedLines(drawing, 300 / 25.4, 300, error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(page.size(), drawing.labels().size());
+        for (const auto &[pixelsPerMm, dpi] :
+             { std::pair{ 1.0, 96 }, std::pair{ 1.2, 96 }, std::pair{ 1.5, 96 },
+               std::pair{ 2.0, 96 }, std::pair{ 3.0, 96 }, std::pair{ 4.0, 96 },
+               std::pair{ 200 / 25.4, 200 } }) {
+            const QString scale = u"%1 px/mm: "_s.arg(pixelsPerMm);
+            const QList<QStringList> lines = paintedLines(drawing, pixelsPerMm, dpi, error);
+            QVERIFY2(error.isEmpty(), qPrintable(scale + error));
+            for (qsizetype i = 0; i < page.size(); ++i)
+                QVERIFY2(lines[i] == page[i],
+                         qPrintable(scale + lines[i].join(u" / "_s) + u" instead of "_s
+                                    + page[i].join(u" / "_s)));
+        }
+    }
 }
 
 void TestDiagramGui::paintsInk()
