@@ -3,6 +3,7 @@
 
 #include "app/actiongate.h"
 #include "app/canvasview.h"
+#include "app/diagrampanel.h"
 #include "app/editcommands.h"
 #include "app/editorscene.h"
 #include "app/eventtext.h"
@@ -164,6 +165,21 @@ MainWindow::MainWindow(QWidget *parent)
         if (visible && m_tutorial)
             m_tutorial->tutorial().partsListOpened();
     });
+    m_diagramDock = new QDockWidget(this);
+    m_diagramDock->setObjectName(QStringLiteral("diagramDock"));
+    m_diagram = new DiagramPanel(*m_project, m_diagramDock);
+    m_diagram->setObjectName(QStringLiteral("diagramPanel"));
+    m_diagramDock->setWidget(m_diagram);
+    m_diagramDock->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable
+                               | QDockWidget::DockWidgetFloatable);
+    addDockWidget(Qt::BottomDockWidgetArea, m_diagramDock);
+    tabifyDockWidget(m_partsListDock, m_diagramDock);
+    m_diagramDock->hide();
+    m_diagramDock->toggleViewAction()->setObjectName(QStringLiteral("diagramAction"));
+    connect(m_diagramDock->toggleViewAction(), &QAction::triggered, this, [this](bool shown) {
+        if (shown)
+            m_diagramDock->raise();
+    });
     connect(m_results, &ResultsPanel::objectClicked, this, [this, canvas](const QString &id) {
         m_scene->select(id);
         const QRectF rect = m_scene->itemSceneRect(id);
@@ -324,6 +340,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_viewMenu->addAction(m_showCurrentsAction);
     m_viewMenu->addAction(m_resultsDock->toggleViewAction());
     m_viewMenu->addAction(m_partsListDock->toggleViewAction());
+    m_viewMenu->addAction(m_diagramDock->toggleViewAction());
 
     m_editToolBar = addToolBar(QString());
     m_editToolBar->setObjectName(QStringLiteral("editToolBar"));
@@ -463,6 +480,7 @@ MainWindow::~MainWindow()
     delete m_propertiesDock;
     delete m_resultsDock;
     delete m_partsListDock;
+    delete m_diagramDock;
     delete m_scene;
 }
 
@@ -647,6 +665,7 @@ void MainWindow::retranslateUi()
     m_propertiesDock->setWindowTitle(tr("Properties"));
     m_resultsDock->setWindowTitle(tr("Results"));
     m_partsListDock->setWindowTitle(tr("Parts list"));
+    m_diagramDock->setWindowTitle(tr("Single-line diagram"));
     m_scene->retranslate();
     if (m_tutorial) {
         m_tutorialDock->setWindowTitle(tr("Tutorial"));
@@ -883,7 +902,9 @@ QString MainWindow::projectName() const
 void MainWindow::setFilePath(const QString &path)
 {
     m_filePath = path;
-    m_partsList->setProjectName(path.isEmpty() ? QString() : QFileInfo(path).completeBaseName());
+    const QString name = path.isEmpty() ? QString() : QFileInfo(path).completeBaseName();
+    m_partsList->setProjectName(name);
+    m_diagram->setProjectName(name);
     updateTitle();
 }
 

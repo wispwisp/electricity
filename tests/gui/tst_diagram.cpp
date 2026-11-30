@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/appsetup.h"
+#include "app/canvasview.h"
 #include "app/diagramdrawing.h"
+#include "app/diagrampanel.h"
 #include "app/diagramprint.h"
 #include "app/diagramtext.h"
+#include "app/editorscene.h"
 #include "app/language.h"
+#include "app/mainwindow.h"
 #include "app/panelprint.h"
 #include "app/settings.h"
 #include "app/theme.h"
@@ -11,24 +15,110 @@
 #include "core/diagram.h"
 #include "core/project.h"
 #include "editorhelpers.h"
+#include "menuclicks.h"
 #include "screenshot.h"
 #include "testsettings.h"
 
+#include <QAbstractButton>
+#include <QAction>
+#include <QApplication>
+#include <QCoreApplication>
 #include <QDate>
+#include <QDeadlineTimer>
+#include <QDockWidget>
 #include <QFile>
+#include <QFileDialog>
 #include <QImage>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMenu>
+#include <QMessageBox>
 #include <QPainter>
 #include <QPixmap>
+#include <QPushButton>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 
 #include <cstdlib>
+#include <functional>
+#include <memory>
 
 using namespace Qt::StringLiterals;
 
 namespace {
+constexpr int kModalTimeout = 5000; // ms
+
+// Runs trigger, and callback on the first modal T that shows meanwhile (checked every 10 ms).
+// Returns whether one showed. A modal the callback leaves open is closed; if none shows within
+// kModalTimeout, whatever modal is open is closed instead, so a failed check cannot hang the test.
+// With a name, only a modal of that object name counts.
+template<typename T>
+bool onModal(const std::function<void(T &)> &callback, const std::function<void()> &trigger,
+             const char *name = nullptr)
+{
+    bool found = false;
+    QTimer timer;
+    const QDeadlineTimer deadline(kModalTimeout);
+    QObject::connect(&timer, &QTimer::timeout, &timer, [&] {
+        QWidget *modal = QApplication::activeModalWidget();
+        auto *dialog = qobject_cast<T *>(modal);
+        if (dialog && (!name || dialog->objectName() == QLatin1String(name))) {
+            timer.stop();
+            found = true;
+            callback(*dialog);
+            if (dialog->isVisible())
+                dialog->close();
+        } else if (deadline.hasExpired()) {
+            timer.stop();
+            if (modal)
+                modal->close();
+        }
+    });
+    timer.start(10);
+    trigger();
+    return found;
+}
+
+// QTest::keyClicks handles ASCII; other characters go as key events carrying their text.
+void typeText(QWidget *widget, const QString &text)
+{
+    for (const QChar c : text) {
+        if (c.unicode() < 0x80)
+            QTest::keyClicks(widget, QString(c));
+        else
+            QTest::sendKeyEvent(QTest::Click, widget, Qt::Key_unknown, QString(c), Qt::NoModifier);
+    }
+}
+
+// The file name field once the dialog is the active window and the field has the focus, as for a
+// user; nullptr if that doesn't happen.
+QLineEdit *fileNameField(QFileDialog &dialog)
+{
+    if (!QTest::qWaitForWindowActive(&dialog))
+        return nullptr;
+    auto *edit = dialog.findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
+    // the focus can come a moment after the window is active
+    return edit && QTest::qWaitFor([edit] { return edit->hasFocus(); }) ? edit : nullptr;
+}
+
+// Types path into the file dialog's file name field and presses Return.
+void typeInFileDialog(QFileDialog &dialog, const QString &path)
+{
+    QLineEdit *edit = fileNameField(dialog);
+    QVERIFY(edit);
+    typeText(edit, path);
+    QTest::keyClick(edit, Qt::Key_Return);
+}
+
+QByteArray readAll(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
 using Kind = DiagramWarning::Kind;
 
 void panel(Project &project)
@@ -255,6 +345,33 @@ private slots:
     void smallDiagramIsNotEnlarged();
     void manyLinesFitOnePage();
     void writeFailureReturnsError();
+    void dockOpensFromViewMenu();
+    void showsTheTrace();
+    void followsEdits();
+    void followsDeletedDevice();
+    void tabTranslates();
+    void exportPdfByDialog();
+    void exportPngByDialog();
+    void failedExportShowsMessage();
+    void worksDuringTutorial();
+    void cleanup();
+
+private:
+    void createWindow();
+    void openDiagram();
+    void relayPanelInWindow();
+    template<typename T>
+    T *named(const char *name) const
+    {
+        return window->findChild<T *>(QString::fromLatin1(name));
+    }
+    EditorScene *scene() const { return qobject_cast<EditorScene *>(canvas->scene()); }
+    // The dialog flow of one export button: the dialog's suggested file, then typing path.
+    void exportByButton(const char *button, const char *dialogName, const QString &path,
+                        QString *suggested = nullptr);
+    const DiagramPanel &diagramPanel() const { return *named<DiagramPanel>("diagramPanel"); }
+    std::unique_ptr<MainWindow> window;
+    CanvasView *canvas = nullptr;
 };
 
 void TestDiagramGui::initTestCase()
@@ -600,6 +717,220 @@ void TestDiagramGui::writeFailureReturnsError()
     DiagramPrint print(p, u"Flat 12"_s, QDate(2026, 11, 30));
     QVERIFY(!print.writePng(u"/nonexistent-dir/x.png"_s).isEmpty());
     QVERIFY(!print.writePdf(u"/nonexistent-dir/x.pdf"_s).isEmpty());
+}
+
+void TestDiagramGui::cleanup()
+{
+    window.reset();
+    installLanguage(Language::English);
+}
+
+void TestDiagramGui::createWindow()
+{
+    window = std::make_unique<MainWindow>();
+    window->show();
+    window->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+    canvas = named<CanvasView>("canvasView");
+    QVERIFY(canvas);
+}
+
+void TestDiagramGui::relayPanelInWindow()
+{
+    createWindow();
+    addRelayTutorialPanel(window->project());
+    addTutorialLoads(window->project());
+}
+
+void TestDiagramGui::openDiagram()
+{
+    auto *viewMenu = named<QMenu>("viewMenu");
+    clickMenuBarItem(*window, viewMenu);
+    // By keyboard, like the parts list tests: a click on the item the last test clicked is ignored.
+    auto *action = named<QAction>("diagramAction");
+    for (int i = 0; i < 6 && viewMenu->activeAction() != action; ++i)
+        QTest::keyClick(viewMenu, Qt::Key_Down);
+    QCOMPARE(viewMenu->activeAction(), action);
+    QTest::keyClick(viewMenu, Qt::Key_Return);
+    window->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+}
+
+void TestDiagramGui::exportByButton(const char *button, const char *dialogName, const QString &path,
+                                    QString *suggested)
+{
+    auto *b = named<QPushButton>(button);
+    QVERIFY(b);
+    QVERIFY(onModal<QFileDialog>(
+            [&](QFileDialog &dialog) {
+                if (suggested)
+                    *suggested = dialog.selectedFiles().value(0);
+                typeInFileDialog(dialog, path);
+            },
+            [&] { QTest::mouseClick(b, Qt::LeftButton); }, dialogName));
+}
+
+void TestDiagramGui::dockOpensFromViewMenu()
+{
+    createWindow();
+    auto *dock = named<QDockWidget>("diagramDock");
+    auto *action = named<QAction>("diagramAction");
+    QVERIFY(dock && action);
+    QVERIFY(!dock->isVisible());
+    auto *viewMenu = named<QMenu>("viewMenu");
+    const QList<QAction *> items = viewMenu->actions();
+    const qsizetype parts = items.indexOf(named<QAction>("partsListAction"));
+    QVERIFY(parts >= 0);
+    QCOMPARE(items.value(parts + 1), action);
+
+    named<QAction>("partsListAction")->trigger();
+    openDiagram();
+    QVERIFY(dock->isVisible());
+    QVERIFY(action->isChecked());
+    QCOMPARE(dock->windowTitle(), u"Single-line diagram"_s);
+    QVERIFY(window->tabifiedDockWidgets(dock).contains(named<QDockWidget>("partsListDock")));
+    QVERIFY(dock->features().testFlag(QDockWidget::DockWidgetFloatable));
+    QVERIFY(saveScreenshot(*window, "f15-tab", "dock"));
+
+    auto *close = dock->findChild<QAbstractButton *>(u"qt_dockwidget_closebutton"_s);
+    QVERIFY(close && close->isVisible());
+    QTest::mouseClick(close, Qt::LeftButton);
+    QVERIFY(!dock->isVisible());
+    QVERIFY(!action->isChecked());
+}
+
+void TestDiagramGui::showsTheTrace()
+{
+    relayPanelInWindow();
+    openDiagram();
+    const Diagram expected = traceDiagram(window->project());
+    const Diagram &shown = diagramPanel().drawing().diagram();
+    QVERIFY(!expected.lines.isEmpty());
+    QCOMPARE(shown.lines.size(), expected.lines.size());
+    for (qsizetype i = 0; i < expected.lines.size(); ++i) {
+        QCOMPARE(shown.lines[i].device, expected.lines[i].device);
+        QCOMPARE(shown.lines[i].loads, expected.lines[i].loads);
+    }
+    QCOMPARE(shown.warnings, expected.warnings);
+    auto *view = named<QWidget>("diagramView");
+    QVERIFY(view && !view->size().isEmpty());
+    QVERIFY(saveScreenshot(*window, "f15-tab", "trace"));
+}
+
+void TestDiagramGui::followsEdits()
+{
+    relayPanelInWindow();
+    openDiagram();
+    QVERIFY(diagramPanel().drawing().diagram().warnings.isEmpty());
+    scene()->select(wireBetween(window->project(), u"d5:2"_s, u"l5:L"_s));
+    canvas->setFocus();
+    QTest::keyClick(canvas, Qt::Key_Delete);
+    QVERIFY(diagramPanel().drawing().diagram().warnings.contains(
+            W(Kind::NoFeed, { u"l5"_s, u"l6"_s })));
+    QTest::keyClick(canvas, Qt::Key_Z, Qt::ControlModifier);
+    QVERIFY(diagramPanel().drawing().diagram().warnings.isEmpty());
+}
+
+void TestDiagramGui::followsDeletedDevice()
+{
+    relayPanelInWindow();
+    openDiagram();
+    scene()->select(u"d2"_s);
+    canvas->setFocus();
+    QTest::keyClick(canvas, Qt::Key_Delete);
+    QVERIFY(!window->project().device(u"d2"_s));
+    const Diagram &shown = diagramPanel().drawing().diagram();
+    for (const char *id : { "d3", "d4", "d5" })
+        QVERIFY2(shown.warnings.contains(W(Kind::NoFeed, { QString::fromLatin1(id) })), id);
+    for (const DiagramNode &node : shown.nodes) {
+        if (!node.device.isEmpty())
+            QVERIFY(window->project().device(node.device));
+    }
+    for (const DiagramLine &line : shown.lines) {
+        if (!line.device.isEmpty())
+            QVERIFY(window->project().device(line.device));
+        for (const QString &id : line.loads)
+            QVERIFY(window->project().load(id));
+    }
+    QVERIFY(saveScreenshot(*window, "f15-tab", "deleted"));
+}
+
+void TestDiagramGui::tabTranslates()
+{
+    relayPanelInWindow();
+    openDiagram();
+    installLanguage(Language::Russian);
+    QCoreApplication::sendPostedEvents();
+    const QStringList texts = labelTexts(diagramPanel().drawing());
+    QVERIFY(texts.contains(u"Розетка 1–2 (Телевизор, Кондиционер)"_s));
+    QVERIFY(texts.contains(u"Всего 4340 Вт, 18,9 А"_s));
+    QCOMPARE(named<QDockWidget>("diagramDock")->windowTitle(), u"Однолинейная схема"_s);
+    QCOMPARE(named<QPushButton>("diagramPdfButton")->text(), u"Экспорт в PDF…"_s);
+    QCOMPARE(named<QPushButton>("diagramPngButton")->text(), u"Экспорт в PNG…"_s);
+    QCoreApplication::sendPostedEvents(); // the buttons' new layout
+    QVERIFY(saveScreenshot(*window, "f15-tab", "russian"));
+}
+
+void TestDiagramGui::exportPdfByDialog()
+{
+    relayPanelInWindow();
+    openDiagram();
+    QTemporaryDir folder;
+    const QString path = folder.filePath(u"d.pdf"_s);
+    QString suggested;
+    const bool modified = window->isWindowModified();
+    exportByButton("diagramPdfButton", "exportDiagramPdfDialog", path, &suggested);
+    QVERIFY2(suggested.endsWith(u"Untitled - diagram.pdf"_s), qPrintable(suggested));
+    QVERIFY(readAll(path).startsWith("%PDF"));
+    QCOMPARE(window->isWindowModified(), modified);
+}
+
+void TestDiagramGui::exportPngByDialog()
+{
+    relayPanelInWindow();
+    openDiagram();
+    QTemporaryDir folder;
+    QString suggested;
+    exportByButton("diagramPngButton", "exportDiagramPngDialog", folder.filePath(u"d"_s),
+                   &suggested);
+    QVERIFY2(suggested.endsWith(u"Untitled - diagram.png"_s), qPrintable(suggested));
+    const QString path = folder.filePath(u"d.png"_s);
+    QVERIFY(QFile::exists(path));
+    const DiagramPrint print(window->project(), u"Untitled"_s, QDate::currentDate());
+    const bool portrait = print.orientation() == QPageLayout::Portrait;
+    QCOMPARE(QImage(path).size(), portrait ? QSize(1654, 2339) : QSize(2339, 1654));
+}
+
+void TestDiagramGui::failedExportShowsMessage()
+{
+    relayPanelInWindow();
+    openDiagram();
+    bool saved = true;
+    QString text;
+    QVERIFY(onModal<QMessageBox>([&](QMessageBox &box) { text = box.text(); },
+                                 [&] {
+                                     saved = const_cast<DiagramPanel &>(diagramPanel())
+                                                     .savePdf(u"/nonexistent-dir/x.pdf"_s);
+                                 },
+                                 "exportErrorBox"));
+    QVERIFY(!saved);
+    QVERIFY2(text.startsWith(u"Can't save x.pdf:"_s), qPrintable(text));
+}
+
+void TestDiagramGui::worksDuringTutorial()
+{
+    createWindow();
+    window->startTutorial(5);
+    auto *label = named<QLabel>("tutorialStepLabel");
+    QVERIFY(label);
+    const QString step = label->text();
+    QVERIFY(!step.isEmpty());
+    openDiagram();
+    QTemporaryDir folder;
+    const QString png = folder.filePath(u"tutorial.png"_s);
+    exportByButton("diagramPngButton", "exportDiagramPngDialog", png);
+    QVERIFY(QFile::exists(png));
+    QCOMPARE(label->text(), step);
 }
 
 QTEST_MAIN(TestDiagramGui)
