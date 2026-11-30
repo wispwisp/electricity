@@ -42,6 +42,16 @@ DiagramWarning N(int line, const QStringList &bypassed, const QStringList &throu
     w.through = through;
     return w;
 }
+
+// The wire with these ends, in either direction
+QString wireBetween(const Project &project, const QString &from, const QString &to)
+{
+    for (const Wire &w : project.wires()) {
+        if ((w.from == from && w.to == to) || (w.from == to && w.to == from))
+            return w.id;
+    }
+    qFatal("no wire %s -> %s", qPrintable(from), qPrintable(to));
+}
 } // namespace
 
 class TestDiagramGui : public QObject
@@ -59,6 +69,7 @@ private slots:
     void spareCells();
     void warningTexts();
     void russianTexts();
+    void aluminiumFeed();
 };
 
 void TestDiagramGui::initTestCase()
@@ -182,6 +193,16 @@ void TestDiagramGui::russianTexts()
             QStringList({ u"Ввод 230 В"_s, u"Провод ввода 10 мм²"_s, u"Всего 4340 Вт, 18,9 А"_s }));
     QCOMPARE(warningText(p, d, N(1, { u"d2"_s }, {})), u"Розетка 1–2: N в обход QD1"_s);
     installLanguage(Language::English);
+}
+
+void TestDiagramGui::aluminiumFeed()
+{
+    Project p(embeddedCatalog());
+    panel(p);
+    Wire feed = *p.wire(wireBetween(p, u"supply:L"_s, u"d1:1"_s));
+    feed.material = Material::Aluminium;
+    QVERIFY(p.updateWire(feed));
+    QCOMPARE(supplyLines(p, traceDiagram(p))[1], u"Feed 10 mm² Al"_s);
 }
 
 QTEST_MAIN(TestDiagramGui)

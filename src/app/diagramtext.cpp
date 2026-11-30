@@ -136,10 +136,8 @@ QStringList supplyLines(const Project &project, const Diagram &diagram)
         DiagramText::tr("Supply %1 V").arg(locale.toString(project.supplySettings().voltage))
     };
     if (diagram.feedSection > 0)
-        lines << DiagramText::tr("Feed %1 mm²")
-                         .arg(locale.toString(diagram.feedSection)
-                              + (diagram.feedMaterial == Material::Aluminium ? u" Al"_s
-                                                                             : QString()));
+        lines << DiagramText::tr("Feed %1 mm²").arg(locale.toString(diagram.feedSection))
+                        + (diagram.feedMaterial == Material::Aluminium ? u" Al"_s : QString());
     lines << DiagramText::tr("Total %1, %2")
                      .arg(powerText(diagram.power), currentText(diagram.current));
     return lines;
