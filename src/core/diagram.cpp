@@ -86,7 +86,7 @@ QSet<int> anchoredNets(const Project &project, const Nets &nets)
     return anchored;
 }
 
-std::complex<double> apparentPower(const PlacedLoad &load)
+std::complex<double> complexPower(const PlacedLoad &load)
 {
     const double tanPhi = std::sqrt(1 - load.powerFactor * load.powerFactor) / load.powerFactor;
     return { static_cast<double>(load.power), load.power * tanPhi };
@@ -109,12 +109,20 @@ public:
         const int supplyNet = m_nets.of(u"supply:L"_s);
         m_output.append(supplyNet);
         // The supply's L joined to N: the diagram is the supply alone.
-        if (m_anchored.contains(supplyNet))
+        if (m_anchored.contains(supplyNet)) {
+            m_diagram.warnings.append({ DiagramWarning::Kind::LineToNeutral });
             return m_diagram;
+        }
         m_feeder.insert(supplyNet, 0);
         tracePhase(supplyNet);
         feedLoads();
+        warnNoFeed();
         addLines(0);
+        // A warning's line is known only once the lines are made.
+        for (const auto &[warning, node] : m_warnedLines) {
+            m_diagram.warnings[warning].line = m_diagram.nodes[node].line;
+            m_diagram.lines[m_diagram.nodes[node].line].marked = true;
+        }
         for (const DiagramLine &l : m_diagram.lines)
             m_diagram.power += l.power;
         m_diagram.current = std::abs(m_totalPower) / m_project.supplySettings().voltage;
@@ -134,13 +142,19 @@ private:
         m_diagram.feedMaterial = feed->material;
     }
 
-    // Trace rule 3, breadth-first from the supply's net.
-    void tracePhase(int supplyNet)
+    QList<PlacedDevice> devicesInOrder() const
     {
         QList<PlacedDevice> devices = m_project.devices();
         std::ranges::sort(devices, [](const PlacedDevice &a, const PlacedDevice &b) {
             return std::tie(a.row, a.module) < std::tie(b.row, b.module);
         });
+        return devices;
+    }
+
+    // Trace rule 3, breadth-first from the supply's net.
+    void tracePhase(int supplyNet)
+    {
+        const QList<PlacedDevice> devices = devicesInOrder();
         QList<int> queue{ supplyNet };
         for (qsizetype next = 0; next < queue.size(); ++next) {
             const int net = queue[next];
@@ -169,16 +183,53 @@ private:
         const int node = static_cast<int>(m_diagram.nodes.size());
         m_diagram.nodes.append(DiagramNode{ deviceId, {}, -1, false });
         m_diagram.nodes[m_feeder.value(input)].children.append(node);
-        // An output equal to the input (bypassed) or already reached (a loop or a second feed)
-        // gets no line and no children.
-        if (output == input || m_feeder.contains(output)) {
+        if (output == input) {
+            warn(DiagramWarning::Kind::Bypassed, { deviceId });
+            m_diagram.nodes[node].marked = true;
+            m_output.append(-1);
+            return false;
+        }
+        if (m_feeder.contains(output)) {
+            const int other = m_feeder.value(output);
+            if (holdsLoadL(output)) {
+                warn(DiagramWarning::Kind::TwoFeeds, { m_diagram.nodes[other].device, deviceId },
+                     other);
+                m_diagram.nodes[other].marked = true;
+            } else {
+                warn(DiagramWarning::Kind::Loop, { deviceId });
+            }
+            m_diagram.nodes[node].marked = true;
             m_output.append(-1);
             return false;
         }
         m_feeder.insert(output, node);
         m_output.append(output);
         // An output joined to N is reached, but the phase goes no further.
-        return !m_anchored.contains(output);
+        if (m_anchored.contains(output)) {
+            warn(DiagramWarning::Kind::LineToNeutral, { deviceId });
+            m_diagram.nodes[node].marked = true;
+            return false;
+        }
+        return true;
+    }
+
+    // Appends a warning; with a node, its line is that node's, set at the end, and marked.
+    void warn(DiagramWarning::Kind kind, const QStringList &objects, int node = -1)
+    {
+        if (node >= 0)
+            m_warnedLines.append({ static_cast<int>(m_diagram.warnings.size()), node });
+        DiagramWarning w;
+        w.kind = kind;
+        w.objects = objects;
+        m_diagram.warnings.append(w);
+    }
+
+    bool holdsLoadL(int net) const
+    {
+        return std::ranges::any_of(m_project.loads(), [&](const PlacedLoad &l) {
+            const LoadType *type = m_project.catalog().loadType(l.type);
+            return type && !type->plugsIn && m_nets.of(terminalId(l.id, u"L"_s)) == net;
+        });
     }
 
     // Trace rule 4: each wired load by the reached net it is fed from.
@@ -190,11 +241,36 @@ private:
                 continue;
             const int lNet = m_nets.of(terminalId(l.id, u"L"_s));
             const int nNet = m_nets.of(terminalId(l.id, u"N"_s));
-            if (m_feeder.contains(lNet))
+            const bool lReached = m_feeder.contains(lNet);
+            const bool nReached = m_feeder.contains(nNet) && !m_anchored.contains(nNet);
+            if (lReached) {
                 m_fedLoads[lNet].append(l.id);
-            else if (m_feeder.contains(nNet) && !m_anchored.contains(nNet))
+                if (nReached && nNet != lNet) {
+                    warn(DiagramWarning::Kind::TwoFeeds,
+                         { m_diagram.nodes[m_feeder.value(lNet)].device,
+                           m_diagram.nodes[m_feeder.value(nNet)].device },
+                         m_feeder.value(lNet));
+                }
+            } else if (nReached) {
                 m_fedLoads[nNet].append(l.id);
+                warn(DiagramWarning::Kind::Swapped, { l.id }, m_feeder.value(nNet));
+            } else {
+                if (!m_unfed.contains(lNet))
+                    m_unfedOrder.append(lNet);
+                m_unfed[lNet].append(l.id);
+            }
         }
+    }
+
+    // Trace rule 6: the devices, then the loads, that nothing feeds.
+    void warnNoFeed()
+    {
+        for (const PlacedDevice &d : devicesInOrder()) {
+            if (nodeOf(m_diagram, d.id) < 0)
+                warn(DiagramWarning::Kind::NoFeed, { d.id });
+        }
+        for (const int net : m_unfedOrder)
+            warn(DiagramWarning::Kind::NoFeed, m_unfed.value(net));
     }
 
     // Trace rule 5, depth-first: the node's line, then each child's subtree.
@@ -226,7 +302,7 @@ private:
                 line.appliances << l.id;
             if (appliance || loads.contains(l.id)) {
                 line.power += l.power;
-                power += apparentPower(l);
+                power += complexPower(l);
             }
         }
         line.current = std::abs(power) / m_project.supplySettings().voltage;
@@ -266,7 +342,10 @@ private:
     QList<int> m_output;                // by node: its output net; -1 if it has none
     QHash<int, int> m_feeder;           // reached net -> the node it is the output of
     QHash<int, QStringList> m_fedLoads; // reached net -> its fed wired loads, in loads() order
-    QSet<QString> m_cabled;             // wires already in a line's cables
+    QList<std::pair<int, int>> m_warnedLines; // warning index, node whose line it names
+    QHash<int, QStringList> m_unfed;          // L net -> wired loads fed by no one
+    QList<int> m_unfedOrder;                  // those nets, by their first load
+    QSet<QString> m_cabled;                   // wires already in a line's cables
     std::complex<double> m_totalPower;
 };
 

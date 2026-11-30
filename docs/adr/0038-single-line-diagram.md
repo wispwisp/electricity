@@ -37,7 +37,7 @@ This refines 0015.
   so it is never checked.
 - N anchors come from catalog roles: a net is N-anchored if it holds a supply,
   bar or device terminal with role N. Load terminals never anchor.
-- The warnings (the plan's Trace rules 3–7 give them exactly):
+- The warnings (Trace rules 3–7 of `docs/superpowers/plans/2026-11-30-f15-single-line-diagram.md` give them exactly):
   - **LineToNeutral**: the supply's L, or a device's output, is in an
     N-anchored net. For the supply nothing else is traced. For a device its
     output's loads are its line, drawn but not checked for N.
