@@ -397,8 +397,7 @@ private:
 
     // Whether the N net reaches one end of an N pole of the device without it, and the other
     // end reaches the supply's N.
-    bool neutralThrough(const QList<Edge> &edges, int net, const PlacedDevice &d,
-                        int supplyN) const
+    bool neutralThrough(const QList<Edge> &edges, int net, const PlacedDevice &d, int supplyN) const
     {
         const QSet<int> reached = reach(edges, net, d.id);
         const DeviceVariant *variant = variantOf(m_project, d);
