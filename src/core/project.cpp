@@ -634,9 +634,17 @@ int Project::loadNumber(QStringView id) const
     const PlacedLoad *target = load(id);
     if (!target)
         return 0;
+    const LoadType *targetType = m_catalog.loadType(target->type);
+    const auto sameKind = [&](const PlacedLoad &l) {
+        if (l.type == target->type)
+            return true;
+        const LoadType *type = m_catalog.loadType(l.type);
+        return targetType && type && !targetType->caption.isEmpty()
+                && type->caption == targetType->caption;
+    };
     int number = 0;
     for (const PlacedLoad &l : m_loads) {
-        if (l.type == target->type)
+        if (sameKind(l))
             ++number;
         if (l.id == id)
             break;

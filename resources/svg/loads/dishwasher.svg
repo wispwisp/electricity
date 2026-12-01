@@ -1,0 +1,11 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Generic dishwasher seen from the front: a door with a control strip and a handle. -->
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny"
+     width="36" height="36" viewBox="0 0 36 36">
+  <rect x="3.5" y="3.5" width="29" height="29" rx="3" fill="#9ba2aa" stroke="#e6e8eb" stroke-width="1.5"/>
+  <rect x="6.5" y="6.5" width="23" height="5" rx="1.5" fill="#5a6069"/>
+  <circle cx="26" cy="9" r="1.2" fill="#c3c7cc"/>
+  <rect x="10" y="14.5" width="16" height="2.5" rx="1.2" fill="#e6e8eb"/>
+  <circle cx="18" cy="25" r="5" fill="#4f86c6" stroke="#e6e8eb" stroke-width="1.2"/>
+  <path d="M 15.5,25 Q 18,21.5 20.5,25" fill="none" stroke="#e6e8eb" stroke-width="1"/>
+</svg>

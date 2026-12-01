@@ -34,6 +34,13 @@ QStringList catalogTranslationSources()
         QT_TRANSLATE_NOOP("Catalog", "Microwave"), QT_TRANSLATE_NOOP("Catalog", "Air conditioner"),
         QT_TRANSLATE_NOOP("Catalog", "Water heater"),
         QT_TRANSLATE_NOOP("Catalog", "Electric cooktop"), QT_TRANSLATE_NOOP("Catalog", "Cooktop"),
+        QT_TRANSLATE_NOOP("Catalog", "Single socket"),
+        QT_TRANSLATE_NOOP("Catalog", "Electric heater"), QT_TRANSLATE_NOOP("Catalog", "Iron"),
+        QT_TRANSLATE_NOOP("Catalog", "Hair dryer"), QT_TRANSLATE_NOOP("Catalog", "Vacuum cleaner"),
+        QT_TRANSLATE_NOOP("Catalog", "Oven"), QT_TRANSLATE_NOOP("Catalog", "Dishwasher"),
+        QT_TRANSLATE_NOOP("Catalog", "Computer"),
+        QT_TRANSLATE_NOOP("Catalog", "Underfloor heating"),
+        QT_TRANSLATE_NOOP("Catalog", "Floor heating"),
         // NOLINTBEGIN(bugprone-suspicious-missing-comma)
         QT_TRANSLATE_NOOP("Catalog",
                           "An LED ceiling lamp. Wire it to a lighting line: L, N and PE."),
@@ -43,6 +50,12 @@ QStringList catalogTranslationSources()
         QT_TRANSLATE_NOOP("Catalog",
                           "A 7 kW electric cooktop. It needs its own line: a C32 breaker and "
                           "6 mm² wire."),
+        QT_TRANSLATE_NOOP("Catalog",
+                          "A single wall socket for one appliance. Wire it to a socket line: L, N "
+                          "and PE."),
+        QT_TRANSLATE_NOOP("Catalog",
+                          "Electric underfloor heating, 1.5 kW. Wire it to its own line behind an "
+                          "RCD: L, N and PE."),
         QT_TRANSLATE_NOOP("Catalog", "An appliance. Drop it onto a socket to plug it in."),
         QT_TRANSLATE_NOOP("Catalog",
                           "Turns the power off when current leaks to earth, for example through a "

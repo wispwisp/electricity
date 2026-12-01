@@ -1181,7 +1181,7 @@ void TestCatalog::loadTypesMatchSpec()
         QList<QPointF> terminals; // L, N, PE
     };
     const QList<QPointF> noTerminals;
-    const std::array<Expected, 10> expected = { {
+    const std::array<Expected, 19> expected = { {
             { "ceiling-lamp",
               "Ceiling lamp",
               "Lamp",
@@ -1196,6 +1196,13 @@ void TestCatalog::loadTypesMatchSpec()
               false,
               { 54, 27 },
               { { 13.5, 4.5 }, { 27, 4.5 }, { 40.5, 4.5 } } },
+            { "single-socket",
+              "Single socket",
+              "Socket",
+              0,
+              false,
+              { 36, 27 },
+              { { 9, 4.5 }, { 18, 4.5 }, { 27, 4.5 } } },
             { "kettle", "Kettle", "", 2000, true, { 36, 36 }, noTerminals },
             { "washing-machine", "Washing machine", "", 2200, true, { 36, 36 }, noTerminals },
             { "refrigerator", "Refrigerator", "", 150, true, { 36, 36 }, noTerminals },
@@ -1203,6 +1210,13 @@ void TestCatalog::loadTypesMatchSpec()
             { "microwave", "Microwave", "", 1200, true, { 36, 36 }, noTerminals },
             { "air-conditioner", "Air conditioner", "", 1000, true, { 36, 36 }, noTerminals },
             { "water-heater", "Water heater", "", 2000, true, { 36, 36 }, noTerminals },
+            { "heater", "Electric heater", "", 2000, true, { 36, 36 }, noTerminals },
+            { "iron", "Iron", "", 2000, true, { 36, 36 }, noTerminals },
+            { "hair-dryer", "Hair dryer", "", 1800, true, { 36, 36 }, noTerminals },
+            { "vacuum-cleaner", "Vacuum cleaner", "", 1400, true, { 36, 36 }, noTerminals },
+            { "oven", "Oven", "", 3500, true, { 36, 36 }, noTerminals },
+            { "dishwasher", "Dishwasher", "", 2000, true, { 36, 36 }, noTerminals },
+            { "computer", "Computer", "", 300, true, { 36, 36 }, noTerminals },
             { "cooktop",
               "Electric cooktop",
               "Cooktop",
@@ -1210,9 +1224,16 @@ void TestCatalog::loadTypesMatchSpec()
               false,
               { 54, 36 },
               { { 18, 4.5 }, { 27, 4.5 }, { 36, 4.5 } } },
+            { "floor-heating",
+              "Underfloor heating",
+              "Floor heating",
+              1500,
+              false,
+              { 54, 36 },
+              { { 18, 4.5 }, { 27, 4.5 }, { 36, 4.5 } } },
     } };
-    QCOMPARE(catalog.loads.size(), 10);
-    for (int i = 0; i < 10; ++i) {
+    QCOMPARE(catalog.loads.size(), 19);
+    for (int i = 0; i < 19; ++i) {
         const LoadType &l = catalog.loads.at(i);
         const Expected &e = expected[i];
         QCOMPARE(l.id, QString::fromLatin1(e.id));
@@ -1231,9 +1252,12 @@ void TestCatalog::loadTypesMatchSpec()
             QCOMPARE(l.terminals.at(t).position, e.terminals.at(t));
             QCOMPARE(l.terminals.at(t).role, std::optional(roles[t]));
         }
-        const bool isSocket = l.id == u"socket";
-        const QList<QPointF> socketPlaces{ { 4.5, 40.5 }, { 49.5, 40.5 } };
-        QCOMPARE(l.places, isSocket ? socketPlaces : QList<QPointF>());
+        QList<QPointF> places;
+        if (l.id == u"socket")
+            places = { { 4.5, 40.5 }, { 49.5, 40.5 } };
+        else if (l.id == u"single-socket")
+            places = { { 18, 40.5 } };
+        QCOMPARE(l.places, places);
     }
 }
 
@@ -1354,7 +1378,7 @@ void TestCatalog::embeddedAluminiumRatings()
 void TestCatalog::onlyTheCeilingLampIsALight()
 {
     const Catalog &catalog = embeddedCatalog();
-    QCOMPARE(catalog.loads.size(), 10);
+    QCOMPARE(catalog.loads.size(), 19);
     for (const LoadType &load : catalog.loads)
         QCOMPARE(load.light, load.id == u"ceiling-lamp");
 }
@@ -1440,7 +1464,8 @@ void TestCatalog::onlyElectronicsBurn()
             burning << load.id;
     QCOMPARE(burning,
              (QStringList{ "ceiling-lamp", "washing-machine", "refrigerator", "tv", "microwave",
-                           "air-conditioner" }));
+                           "air-conditioner", "hair-dryer", "vacuum-cleaner", "oven", "dishwasher",
+                           "computer" }));
 }
 
 void TestCatalog::catalogStringsAreRegisteredForTranslation()

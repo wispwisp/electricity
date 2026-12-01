@@ -174,37 +174,97 @@
         <translation>Плита</translation>
     </message>
     <message>
+        <location filename="../src/core/catalogstrings.cpp" line="37"/>
+        <source>Single socket</source>
+        <translation>Одинарная розетка</translation>
+    </message>
+    <message>
         <location filename="../src/core/catalogstrings.cpp" line="38"/>
+        <source>Electric heater</source>
+        <translation>Обогреватель</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="38"/>
+        <source>Iron</source>
+        <translation>Утюг</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="39"/>
+        <source>Hair dryer</source>
+        <translation>Фен</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="39"/>
+        <source>Vacuum cleaner</source>
+        <translation>Пылесос</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="40"/>
+        <source>Oven</source>
+        <translation>Духовой шкаф</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="40"/>
+        <source>Dishwasher</source>
+        <translation>Посудомоечная машина</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="41"/>
+        <source>Computer</source>
+        <translation>Компьютер</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="42"/>
+        <source>Underfloor heating</source>
+        <translation>Тёплый пол</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="43"/>
+        <source>Floor heating</source>
+        <translation>Тёплый пол</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="45"/>
         <source>An LED ceiling lamp. Wire it to a lighting line: L, N and PE.</source>
         <translation>Светодиодный потолочный светильник. Подключается к линии освещения: L, N и PE.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="40"/>
+        <location filename="../src/core/catalogstrings.cpp" line="47"/>
         <source>A double wall socket for up to two appliances. Wire it to a socket line: L, N and PE.</source>
         <translation>Двойная настенная розетка, до двух приборов. Подключается к розеточной линии: L, N и PE.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="43"/>
+        <location filename="../src/core/catalogstrings.cpp" line="50"/>
         <source>A 7 kW electric cooktop. It needs its own line: a C32 breaker and 6 mm² wire.</source>
         <translation>Электроплита на 7 кВт. Ей нужна отдельная линия: автомат C32 и провод 6 mm².</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="46"/>
+        <location filename="../src/core/catalogstrings.cpp" line="53"/>
+        <source>A single wall socket for one appliance. Wire it to a socket line: L, N and PE.</source>
+        <translation>Одинарная настенная розетка для одного прибора. Подключается к розеточной линии: L, N и PE.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="56"/>
+        <source>Electric underfloor heating, 1.5 kW. Wire it to its own line behind an RCD: L, N and PE.</source>
+        <translation>Электрический тёплый пол, 1,5 кВт. Подключается к своей линии после УЗО: L, N и PE.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="59"/>
         <source>An appliance. Drop it onto a socket to plug it in.</source>
         <translation>Бытовой прибор. Перетащите его на розетку, чтобы подключить.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="47"/>
+        <location filename="../src/core/catalogstrings.cpp" line="60"/>
         <source>Turns the power off when current leaks to earth, for example through a person. Does not protect against overload.</source>
         <translation>Отключает питание при утечке тока на землю, например через человека. От перегрузки не защищает.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="50"/>
+        <location filename="../src/core/catalogstrings.cpp" line="63"/>
         <source>Breaker and RCD in one device: turns off on overload, short circuit and current leakage.</source>
         <translation>Автомат и УЗО в одном корпусе: отключается при перегрузке, коротком замыкании и утечке тока.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="53"/>
+        <location filename="../src/core/catalogstrings.cpp" line="66"/>
         <source>Turns the power off when the voltage is too high or too low, and back on by itself when it is normal again. Protects appliances from surges.</source>
         <translation>Отключает питание, когда напряжение слишком высокое или слишком низкое, и сам включает его снова, когда напряжение в норме. Защищает технику от скачков.</translation>
     </message>

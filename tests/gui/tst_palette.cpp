@@ -215,6 +215,7 @@ void TestPalette::showsLoadsGroup()
     const QList<std::pair<QString, QString>> expected{
         { "ceiling-lamp", "Ceiling lamp\n10 W" },
         { "socket", "Double socket" },
+        { "single-socket", "Single socket" },
         { "kettle", "Kettle\n2000 W" },
         { "washing-machine", "Washing machine\n2200 W" },
         { "refrigerator", "Refrigerator\n150 W" },
@@ -222,7 +223,15 @@ void TestPalette::showsLoadsGroup()
         { "microwave", "Microwave\n1200 W" },
         { "air-conditioner", "Air conditioner\n1000 W" },
         { "water-heater", "Water heater\n2000 W" },
-        { "cooktop", "Electric cooktop\n7000 W" }
+        { "heater", "Electric heater\n2000 W" },
+        { "iron", "Iron\n2000 W" },
+        { "hair-dryer", "Hair dryer\n1800 W" },
+        { "vacuum-cleaner", "Vacuum cleaner\n1400 W" },
+        { "oven", "Oven\n3500 W" },
+        { "dishwasher", "Dishwasher\n2000 W" },
+        { "computer", "Computer\n300 W" },
+        { "cooktop", "Electric cooktop\n7000 W" },
+        { "floor-heating", "Underfloor heating\n1500 W" }
     };
     QCOMPARE(group->childCount(), int(expected.size()));
     for (int i = 0; i < expected.size(); ++i) {

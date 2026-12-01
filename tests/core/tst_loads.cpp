@@ -47,6 +47,7 @@ private slots:
     void addsLoadWithStableIdAndSignal();
     void restoresGivenIdAndNeverReusesIds();
     void numbersPerTypeInPlacementOrder();
+    void socketsNumberedTogether();
     void outlineCoversPictureCaptionAndPlaces();
     void placement_data();
     void placement();
@@ -141,6 +142,20 @@ void TestLoads::numbersPerTypeInPlacementOrder()
     QCOMPARE(m_project->loadNumber(u"l9"), 0);
     m_project->removeLoad(u"l1");
     QCOMPARE(m_project->loadNumber(u"l3"), 1);
+}
+
+void TestLoads::socketsNumberedTogether()
+{
+    m_project->addLoad(load("socket", { 0, 300 }));
+    m_project->addLoad(load("single-socket", { 100, 300 }));
+    m_project->addLoad(load("socket", { 200, 300 }));
+    QCOMPARE(m_project->loadNumber(u"l1"), 1);
+    QCOMPARE(m_project->loadNumber(u"l2"), 2);
+    QCOMPARE(m_project->loadNumber(u"l3"), 3);
+    m_project->addLoad(load("ceiling-lamp", { 300, 0 }));
+    m_project->addLoad(load("ceiling-lamp", { 400, 0 }));
+    QCOMPARE(m_project->loadNumber(u"l4"), 1);
+    QCOMPARE(m_project->loadNumber(u"l5"), 2);
 }
 
 void TestLoads::outlineCoversPictureCaptionAndPlaces()

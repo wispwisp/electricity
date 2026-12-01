@@ -1,0 +1,14 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Generic vacuum cleaner: a body on two wheels with a hose and a floor nozzle. -->
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny"
+     width="36" height="36" viewBox="0 0 36 36">
+  <path d="M 28,12 Q 33,12 33,18 V 24" fill="none" stroke="#e6e8eb" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M 28,12 Q 33,12 33,18 V 24" fill="none" stroke="#5a6069" stroke-width="2" stroke-linecap="round"/>
+  <rect x="26" y="26" width="9" height="5" rx="1.5" fill="#9ba2aa" stroke="#e6e8eb" stroke-width="1.2"/>
+  <path d="M 3,24 Q 3,10 15,10 Q 28,10 28,24 Z" fill="#4f86c6" stroke="#e6e8eb" stroke-width="1.5"
+        stroke-linejoin="round"/>
+  <rect x="3" y="24" width="25" height="4" rx="1.5" fill="#4f86c6" stroke="#e6e8eb" stroke-width="1.5"/>
+  <circle cx="8.5" cy="29.5" r="3.5" fill="#33373d" stroke="#e6e8eb" stroke-width="1.2"/>
+  <circle cx="22.5" cy="29.5" r="3.5" fill="#33373d" stroke="#e6e8eb" stroke-width="1.2"/>
+  <circle cx="15" cy="17" r="2.5" fill="#e6e8eb"/>
+</svg>

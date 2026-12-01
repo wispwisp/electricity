@@ -48,6 +48,7 @@ private slots:
     void dropsLoadsOutsideTheEnclosure();
     void refusesDropsOnEnclosureSupplyAndLoads();
     void dropsApplianceOntoSocket();
+    void plugsIntoSingleSocket();
     void dragPreviewShowsRefusal();
     void loadDropKeepsWireToolOn();
     void movesLoadByDragging();
@@ -575,6 +576,38 @@ void TestLoading::dropsApplianceOntoSocket()
     QCOMPARE(message(), QStringLiteral("No room here: something is in the way."));
     QCOMPARE(project.loads(), loads);
     QCOMPARE(window->undoStack().count(), 2);
+}
+
+void TestLoading::plugsIntoSingleSocket()
+{
+    const Project &project = window->project();
+    drop("single-socket", QPointF(90, 270));
+    QCOMPARE(project.loads().size(), 1);
+    const PlacedLoad socketLoad = project.loads()[0];
+    QCOMPARE(socketLoad.type, QStringLiteral("single-socket"));
+
+    drop("iron", project.plugPlaceRect(socketLoad, 1).center());
+    QCOMPARE(project.loads().size(), 2);
+    const PlacedLoad iron = project.loads()[1];
+    QCOMPARE(iron.type, QStringLiteral("iron"));
+    QCOMPARE(iron.socket, socketLoad.id);
+    QCOMPARE(iron.place, 1);
+
+    clearMessage();
+    drop("kettle", project.plugPlaceRect(socketLoad, 1).center());
+    QCOMPARE(project.loads().size(), 2);
+    QVERIFY(!message().isEmpty());
+    QCOMPARE(message(), QStringLiteral("This socket already has two appliances."));
+
+    // Every new load on the canvas.
+    const QStringList others{ "heater", "hair-dryer", "vacuum-cleaner",
+                              "oven",   "dishwasher", "computer" };
+    for (int i = 0; i < others.size(); ++i)
+        addLoad(others[i], QPointF(250 + 60 * i, 480));
+    addLoad("floor-heating", QPointF(250, 560));
+    canvas->setTransform(QTransform::fromScale(1.6, 1.6));
+    canvas->centerOn(QPointF(420, 510));
+    QVERIFY(saveScreenshot(*window, "tst_loading", "new-loads"));
 }
 
 void TestLoading::dragPreviewShowsRefusal()

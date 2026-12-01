@@ -1,0 +1,13 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Generic clothes iron seen from the side: a pointed soleplate with a handle on top. -->
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny"
+     width="36" height="36" viewBox="0 0 36 36">
+  <path d="M 3.5,29 H 31.5 Q 33,29 32.5,27 L 28,16.5 H 14 Q 6,18 3.5,27 Z"
+        fill="#4f86c6" stroke="#e6e8eb" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M 10,16.5 Q 12,7 18,7 H 26 Q 28.5,7 28.5,10 V 16.5"
+        fill="none" stroke="#e6e8eb" stroke-width="4.4" stroke-linejoin="round"/>
+  <path d="M 10,16.5 Q 12,7 18,7 H 26 Q 28.5,7 28.5,10 V 16.5"
+        fill="none" stroke="#c25b4a" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="3" y="29" width="30" height="3.5" rx="1.2" fill="#9ba2aa" stroke="#e6e8eb" stroke-width="1.2"/>
+  <circle cx="19" cy="22.5" r="2" fill="#e6e8eb"/>
+</svg>

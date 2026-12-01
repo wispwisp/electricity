@@ -244,7 +244,9 @@ void TestCatalogArt::loadPicturesFollowArtRulesAndMatchCatalog()
     QTest::failOnWarning(QRegularExpression(QStringLiteral(".*")));
     const std::array forbidden
             = { "<text", "<style", "style=", "<image", "<filter", "<script", "<foreignObject" };
+    QStringList checked;
     for (const LoadType &type : embeddedCatalog().loads) {
+        checked << type.id;
         const QString path = loadPicturePath(type.picture);
         QVERIFY2(QFile::exists(path), qPrintable(path));
         const QSvgRenderer r(path);
@@ -264,6 +266,9 @@ void TestCatalogArt::loadPicturesFollowArtRulesAndMatchCatalog()
             QVERIFY2(mappedBounds(r, id).contains(terminal.position), qPrintable(path + u' ' + id));
         }
     }
+    for (const char *id : { "single-socket", "heater", "iron", "hair-dryer", "vacuum-cleaner",
+                            "oven", "dishwasher", "computer", "floor-heating" })
+        QVERIFY2(checked.contains(QLatin1String(id)), id);
 }
 
 void TestCatalogArt::enclosurePicturesMatchCatalogSize()

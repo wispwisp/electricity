@@ -1,0 +1,12 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Generic electric panel heater: a wall unit with vertical fins and a glowing element. -->
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny"
+     width="36" height="36" viewBox="0 0 36 36">
+  <rect x="4.5" y="5.5" width="27" height="23" rx="2.5" fill="#9ba2aa" stroke="#e6e8eb" stroke-width="1.5"/>
+  <rect x="8" y="9" width="3" height="16" rx="1.2" fill="#d9603b"/>
+  <rect x="13" y="9" width="3" height="16" rx="1.2" fill="#d9603b"/>
+  <rect x="18" y="9" width="3" height="16" rx="1.2" fill="#d9603b"/>
+  <rect x="23" y="9" width="3" height="16" rx="1.2" fill="#d9603b"/>
+  <rect x="7.5" y="29.5" width="3.5" height="3.5" rx="1" fill="#5a6069" stroke="#e6e8eb" stroke-width="1"/>
+  <rect x="25" y="29.5" width="3.5" height="3.5" rx="1" fill="#5a6069" stroke="#e6e8eb" stroke-width="1"/>
+</svg>

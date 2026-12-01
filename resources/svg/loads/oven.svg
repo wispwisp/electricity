@@ -1,0 +1,12 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Generic built-in oven seen from the front: a control strip, a door with a window and a handle. -->
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny"
+     width="36" height="36" viewBox="0 0 36 36">
+  <rect x="3.5" y="3.5" width="29" height="29" rx="3" fill="#4a4f57" stroke="#e6e8eb" stroke-width="1.5"/>
+  <circle cx="9" cy="8" r="1.8" fill="#c3c7cc"/>
+  <circle cx="18" cy="8" r="1.8" fill="#c3c7cc"/>
+  <circle cx="27" cy="8" r="1.8" fill="#c3c7cc"/>
+  <rect x="7" y="13" width="22" height="16" rx="2" fill="#33373d" stroke="#e6e8eb" stroke-width="1.2"/>
+  <rect x="10" y="17.5" width="16" height="9" rx="1.5" fill="#d9603b"/>
+  <line x1="9.5" y1="15" x2="26.5" y2="15" stroke="#e6e8eb" stroke-width="1.6" stroke-linecap="round"/>
+</svg>
