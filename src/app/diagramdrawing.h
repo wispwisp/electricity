@@ -44,15 +44,18 @@ public:
     // top-centred in target, in device coordinates.
     void paint(QPainter &painter, const QRectF &target, const DiagramColors &colors) const;
 
-private:
     struct Symbol
     {
         QPointF top;           // mm, the middle of its top edge
         bool trips = false;    // a cross at the fixed contact: a breaker or an RCBO
         bool residual = false; // the oval of an RCD or an RCBO
         bool relay = false;    // the box marked "U" of a voltage relay
+        // the switch-disconnector function mark at the fixed contact (ГОСТ 2.755-87, table 1)
+        bool disconnector = false;
     };
+    [[nodiscard]] const QList<Symbol> &symbols() const;
 
+private:
     Diagram m_diagram;
     QSizeF m_size;
     QList<DiagramLabel> m_labels;

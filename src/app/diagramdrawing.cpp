@@ -191,9 +191,11 @@ DiagramDrawing::DiagramDrawing(const Project &project, Diagram diagram)
     for (int node = 1; node < nodes.size(); ++node) {
         const PlacedDevice &device = *project.device(nodes[node].device);
         const QPointF symbolTop(nodeX(node), top(node));
+        const DeviceType *type = project.catalog().deviceType(device.type);
         m_symbols << Symbol{ symbolTop, device.parameters.contains(u"curve"_s),
                              device.parameters.contains(u"residualCurrent"_s),
-                             project.relaySpec(device).has_value() };
+                             project.relaySpec(device).has_value(),
+                             type && !type->protection && !type->voltageRelay };
         const QStringList texts = deviceLabel(project, device.id);
         QList<QSizeF> sizes;
         qreal height = 0;
@@ -355,6 +357,11 @@ const QList<QRectF> &DiagramDrawing::marks() const
     return m_marks;
 }
 
+const QList<DiagramDrawing::Symbol> &DiagramDrawing::symbols() const
+{
+    return m_symbols;
+}
+
 void DiagramDrawing::paint(QPainter &painter, const QRectF &target,
                            const DiagramColors &colors) const
 {
@@ -392,6 +399,12 @@ void DiagramDrawing::paint(QPainter &painter, const QRectF &target,
         if (symbol.trips) {
             addLine(at + kContact + QPointF(-1, -1), at + kContact + QPointF(1, 1));
             addLine(at + kContact + QPointF(-1, 1), at + kContact + QPointF(1, -1));
+        }
+        if (symbol.disconnector) {
+            // a bar across the contact with a circle hanging from it
+            const QPointF bar = at + kContact + QPointF(0, -0.8);
+            addLine(bar + QPointF(-1.3, 0), bar + QPointF(1.3, 0));
+            solid.addEllipse(at + kContact, 0.8, 0.8);
         }
         if (symbol.residual) {
             solid.addEllipse(at + QPointF(0, ovalMiddle), ovalRx, 1.1);

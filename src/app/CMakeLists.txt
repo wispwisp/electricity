@@ -18,6 +18,8 @@ qt_add_resources(electricity_lib "pictures" PREFIX "/" BASE "${PROJECT_SOURCE_DI
     FILES "${PROJECT_SOURCE_DIR}/resources/svg/devices/breaker-1p.svg"
           "${PROJECT_SOURCE_DIR}/resources/svg/devices/breaker-2p.svg"
           "${PROJECT_SOURCE_DIR}/resources/svg/devices/rcd-2p.svg"
+          "${PROJECT_SOURCE_DIR}/resources/svg/devices/switch-disconnector-1p.svg"
+          "${PROJECT_SOURCE_DIR}/resources/svg/devices/switch-disconnector-2p.svg"
           "${PROJECT_SOURCE_DIR}/resources/svg/devices/rcbo-1pn.svg"
           "${PROJECT_SOURCE_DIR}/resources/svg/devices/voltage-relay-1pn.svg"
           "${PROJECT_SOURCE_DIR}/resources/svg/devices/enclosure-12.svg"

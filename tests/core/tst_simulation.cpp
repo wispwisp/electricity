@@ -2,6 +2,7 @@
 #include "core/catalog.h"
 #include "core/nodalsolver.h"
 #include "core/project.h"
+#include "core/results.h"
 #include "core/simulation.h"
 
 #include <QElapsedTimer>
@@ -64,6 +65,7 @@ private slots:
     void switchedOnListsWhatIsOn();
     void solvesOncePerChange();
     void largePanelSolvesQuickly();
+    void switchDisconnectorSwitchesAndNeverTrips();
 
 private:
     QString addDevice(const char *presetId, int row, int module);
@@ -584,6 +586,45 @@ void TestSimulation::largePanelSolvesQuickly()
     QTest::setBenchmarkResult(milliseconds, QTest::WalltimeMilliseconds);
     QVERIFY(milliseconds < 100);
     QVERIFY(m_simulation->isEnergized(u"l1"));
+}
+
+void TestSimulation::switchDisconnectorSwitchesAndNeverTrips()
+{
+    // supply → QS1 (2P 63 A) → QF2 (C16) → a socket with a kettle
+    QCOMPARE(addDevice("switch-disconnector-2p-63", 0, 0), u"d1"_s);
+    addDevice("breaker-1p-c16", 0, 2);
+    addLoad("socket", QPointF(0, 270));
+    const QString kettle = plugIn("kettle", u"l1"_s, 1);
+    addWire(u"supply:L"_s, u"d1:1"_s, 1, 2.5);
+    addWire(u"d1:2"_s, u"d2:1"_s, 1, 2.5);
+    addWire(u"d2:2"_s, u"l1:L"_s, 15, 2.5);
+    addWire(u"l1:N"_s, u"nbar:1"_s, 15, 2.5);
+    addWire(u"nbar:2"_s, u"supply:N"_s, 1, 2.5);
+    QVERIFY(m_simulation->setOn(u"d2"_s, true));
+    QVERIFY(m_simulation->setOn(kettle, true));
+
+    QCOMPARE(m_simulation->deviceCurrent(u"d1"), 0.0);
+    QVERIFY(!m_simulation->isEnergized(kettle));
+
+    QVERIFY(m_simulation->setOn(u"d1"_s, true));
+    QVERIFY(m_simulation->isEnergized(kettle));
+    QVERIFY(m_simulation->loadCurrent(kettle) > 8);
+    QVERIFY(near(m_simulation->deviceCurrent(u"d1"), m_simulation->loadCurrent(kettle)));
+    const QList<ResultRow> rows = resultRows(*m_project, *m_simulation);
+    const auto qs = std::ranges::find(rows, u"d1"_s, &ResultRow::id);
+    QVERIFY(qs != rows.end());
+    QCOMPARE(qs->limit, 63.0);
+    QVERIFY(near(qs->current, m_simulation->loadCurrent(kettle)));
+
+    m_simulation->step(3600);
+    QVERIFY(m_simulation->isOn(u"d1"));
+    QCOMPARE(m_simulation->tripCause(u"d1"), TripCause::None);
+    QCOMPARE(m_simulation->tripCause(u"d2"), TripCause::None);
+
+    QVERIFY(m_simulation->setFault(u"l1"_s, Fault::ShortCircuit));
+    QCOMPARE(m_simulation->tripCause(u"d2"), TripCause::ShortCircuit);
+    QCOMPARE(m_simulation->tripCause(u"d1"), TripCause::None);
+    QVERIFY(m_simulation->isOn(u"d1"));
 }
 
 QTEST_APPLESS_MAIN(TestSimulation)

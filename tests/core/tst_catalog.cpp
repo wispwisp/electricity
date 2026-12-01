@@ -901,7 +901,8 @@ void TestCatalog::deviceTypesMatchSpec()
     QStringList ids;
     for (const DeviceType &type : catalog.deviceTypes)
         ids << type.id;
-    QCOMPARE(ids, (QStringList{ "breaker", "rcd", "rcbo", "voltage-relay" }));
+    QCOMPARE(ids,
+             (QStringList{ "breaker", "rcd", "rcbo", "voltage-relay", "switch-disconnector" }));
 
     const auto numbers = [](std::initializer_list<int> values) {
         QJsonArray array;
@@ -922,6 +923,7 @@ void TestCatalog::deviceTypesMatchSpec()
     QCOMPARE(catalog.deviceType(u"rcd")->designation, QStringLiteral("QD"));
     QCOMPARE(catalog.deviceType(u"rcbo")->designation, QStringLiteral("QFD"));
     QCOMPARE(catalog.deviceType(u"voltage-relay")->designation, QStringLiteral("KV"));
+    QCOMPARE(catalog.deviceType(u"switch-disconnector")->designation, QStringLiteral("QS"));
 
     const DeviceType *breaker = catalog.deviceType(u"breaker");
     QCOMPARE(breaker->name, QStringLiteral("Circuit breaker"));
@@ -974,6 +976,25 @@ void TestCatalog::deviceTypesMatchSpec()
     QCOMPARE(kv->modules, 2);
     QCOMPARE(kv->picture, QStringLiteral("voltage-relay-1pn.svg"));
     QCOMPARE(kv->terminals, withNeutral);
+
+    const DeviceType *qs = catalog.deviceType(u"switch-disconnector");
+    QCOMPARE(qs->name, QStringLiteral("Switch-disconnector"));
+    QVERIFY(!qs->protection && !qs->voltageRelay);
+    QCOMPARE(qs->allowedValues,
+             (QJsonObject{ { "ratedCurrent", numbers({ 32, 40, 63, 100, 125 }) } }));
+    QCOMPARE(qs->variants.size(), 2);
+    const DeviceVariant *q1 = qs->variant(u"1P");
+    QCOMPARE(q1->modules, 1);
+    QCOMPARE(q1->picture, QStringLiteral("switch-disconnector-1p.svg"));
+    QCOMPARE(q1->terminals,
+             (QList<TerminalSpec>{ { "1", { 9, 8 }, Conductor::L },
+                                   { "2", { 9, 82 }, Conductor::L } }));
+    QCOMPARE(q1->contacts, (QList<ContactSpec>{ { "1", "2" } }));
+    const DeviceVariant *q2 = qs->variant(u"2P");
+    QCOMPARE(q2->modules, 2);
+    QCOMPARE(q2->picture, QStringLiteral("switch-disconnector-2p.svg"));
+    QCOMPARE(q2->terminals, twoPole);
+    QCOMPARE(q2->contacts, (QList<ContactSpec>{ { "1", "2" }, { "3", "4" } }));
 
     QCOMPARE(catalog.bars.size(), 2);
     QCOMPARE(catalog.bars.at(0).id, QStringLiteral("nbar"));
@@ -1428,9 +1449,12 @@ void TestCatalog::presetsMatchSpec()
         QJsonObject parameters;
         std::optional<double> wireSection;
     };
-    const std::array<Expected, 11> expected = { {
+    const std::array<Expected, 12> expected = { {
             { "breaker-2p-c40", "Breaker 2P C40", "apartment main", "breaker", "2P",
               params("C", 40), 10 },
+            { "switch-disconnector-2p-63", "Switch-disconnector 2P 63 A",
+              "main switch, breaker in floor panel", "switch-disconnector", "2P", params({}, 63),
+              std::nullopt },
             { "voltage-relay-63", "Voltage relay 63 A", "protects appliances from surges",
               "voltage-relay", "1P+N", params({}, 63), std::nullopt },
             { "rcd-2p-40-30", "RCD 40 A 30 mA", "leakage protection", "rcd", "2P",
@@ -1451,12 +1475,12 @@ void TestCatalog::presetsMatchSpec()
             { "rcd-2p-40-30-ac", "RCD 40 A 30 mA type AC", "leakage protection, plain loads", "rcd",
               "2P", params({}, 40, 30, "AC"), std::nullopt },
     } };
-    QCOMPARE(catalog.presets.size(), 11);
-    for (int i = 0; i < 11; ++i) {
+    QCOMPARE(catalog.presets.size(), 12);
+    for (int i = 0; i < 12; ++i) {
         const Preset &p = catalog.presets.at(i);
         QCOMPARE(p.id, QString::fromLatin1(expected[i].id));
-        QCOMPARE(p.group, i < 7 ? QStringLiteral("Protection") : QStringLiteral("More"));
-        QCOMPARE(p.engineering, i >= 7);
+        QCOMPARE(p.group, i < 8 ? QStringLiteral("Protection") : QStringLiteral("More"));
+        QCOMPARE(p.engineering, i >= 8);
         QCOMPARE(p.name, QString::fromLatin1(expected[i].name));
         QCOMPARE(p.purpose, QString::fromLatin1(expected[i].purpose));
         QCOMPARE(p.type, QString::fromLatin1(expected[i].type));

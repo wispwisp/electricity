@@ -40,16 +40,25 @@
     </message>
     <message>
         <location filename="../src/core/catalogstrings.cpp" line="15"/>
+        <source>Switch-disconnector 2P 63 A</source>
+        <translation>Выключатель нагрузки 2P 63 A</translation>
+    </message>
+    <message>
+        <source>main switch, when the breaker is in the floor panel</source>
+        <translation type="vanished">вводной, автомат в этажном щите</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="17"/>
         <source>Voltage relay 63 A</source>
         <translation>Реле напряжения 63 A</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="15"/>
+        <location filename="../src/core/catalogstrings.cpp" line="17"/>
         <source>More</source>
         <translation>Ещё</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="16"/>
+        <location filename="../src/core/catalogstrings.cpp" line="18"/>
         <source>Breaker 1P B16</source>
         <translation>Автомат 1P B16</translation>
     </message>
@@ -58,7 +67,7 @@
         <translation type="vanished">розетки на длинной или слабой линии питания</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="18"/>
+        <location filename="../src/core/catalogstrings.cpp" line="20"/>
         <source>Breaker 1P D16</source>
         <translation>Автомат 1P D16</translation>
     </message>
@@ -67,17 +76,17 @@
         <translation type="vanished">двигатели и насосы с большим пусковым током</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="20"/>
+        <location filename="../src/core/catalogstrings.cpp" line="22"/>
         <source>RCD 63 A 100 mA</source>
         <translation>УЗО 63 A 100 mA</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="21"/>
+        <location filename="../src/core/catalogstrings.cpp" line="23"/>
         <source>fire protection at the entry</source>
         <translation>защита от пожара на вводе</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="22"/>
+        <location filename="../src/core/catalogstrings.cpp" line="24"/>
         <source>RCD 40 A 30 mA type AC</source>
         <translation>УЗО 40 A 30 mA тип AC</translation>
     </message>
@@ -86,237 +95,252 @@
         <translation type="vanished">защита от утечки для освещения и простых нагрузок</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="17"/>
+        <location filename="../src/core/catalogstrings.cpp" line="16"/>
+        <source>main switch, breaker in floor panel</source>
+        <translation>вводной, автомат в этажном щите</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="19"/>
         <source>long or weak supply line</source>
         <translation>длинная или слабая линия</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="19"/>
+        <location filename="../src/core/catalogstrings.cpp" line="21"/>
         <source>motors and pumps</source>
         <translation>двигатели и насосы</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="23"/>
+        <location filename="../src/core/catalogstrings.cpp" line="25"/>
         <source>leakage protection, plain loads</source>
         <translation>утечка тока, простые нагрузки</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="24"/>
+        <location filename="../src/core/catalogstrings.cpp" line="26"/>
         <source>apartment main</source>
         <translation>ввод в квартиру</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="25"/>
+        <location filename="../src/core/catalogstrings.cpp" line="27"/>
         <source>leakage protection</source>
         <translation>защита от утечки тока</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="26"/>
+        <location filename="../src/core/catalogstrings.cpp" line="28"/>
         <source>lighting</source>
         <translation>освещение</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="26"/>
+        <location filename="../src/core/catalogstrings.cpp" line="28"/>
         <source>sockets</source>
         <translation>розетки</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="27"/>
+        <location filename="../src/core/catalogstrings.cpp" line="29"/>
         <source>cooktop</source>
         <translation>варочная панель</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="28"/>
+        <location filename="../src/core/catalogstrings.cpp" line="30"/>
         <source>sockets, breaker and RCD in one</source>
         <translation>розетки, автомат и УЗО в одном</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="29"/>
+        <location filename="../src/core/catalogstrings.cpp" line="31"/>
         <source>protects appliances from surges</source>
         <translation>защита от скачков напряжения</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="30"/>
+        <location filename="../src/core/catalogstrings.cpp" line="32"/>
         <source>Circuit breaker</source>
         <translation>Автоматический выключатель</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="31"/>
+        <location filename="../src/core/catalogstrings.cpp" line="33"/>
         <source>Residual current device (RCD)</source>
         <translation>Устройство защитного отключения (УЗО)</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="32"/>
+        <location filename="../src/core/catalogstrings.cpp" line="34"/>
         <source>Residual current circuit breaker (RCBO)</source>
         <translation>Дифференциальный автомат</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="33"/>
+        <location filename="../src/core/catalogstrings.cpp" line="35"/>
         <source>Voltage relay</source>
         <translation>Реле напряжения</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="34"/>
+        <location filename="../src/core/catalogstrings.cpp" line="36"/>
+        <source>Switch-disconnector</source>
+        <translation>Выключатель нагрузки</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="37"/>
+        <source>Switches the panel on and off by hand. It does not protect: it never turns off by itself.</source>
+        <translation>Включает и отключает щит вручную. Не защищает: сам никогда не отключается.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="39"/>
         <source>Switches a line on and off. Turns it off by itself on overload or short circuit.</source>
         <translation>Включает и отключает линию. Сам отключает её при перегрузке или коротком замыкании.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="37"/>
+        <location filename="../src/core/catalogstrings.cpp" line="42"/>
         <source>Loads</source>
         <translation>Нагрузки</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="37"/>
+        <location filename="../src/core/catalogstrings.cpp" line="42"/>
         <source>Ceiling lamp</source>
         <translation>Потолочный светильник</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="38"/>
+        <location filename="../src/core/catalogstrings.cpp" line="43"/>
         <source>Lamp</source>
         <translation>Светильник</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="38"/>
+        <location filename="../src/core/catalogstrings.cpp" line="43"/>
         <source>Double socket</source>
         <translation>Двойная розетка</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="39"/>
+        <location filename="../src/core/catalogstrings.cpp" line="44"/>
         <source>Socket</source>
         <translation>Розетка</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="39"/>
+        <location filename="../src/core/catalogstrings.cpp" line="44"/>
         <source>Kettle</source>
         <translation>Чайник</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="40"/>
+        <location filename="../src/core/catalogstrings.cpp" line="45"/>
         <source>Washing machine</source>
         <translation>Стиральная машина</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="41"/>
+        <location filename="../src/core/catalogstrings.cpp" line="46"/>
         <source>Refrigerator</source>
         <translation>Холодильник</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="41"/>
+        <location filename="../src/core/catalogstrings.cpp" line="46"/>
         <source>TV</source>
         <translation>Телевизор</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="42"/>
+        <location filename="../src/core/catalogstrings.cpp" line="47"/>
         <source>Microwave</source>
         <translation>Микроволновая печь</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="42"/>
+        <location filename="../src/core/catalogstrings.cpp" line="47"/>
         <source>Air conditioner</source>
         <translation>Кондиционер</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="43"/>
+        <location filename="../src/core/catalogstrings.cpp" line="48"/>
         <source>Water heater</source>
         <translation>Водонагреватель</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="44"/>
+        <location filename="../src/core/catalogstrings.cpp" line="49"/>
         <source>Electric cooktop</source>
         <translation>Электроплита</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="44"/>
+        <location filename="../src/core/catalogstrings.cpp" line="49"/>
         <source>Cooktop</source>
         <translation>Плита</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="45"/>
+        <location filename="../src/core/catalogstrings.cpp" line="50"/>
         <source>Single socket</source>
         <translation>Одинарная розетка</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="46"/>
+        <location filename="../src/core/catalogstrings.cpp" line="51"/>
         <source>Electric heater</source>
         <translation>Обогреватель</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="46"/>
+        <location filename="../src/core/catalogstrings.cpp" line="51"/>
         <source>Iron</source>
         <translation>Утюг</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="47"/>
+        <location filename="../src/core/catalogstrings.cpp" line="52"/>
         <source>Hair dryer</source>
         <translation>Фен</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="47"/>
+        <location filename="../src/core/catalogstrings.cpp" line="52"/>
         <source>Vacuum cleaner</source>
         <translation>Пылесос</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="48"/>
+        <location filename="../src/core/catalogstrings.cpp" line="53"/>
         <source>Oven</source>
         <translation>Духовой шкаф</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="48"/>
+        <location filename="../src/core/catalogstrings.cpp" line="53"/>
         <source>Dishwasher</source>
         <translation>Посудомоечная машина</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="49"/>
+        <location filename="../src/core/catalogstrings.cpp" line="54"/>
         <source>Computer</source>
         <translation>Компьютер</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="50"/>
+        <location filename="../src/core/catalogstrings.cpp" line="55"/>
         <source>Underfloor heating</source>
         <translation>Тёплый пол</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="51"/>
+        <location filename="../src/core/catalogstrings.cpp" line="56"/>
         <source>Floor heating</source>
         <translation>Тёплый пол</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="53"/>
+        <location filename="../src/core/catalogstrings.cpp" line="58"/>
         <source>An LED ceiling lamp. Wire it to a lighting line: L, N and PE.</source>
         <translation>Светодиодный потолочный светильник. Подключается к линии освещения: L, N и PE.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="55"/>
+        <location filename="../src/core/catalogstrings.cpp" line="60"/>
         <source>A double wall socket for up to two appliances. Wire it to a socket line: L, N and PE.</source>
         <translation>Двойная настенная розетка, до двух приборов. Подключается к розеточной линии: L, N и PE.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="58"/>
+        <location filename="../src/core/catalogstrings.cpp" line="63"/>
         <source>A 7 kW electric cooktop. It needs its own line: a C32 breaker and 6 mm² wire.</source>
         <translation>Электроплита на 7 кВт. Ей нужна отдельная линия: автомат C32 и провод 6 mm².</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="61"/>
+        <location filename="../src/core/catalogstrings.cpp" line="66"/>
         <source>A single wall socket for one appliance. Wire it to a socket line: L, N and PE.</source>
         <translation>Одинарная настенная розетка для одного прибора. Подключается к розеточной линии: L, N и PE.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="64"/>
+        <location filename="../src/core/catalogstrings.cpp" line="69"/>
         <source>Electric underfloor heating, 1.5 kW. Wire it to its own line behind an RCD: L, N and PE.</source>
         <translation>Электрический тёплый пол, 1,5 кВт. Подключается к своей линии после УЗО: L, N и PE.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="67"/>
+        <location filename="../src/core/catalogstrings.cpp" line="72"/>
         <source>An appliance. Drop it onto a socket to plug it in.</source>
         <translation>Бытовой прибор. Перетащите его на розетку, чтобы подключить.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="68"/>
+        <location filename="../src/core/catalogstrings.cpp" line="73"/>
         <source>Turns the power off when current leaks to earth, for example through a person. Does not protect against overload. Type A also catches leaks from washing machines and other electronics; type AC is the simpler kind.</source>
         <translation>Отключает питание при утечке тока на землю, например через человека. От перегрузки не защищает. Тип A ловит и утечки от стиральных машин и другой электроники; тип AC — более простой.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="73"/>
+        <location filename="../src/core/catalogstrings.cpp" line="78"/>
         <source>Breaker and RCD in one device: turns off on overload, short circuit and current leakage. Type A also catches leaks from washing machines and other electronics; type AC is the simpler kind.</source>
         <translation>Автомат и УЗО в одном корпусе: отключается при перегрузке, коротком замыкании и утечке тока. Тип A ловит и утечки от стиральных машин и другой электроники; тип AC — более простой.</translation>
     </message>
@@ -329,7 +353,7 @@
         <translation type="vanished">Автомат и УЗО в одном корпусе: отключается при перегрузке, коротком замыкании и утечке тока.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="77"/>
+        <location filename="../src/core/catalogstrings.cpp" line="82"/>
         <source>Turns the power off when the voltage is too high or too low, and back on by itself when it is normal again. Protects appliances from surges.</source>
         <translation>Отключает питание, когда напряжение слишком высокое или слишком низкое, и сам включает его снова, когда напряжение в норме. Защищает технику от скачков.</translation>
     </message>

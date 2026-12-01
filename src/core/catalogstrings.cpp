@@ -12,6 +12,8 @@ QStringList catalogTranslationSources()
         QT_TRANSLATE_NOOP("Catalog", "Breaker 1P C16"),
         QT_TRANSLATE_NOOP("Catalog", "Breaker 1P C32"),
         QT_TRANSLATE_NOOP("Catalog", "RCBO C16 30 mA"),
+        QT_TRANSLATE_NOOP("Catalog", "Switch-disconnector 2P 63 A"),
+        QT_TRANSLATE_NOOP("Catalog", "main switch, breaker in floor panel"),
         QT_TRANSLATE_NOOP("Catalog", "Voltage relay 63 A"), QT_TRANSLATE_NOOP("Catalog", "More"),
         QT_TRANSLATE_NOOP("Catalog", "Breaker 1P B16"),
         QT_TRANSLATE_NOOP("Catalog", "long or weak supply line"),
@@ -31,6 +33,10 @@ QStringList catalogTranslationSources()
         QT_TRANSLATE_NOOP("Catalog", "Residual current device (RCD)"),
         QT_TRANSLATE_NOOP("Catalog", "Residual current circuit breaker (RCBO)"),
         QT_TRANSLATE_NOOP("Catalog", "Voltage relay"),
+        QT_TRANSLATE_NOOP("Catalog", "Switch-disconnector"),
+        QT_TRANSLATE_NOOP("Catalog",
+                          "Switches the panel on and off by hand. It does not protect: it "
+                          "never turns off by itself."),
         QT_TRANSLATE_NOOP(
                 "Catalog",
                 "Switches a line on and off. Turns it off by itself on overload or short circuit."),

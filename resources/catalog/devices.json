@@ -107,6 +107,35 @@
           "links": [["N1", "N2"]]
         }
       ]
+    },
+    {
+      "id": "switch-disconnector",
+      "designation": "QS",
+      "name": "Switch-disconnector",
+      "description": "Switches the panel on and off by hand. It does not protect: it never turns off by itself.",
+      "allowedValues": {
+        "ratedCurrent": [32, 40, 63, 100, 125]
+      },
+      "variants": [
+        {
+          "poles": "1P", "modules": 1, "picture": "switch-disconnector-1p.svg",
+          "terminals": [
+            {"name": "1", "x": 9, "y": 8, "role": "L"},
+            {"name": "2", "x": 9, "y": 82, "role": "L"}
+          ],
+          "contacts": [["1", "2"]]
+        },
+        {
+          "poles": "2P", "modules": 2, "picture": "switch-disconnector-2p.svg",
+          "terminals": [
+            {"name": "1", "x": 9, "y": 8},
+            {"name": "3", "x": 27, "y": 8},
+            {"name": "2", "x": 9, "y": 82},
+            {"name": "4", "x": 27, "y": 82}
+          ],
+          "contacts": [["1", "2"], ["3", "4"]]
+        }
+      ]
     }
   ],
   "bars": [

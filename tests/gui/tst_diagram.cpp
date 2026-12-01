@@ -486,6 +486,7 @@ private slots:
     void manyLinesDontOverlap();
     void labelsKeepTheirLinesAtAnyScale();
     void paintsInk();
+    void switchDisconnectorSymbol();
     void pngIsA4AndBlackOnWhite();
     void pdfIsA4();
     void smallDiagramIsNotEnlarged();
@@ -850,6 +851,34 @@ void TestDiagramGui::paintsInk()
     QVERIFY(saveScreenshot(QPixmap::fromImage(paintedDrawing(bypass, dark.color(QPalette::Window),
                                                              dark.color(QPalette::WindowText))),
                            "f15-drawing", "warning-screen"));
+}
+
+void TestDiagramGui::switchDisconnectorSymbol()
+{
+    // supply → QS1 → QF1 → a lamp
+    Project p(embeddedCatalog());
+    const QString qs = addDevice(p, u"switch-disconnector-2p-63"_s, 0, 0);
+    const QString qf = addDevice(p, u"breaker-1p-c10"_s, 0, 2);
+    addWire(p, u"supply:L"_s, qs + u":1"_s, 0.3, 10);
+    addWire(p, qs + u":2"_s, qf + u":1"_s, 0.3, 6);
+    const QString lamp = addLoad(p, "ceiling-lamp", QPointF(0, p.enclosure().size.height() + 30));
+    addCable(p, qf + u":2"_s, u"nbar:1"_s, u"pebar:1"_s, lamp, LoadWireLength, 1.5);
+    const DiagramDrawing drawing(p, traceDiagram(p));
+    QVERIFY(labelTexts(drawing).contains(u"QS1"_s));
+    QVERIFY(labelTexts(drawing).contains(u"QF1"_s));
+
+    QList<DiagramDrawing::Symbol> symbols = drawing.symbols();
+    QCOMPARE(symbols.size(), 2);
+    std::ranges::sort(symbols, {}, [](const auto &s) { return s.top.y(); });
+    QVERIFY(symbols[0].disconnector);
+    QVERIFY(!symbols[0].trips);
+    QVERIFY(!symbols[1].disconnector);
+    QVERIFY(symbols[1].trips);
+
+    const QPalette dark = Theme::darkPalette();
+    QVERIFY(saveScreenshot(QPixmap::fromImage(paintedDrawing(p, dark.color(QPalette::Window),
+                                                             dark.color(QPalette::WindowText))),
+                           "tst_diagramgui", "qs"));
 }
 
 void TestDiagramGui::pngIsA4AndBlackOnWhite()

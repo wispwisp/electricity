@@ -139,6 +139,22 @@
       ]
     },
     {
+      "brand": "IEK", "series": "ВН-32", "type": "switch-disconnector",
+      "source": {"url": "https://www.iek.ru/products/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/dopolnitelnye_ustroystva_karat/vyklyuchateli_razediniteli", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВН-32 1P 32A", "article": "MNV10-1-032", "poles": "1P", "parameters": {"ratedCurrent": 32}},
+        {"model": "ВН-32 1P 40A", "article": "MNV10-1-040", "poles": "1P", "parameters": {"ratedCurrent": 40}},
+        {"model": "ВН-32 1P 63A", "article": "MNV10-1-063", "poles": "1P", "parameters": {"ratedCurrent": 63}},
+        {"model": "ВН-32 1P 100A", "article": "MNV10-1-100", "poles": "1P", "parameters": {"ratedCurrent": 100}},
+        {"model": "ВН-32 1P 125A", "article": "MNV10-1-125", "poles": "1P", "parameters": {"ratedCurrent": 125}},
+        {"model": "ВН-32 2P 32A", "article": "MNV10-2-032", "poles": "2P", "parameters": {"ratedCurrent": 32}},
+        {"model": "ВН-32 2P 40A", "article": "MNV10-2-040", "poles": "2P", "parameters": {"ratedCurrent": 40}},
+        {"model": "ВН-32 2P 63A", "article": "MNV10-2-063", "poles": "2P", "parameters": {"ratedCurrent": 63}},
+        {"model": "ВН-32 2P 100A", "article": "MNV10-2-100", "poles": "2P", "parameters": {"ratedCurrent": 100}},
+        {"model": "ВН-32 2P 125A", "article": "MNV10-2-125", "poles": "2P", "parameters": {"ratedCurrent": 125}}
+      ]
+    },
+    {
       "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
       "source": {"url": "https://ekfgroup.com/uploads/products/E9BE16356512ECCEAE0C031C1C4D1B61.pdf", "accessed": "2026-11-20"},
       "products": [
@@ -761,6 +777,76 @@
       ]
     },
     {
+      "brand": "EKF", "series": "ВН-125", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-1p-100a-vn-125-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВН-125 1P 100A", "article": "SL125-1-100-pro", "poles": "1P", "parameters": {"ratedCurrent": 100}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-125", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-1p-125a-vn-125-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВН-125 1P 125A", "article": "SL125-1-125-pro", "poles": "1P", "parameters": {"ratedCurrent": 125}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-63", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-1p-32a-vn-63-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВН-63 1P 32A", "article": "SL63-1-32-pro", "poles": "1P", "parameters": {"ratedCurrent": 32}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-63", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-1p-40a-vn-63-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВН-63 1P 40A", "article": "SL63-1-40-pro", "poles": "1P", "parameters": {"ratedCurrent": 40}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-63", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-1p-63a-vn-63-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВН-63 1P 63A", "article": "SL63-1-63-pro", "poles": "1P", "parameters": {"ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-125", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-2p-100a-vn-125-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВН-125 2P 100A", "article": "SL125-2-100-pro", "poles": "2P", "parameters": {"ratedCurrent": 100}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-125", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-2p-125a-vn-125-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВН-125 2P 125A", "article": "SL125-2-125-pro", "poles": "2P", "parameters": {"ratedCurrent": 125}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-63", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-2p-32a-vn-63-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВН-63 2P 32A", "article": "SL63-2-32-pro", "poles": "2P", "parameters": {"ratedCurrent": 32}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-63", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-2p-40a-vn-63-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВН-63 2P 40A", "article": "SL63-2-40-pro", "poles": "2P", "parameters": {"ratedCurrent": 40}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-63", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-2p-63a-vn-63-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВН-63 2P 63A", "article": "SL63-2-63-pro", "poles": "2P", "parameters": {"ratedCurrent": 63}}
+      ]
+    },
+    {
       "brand": "Chint", "series": "NXB-63", "type": "breaker",
       "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/final-power-distribution/mcb/nxb-63/catalog/NXB-63-MCB-Catalog.pdf", "accessed": "2026-11-20"},
       "products": [
@@ -897,6 +983,22 @@
       ]
     },
     {
+      "brand": "Chint", "series": "NH4-125", "type": "switch-disconnector",
+      "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/final-power-distribution/switch-disconnector-(final-power-distribution)/nh4/catalog/NH4-SWITCH-DISCONNECTOR-(FINAL-POWER-DISTRIBUTION)-Catalog.pdf", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "NH4-125 1P 32A DB", "article": "398037", "poles": "1P", "parameters": {"ratedCurrent": 32}},
+        {"model": "NH4-125 1P 40A DB", "article": "398105", "poles": "1P", "parameters": {"ratedCurrent": 40}},
+        {"model": "NH4-125 1P 63A DB", "article": "398038", "poles": "1P", "parameters": {"ratedCurrent": 63}},
+        {"model": "NH4-125 1P 100A DB", "article": "398036", "poles": "1P", "parameters": {"ratedCurrent": 100}},
+        {"model": "NH4-125 1P 125A DB", "article": "398032", "poles": "1P", "parameters": {"ratedCurrent": 125}},
+        {"model": "NH4-125 2P 32A DB", "article": "398040", "poles": "2P", "parameters": {"ratedCurrent": 32}},
+        {"model": "NH4-125 2P 40A DB", "article": "398106", "poles": "2P", "parameters": {"ratedCurrent": 40}},
+        {"model": "NH4-125 2P 63A DB", "article": "398041", "poles": "2P", "parameters": {"ratedCurrent": 63}},
+        {"model": "NH4-125 2P 100A DB", "article": "398039", "poles": "2P", "parameters": {"ratedCurrent": 100}},
+        {"model": "NH4-125 2P 125A DB", "article": "398033", "poles": "2P", "parameters": {"ratedCurrent": 125}}
+      ]
+    },
+    {
       "brand": "Schneider Electric", "series": "Easy9", "type": "breaker",
       "source": {"url": "https://download.se.com/files?p_enDocType=Catalog&p_File_Name=Easy9_cat_2021_web.pdf&p_Doc_Ref=MKP-CAT-EASY9", "accessed": "2026-11-20"},
       "products": [
@@ -985,6 +1087,20 @@
       "products": [
         {"model": "Easy9 RCBO C16 30mA тип A", "article": "EZ9D53616", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "A"}},
         {"model": "Easy9 RCBO C25 30mA тип A", "article": "EZ9D53625", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Easy9", "type": "switch-disconnector",
+      "source": {"url": "https://download.se.com/files?p_enDocType=Catalog&p_File_Name=Easy9_cat_2021_web.pdf&p_Doc_Ref=MKP-CAT-EASY9#page=35", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Easy9 1P 40A", "article": "EZ9S16140", "poles": "1P", "parameters": {"ratedCurrent": 40}},
+        {"model": "Easy9 1P 63A", "article": "EZ9S16163", "poles": "1P", "parameters": {"ratedCurrent": 63}},
+        {"model": "Easy9 1P 100A", "article": "EZ9S16191", "poles": "1P", "parameters": {"ratedCurrent": 100}},
+        {"model": "Easy9 1P 125A", "article": "EZ9S16192", "poles": "1P", "parameters": {"ratedCurrent": 125}},
+        {"model": "Easy9 2P 40A", "article": "EZ9S16240", "poles": "2P", "parameters": {"ratedCurrent": 40}},
+        {"model": "Easy9 2P 63A", "article": "EZ9S16263", "poles": "2P", "parameters": {"ratedCurrent": 63}},
+        {"model": "Easy9 2P 100A", "article": "EZ9S16291", "poles": "2P", "parameters": {"ratedCurrent": 100}},
+        {"model": "Easy9 2P 125A", "article": "EZ9S16292", "poles": "2P", "parameters": {"ratedCurrent": 125}}
       ]
     },
     {
@@ -1135,6 +1251,18 @@
         {"model": "F202 A-25/0.1", "article": "2CSF202101R2250", "poles": "2P", "parameters": {"ratedCurrent": 25, "residualCurrent": 100, "rcdType": "A"}},
         {"model": "F202 A-40/0.1", "article": "2CSF202101R2400", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "A"}},
         {"model": "F202 A-63/0.1", "article": "2CSF202101R2630", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "ABB", "series": "SD200", "type": "switch-disconnector",
+      "source": {"url": "https://library.e.abb.com/public/a2821a053c90ef3ac1257d5e0024b337/2CDC441015D0201.pdf#page=5", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "SD201/32", "article": "2CDD281101R0032", "poles": "1P", "parameters": {"ratedCurrent": 32}},
+        {"model": "SD202/32", "article": "2CDD282101R0032", "poles": "2P", "parameters": {"ratedCurrent": 32}},
+        {"model": "SD201/40", "article": "2CDD281101R0040", "poles": "1P", "parameters": {"ratedCurrent": 40}},
+        {"model": "SD202/40", "article": "2CDD282101R0040", "poles": "2P", "parameters": {"ratedCurrent": 40}},
+        {"model": "SD201/63", "article": "2CDD281101R0063", "poles": "1P", "parameters": {"ratedCurrent": 63}},
+        {"model": "SD202/63", "article": "2CDD282101R0063", "poles": "2P", "parameters": {"ratedCurrent": 63}}
       ]
     },
     {

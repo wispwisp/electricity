@@ -164,9 +164,11 @@ void TestCatalogArt::everyPictureExistsAndFollowsArtRules()
 
 void TestCatalogArt::devicePicturesMatchCatalog()
 {
+    QStringList checked;
     for (const DeviceType &type : embeddedCatalog().deviceTypes) {
         for (const DeviceVariant &variant : type.variants) {
             const QSvgRenderer r(picturePath(variant.picture));
+            checked << variant.picture;
             const auto where = [&](const QString &what) {
                 return (variant.picture + QStringLiteral(": ") + what).toLocal8Bit();
             };
@@ -190,8 +192,18 @@ void TestCatalogArt::devicePicturesMatchCatalog()
             if (type.id == QLatin1StringView("rcd") || type.id == QLatin1StringView("rcbo"))
                 QVERIFY2(r.elementExists(QStringLiteral("test-button")),
                          where(QStringLiteral("test-button")).constData());
+            if (type.id == QLatin1StringView("switch-disconnector")) {
+                QVERIFY2(!r.elementExists(QStringLiteral("test-button")),
+                         where(QStringLiteral("test-button")).constData());
+                // a wide lever: most of the picture's width, unlike a breaker's narrow handles
+                const QString handle = QStringLiteral("handle");
+                QVERIFY2(mappedBounds(r, handle).width() >= 0.6 * 18 * variant.modules,
+                         where(handle).constData());
+            }
         }
     }
+    QVERIFY(checked.contains(QStringLiteral("switch-disconnector-1p.svg")));
+    QVERIFY(checked.contains(QStringLiteral("switch-disconnector-2p.svg")));
 }
 
 void TestCatalogArt::barAndEnclosurePicturesMatchCatalog()
