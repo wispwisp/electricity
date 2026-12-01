@@ -195,7 +195,7 @@ void TestPartsList::embeddedLoadsInPartsList()
         if (t.inPartsList)
             ids << t.id;
     }
-    QCOMPARE(ids, QStringList({ u"ceiling-lamp"_s, u"socket"_s }));
+    QCOMPARE(ids, QStringList({ u"ceiling-lamp"_s, u"socket"_s, u"single-socket"_s }));
 }
 
 void TestPartsList::rowsInOrder()
