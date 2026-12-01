@@ -301,6 +301,7 @@ private slots:
     void catalogStringsAreRegisteredForTranslation();
     void productsHaveProvenance();
     void everyPresetHasAProduct();
+    void rcdProductsCoverTypesAndTripCurrents();
     void everyAllowedRatingHasAProduct();
 };
 
@@ -943,8 +944,8 @@ void TestCatalog::deviceTypesMatchSpec()
     QCOMPARE(rcd->name, QStringLiteral("Residual current device (RCD)"));
     QCOMPARE(rcd->allowedValues,
              (QJsonObject{ { "ratedCurrent", numbers({ 25, 32, 40, 63 }) },
-                           { "residualCurrent", numbers({ 30 }) },
-                           { "rcdType", QJsonArray{ "A" } } }));
+                           { "residualCurrent", numbers({ 30, 100 }) },
+                           { "rcdType", QJsonArray{ "A", "AC" } } }));
     QCOMPARE(rcd->variants.size(), 1);
     const DeviceVariant *r2 = rcd->variant(u"2P");
     QCOMPARE(r2->modules, 2);
@@ -957,7 +958,7 @@ void TestCatalog::deviceTypesMatchSpec()
              (QJsonObject{ { "curve", QJsonArray{ "B", "C", "D" } },
                            { "ratedCurrent", numbers({ 6, 10, 16, 20, 25, 32 }) },
                            { "residualCurrent", numbers({ 30 }) },
-                           { "rcdType", QJsonArray{ "A" } } }));
+                           { "rcdType", QJsonArray{ "A", "AC" } } }));
     QCOMPARE(rcbo->variants.size(), 1);
     const DeviceVariant *c = rcbo->variant(u"1P+N");
     QCOMPARE(c->modules, 2);
@@ -1427,7 +1428,7 @@ void TestCatalog::presetsMatchSpec()
         QJsonObject parameters;
         std::optional<double> wireSection;
     };
-    const std::array<Expected, 7> expected = { {
+    const std::array<Expected, 11> expected = { {
             { "breaker-2p-c40", "Breaker 2P C40", "apartment main", "breaker", "2P",
               params("C", 40), 10 },
             { "voltage-relay-63", "Voltage relay 63 A", "protects appliances from surges",
@@ -1441,12 +1442,22 @@ void TestCatalog::presetsMatchSpec()
             { "breaker-1p-c32", "Breaker 1P C32", "cooktop", "breaker", "1P", params("C", 32), 6 },
             { "rcbo-c16-30", "RCBO C16 30 mA", "sockets, breaker and RCD in one", "rcbo", "1P+N",
               params("C", 16, 30, "A"), 2.5 },
+            { "breaker-1p-b16", "Breaker 1P B16", "sockets on a long or weak supply line",
+              "breaker", "1P", params("B", 16), 2.5 },
+            { "breaker-1p-d16", "Breaker 1P D16", "motors and pumps that start with a high current",
+              "breaker", "1P", params("D", 16), 2.5 },
+            { "rcd-2p-63-100-ac", "RCD 63 A 100 mA", "fire protection at the entry", "rcd", "2P",
+              params({}, 63, 100, "AC"), std::nullopt },
+            { "rcd-2p-40-30-ac", "RCD 40 A 30 mA type AC",
+              "leakage protection for lighting and plain loads", "rcd", "2P",
+              params({}, 40, 30, "AC"), std::nullopt },
     } };
-    QCOMPARE(catalog.presets.size(), 7);
-    for (int i = 0; i < 7; ++i) {
+    QCOMPARE(catalog.presets.size(), 11);
+    for (int i = 0; i < 11; ++i) {
         const Preset &p = catalog.presets.at(i);
         QCOMPARE(p.id, QString::fromLatin1(expected[i].id));
-        QCOMPARE(p.group, QStringLiteral("Protection"));
+        QCOMPARE(p.group, i < 7 ? QStringLiteral("Protection") : QStringLiteral("More"));
+        QCOMPARE(p.engineering, i >= 7);
         QCOMPARE(p.name, QString::fromLatin1(expected[i].name));
         QCOMPARE(p.purpose, QString::fromLatin1(expected[i].purpose));
         QCOMPARE(p.type, QString::fromLatin1(expected[i].type));
@@ -1511,6 +1522,22 @@ void TestCatalog::everyPresetHasAProduct()
                                        });
         QVERIFY2(found, qPrintable(u"no product for preset "_s + preset.id));
     }
+}
+
+void TestCatalog::rcdProductsCoverTypesAndTripCurrents()
+{
+    const Catalog &catalog = embeddedCatalog();
+    const auto has = [&](const QString &type, int residual, const QString &rcdType) {
+        return std::any_of(
+                catalog.products.cbegin(), catalog.products.cend(), [&](const Product &p) {
+                    return p.type == type && p.parameters.value("residualCurrent") == residual
+                            && p.parameters.value("rcdType") == rcdType;
+                });
+    };
+    QVERIFY(has("rcd", 30, "AC"));
+    QVERIFY(has("rcd", 100, "AC"));
+    QVERIFY(has("rcd", 100, "A"));
+    QVERIFY(has("rcbo", 30, "AC"));
 }
 
 void TestCatalog::everyAllowedRatingHasAProduct()

@@ -174,7 +174,7 @@ private slots:
     void overridesDontSplitARow();
     void brandMatchesEveryParameter();
     void missingProductLeavesTheRowEmpty();
-    void curveBHasNoProduct();
+    void curveWithoutAProductLeavesTheRowEmpty();
     void matchesAfterRatingEdit();
     void residualCurrentAndTypeMustMatch();
     void severalMatchesTakeTheFirst();
@@ -294,12 +294,14 @@ void TestPartsList::missingProductLeavesTheRowEmpty()
     QCOMPARE(iek[3].product.value_or(Product()).article, u"MVA20-1-016-C"_s);
 }
 
-void TestPartsList::curveBHasNoProduct()
+void TestPartsList::curveWithoutAProductLeavesTheRowEmpty()
 {
     Project project(embeddedCatalog());
     smallPanel(project);
-    setDeviceParameter(project, u"d4"_s, u"curve"_s, u"B"_s);
-    const QList<PartsRow> rows = rowsOfKind(partsList(project, u"EKF"_s), Kind::Device);
+    QVERIFY(rowsOfKind(partsList(project, u"Schneider Electric"_s), Kind::Device)[2].product);
+    setDeviceParameter(project, u"d4"_s, u"curve"_s, u"D"_s);
+    const QList<PartsRow> rows
+            = rowsOfKind(partsList(project, u"Schneider Electric"_s), Kind::Device);
     QVERIFY(!rows[2].product);
 }
 

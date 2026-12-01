@@ -94,6 +94,9 @@ private slots:
     void smallestBreakerTripsFirst();
     void shortWithNoBreakerTripsTheStairwellBreaker();
     void leakageTripsTheRcd();
+    void bCurveTripsAtLowerShortCurrent();
+    void leakTripsThirtyNotHundredMilliamperes_data();
+    void leakTripsThirtyNotHundredMilliamperes();
     void neutralBypassingTheRcdTrips_data();
     void neutralBypassingTheRcdTrips();
     void earthFaultTripsBreakerAndRcd();
@@ -511,6 +514,60 @@ void TestProtection::earthFaultTripsBreakerAndRcd()
             QCOMPARE(event.limit, 0.03);
         }
     }
+}
+
+void TestProtection::bCurveTripsAtLowerShortCurrent()
+{
+    // a weak supply line limits a short to about 127 A: over B16's 80 A, under C16's 160 A
+    SupplySettings supply = m_project->supplySettings();
+    supply.impedance = 1.8;
+    QVERIFY(m_project->setSupplySettings(supply));
+    QCOMPARE(addDevice("breaker-1p-b16", 0, 0), u"d1"_s);
+    QCOMPARE(addDevice("breaker-1p-c16", 0, 1), u"d2"_s);
+    QCOMPARE(addLoad("socket", QPointF(0, 270)), u"l1"_s);
+    QCOMPARE(addLoad("socket", QPointF(100, 270)), u"l2"_s);
+    addWire(u"supply:L"_s, u"d1:1"_s, 1, 2.5);
+    addWire(u"supply:L"_s, u"d2:1"_s, 1, 2.5);
+    addWire(u"d1:2"_s, u"l1:L"_s, 5, 2.5);
+    addWire(u"d2:2"_s, u"l2:L"_s, 5, 2.5);
+    addWire(u"l1:N"_s, u"nbar:1"_s, 5, 2.5);
+    addWire(u"l2:N"_s, u"nbar:2"_s, 5, 2.5);
+    addWire(u"nbar:3"_s, u"supply:N"_s, 1, 2.5);
+    m_simulation->setOn(u"d1"_s, true);
+    m_simulation->setOn(u"d2"_s, true);
+
+    QVERIFY(m_simulation->setFault(u"l2"_s, Fault::ShortCircuit));
+    const double current = m_simulation->deviceCurrent(u"d2"_s);
+    QVERIFY2(current > 80 && current < 160, qPrintable(QString::number(current)));
+    QVERIFY(m_simulation->isOn(u"d2"));
+    QCOMPARE(m_simulation->tripCause(u"d2"), TripCause::None);
+
+    QVERIFY(m_simulation->setFault(u"l2"_s, Fault::None));
+    QVERIFY(m_simulation->setFault(u"l1"_s, Fault::ShortCircuit));
+    QVERIFY(!m_simulation->isOn(u"d1"));
+    QCOMPARE(m_simulation->tripCause(u"d1"), TripCause::ShortCircuit);
+}
+
+void TestProtection::leakTripsThirtyNotHundredMilliamperes_data()
+{
+    QTest::addColumn<QString>("preset");
+    QTest::addColumn<bool>("trips");
+    QTest::newRow("30 mA") << u"rcd-2p-40-30-ac"_s << true;
+    QTest::newRow("100 mA") << u"rcd-2p-63-100-ac"_s << false;
+}
+
+void TestProtection::leakTripsThirtyNotHundredMilliamperes()
+{
+    QFETCH(QString, preset);
+    QFETCH(bool, trips);
+    addRcdCircuit(qPrintable(preset));
+    // the fault goes in while the RCD is off, so that its resistance is set before any current
+    QVERIFY(m_simulation->setFault(u"l1"_s, Fault::Leakage));
+    QVERIFY(m_simulation->setFaultResistance(u"l1"_s, 4600)); // about 50 mA
+    m_simulation->setOn(u"d1"_s, true);
+
+    QCOMPARE(m_simulation->tripCause(u"d1"), trips ? TripCause::Leakage : TripCause::None);
+    QCOMPARE(m_simulation->isOn(u"d1"), !trips);
 }
 
 void TestProtection::rcboTripsOnShortLeakageAndEarthFault_data()

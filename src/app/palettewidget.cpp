@@ -74,6 +74,8 @@ PaletteWidget::PaletteWidget(const Catalog &catalog, QWidget *parent)
         return group;
     };
     for (const Preset &preset : m_catalog.presets) {
+        if (preset.engineering)
+            continue;
         QTreeWidgetItem *&group = groups[preset.group];
         if (!group)
             group = addGroup(preset.group);

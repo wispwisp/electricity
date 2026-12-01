@@ -12,7 +12,15 @@ QStringList catalogTranslationSources()
         QT_TRANSLATE_NOOP("Catalog", "Breaker 1P C16"),
         QT_TRANSLATE_NOOP("Catalog", "Breaker 1P C32"),
         QT_TRANSLATE_NOOP("Catalog", "RCBO C16 30 mA"),
-        QT_TRANSLATE_NOOP("Catalog", "Voltage relay 63 A"),
+        QT_TRANSLATE_NOOP("Catalog", "Voltage relay 63 A"), QT_TRANSLATE_NOOP("Catalog", "More"),
+        QT_TRANSLATE_NOOP("Catalog", "Breaker 1P B16"),
+        QT_TRANSLATE_NOOP("Catalog", "sockets on a long or weak supply line"),
+        QT_TRANSLATE_NOOP("Catalog", "Breaker 1P D16"),
+        QT_TRANSLATE_NOOP("Catalog", "motors and pumps that start with a high current"),
+        QT_TRANSLATE_NOOP("Catalog", "RCD 63 A 100 mA"),
+        QT_TRANSLATE_NOOP("Catalog", "fire protection at the entry"),
+        QT_TRANSLATE_NOOP("Catalog", "RCD 40 A 30 mA type AC"),
+        QT_TRANSLATE_NOOP("Catalog", "leakage protection for lighting and plain loads"),
         QT_TRANSLATE_NOOP("Catalog", "apartment main"),
         QT_TRANSLATE_NOOP("Catalog", "leakage protection"),
         QT_TRANSLATE_NOOP("Catalog", "lighting"), QT_TRANSLATE_NOOP("Catalog", "sockets"),
@@ -59,10 +67,13 @@ QStringList catalogTranslationSources()
         QT_TRANSLATE_NOOP("Catalog", "An appliance. Drop it onto a socket to plug it in."),
         QT_TRANSLATE_NOOP("Catalog",
                           "Turns the power off when current leaks to earth, for example through a "
-                          "person. Does not protect against overload."),
+                          "person. Does not protect against overload. Type A also catches leaks "
+                          "from washing machines and other electronics; type AC is the simpler "
+                          "kind."),
         QT_TRANSLATE_NOOP("Catalog",
                           "Breaker and RCD in one device: turns off on overload, short circuit and "
-                          "current leakage."),
+                          "current leakage. Type A also catches leaks from washing machines and "
+                          "other electronics; type AC is the simpler kind."),
         QT_TRANSLATE_NOOP("Catalog",
                           "Turns the power off when the voltage is too high or too low, and back "
                           "on by itself when it is normal again. Protects appliances from surges."),

@@ -48,6 +48,97 @@
       ]
     },
     {
+      "brand": "IEK", "series": "ВА47-29", "type": "breaker",
+      "source": {"url": "https://www.iek.ru/products/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/modulnye_avtomaticheskie_vyklyuchateli_karat/modulnye_avtomaticheskie_vyklyuchateli_va47_29/modulnye_avtomaticheskie_vyklyuchateli_va47_29_khar_ka_b", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА47-29 1P B6", "article": "MVA20-1-006-B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 6}},
+        {"model": "ВА47-29 1P B10", "article": "MVA20-1-010-B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 10}},
+        {"model": "ВА47-29 1P B16", "article": "MVA20-1-016-B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 16}},
+        {"model": "ВА47-29 1P B20", "article": "MVA20-1-020-B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 20}},
+        {"model": "ВА47-29 1P B25", "article": "MVA20-1-025-B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 25}},
+        {"model": "ВА47-29 1P B32", "article": "MVA20-1-032-B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 32}},
+        {"model": "ВА47-29 1P B40", "article": "MVA20-1-040-B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 40}},
+        {"model": "ВА47-29 1P B50", "article": "MVA20-1-050-B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 50}},
+        {"model": "ВА47-29 1P B63", "article": "MVA20-1-063-B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 63}},
+        {"model": "ВА47-29 2P B6", "article": "MVA20-2-006-B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 6}},
+        {"model": "ВА47-29 2P B10", "article": "MVA20-2-010-B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 10}},
+        {"model": "ВА47-29 2P B16", "article": "MVA20-2-016-B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 16}},
+        {"model": "ВА47-29 2P B20", "article": "MVA20-2-020-B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 20}},
+        {"model": "ВА47-29 2P B25", "article": "MVA20-2-025-B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 25}},
+        {"model": "ВА47-29 2P B32", "article": "MVA20-2-032-B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 32}},
+        {"model": "ВА47-29 2P B40", "article": "MVA20-2-040-B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 40}},
+        {"model": "ВА47-29 2P B50", "article": "MVA20-2-050-B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 50}},
+        {"model": "ВА47-29 2P B63", "article": "MVA20-2-063-B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "IEK", "series": "ВА47-29", "type": "breaker",
+      "source": {"url": "https://www.iek.ru/products/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/modulnye_avtomaticheskie_vyklyuchateli_karat/modulnye_avtomaticheskie_vyklyuchateli_va47_29/modulnye_avtomaticheskie_vyklyuchateli_va47_29_khar_ka_d", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА47-29 1P D6", "article": "MVA20-1-006-D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 6}},
+        {"model": "ВА47-29 1P D10", "article": "MVA20-1-010-D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 10}},
+        {"model": "ВА47-29 1P D16", "article": "MVA20-1-016-D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 16}},
+        {"model": "ВА47-29 1P D20", "article": "MVA20-1-020-D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 20}},
+        {"model": "ВА47-29 1P D25", "article": "MVA20-1-025-D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 25}},
+        {"model": "ВА47-29 1P D32", "article": "MVA20-1-032-D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 32}},
+        {"model": "ВА47-29 1P D40", "article": "MVA20-1-040-D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 40}},
+        {"model": "ВА47-29 1P D50", "article": "MVA20-1-050-D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 50}},
+        {"model": "ВА47-29 1P D63", "article": "MVA20-1-063-D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 63}},
+        {"model": "ВА47-29 2P D6", "article": "MVA20-2-006-D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 6}},
+        {"model": "ВА47-29 2P D10", "article": "MVA20-2-010-D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 10}},
+        {"model": "ВА47-29 2P D16", "article": "MVA20-2-016-D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 16}},
+        {"model": "ВА47-29 2P D20", "article": "MVA20-2-020-D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 20}},
+        {"model": "ВА47-29 2P D25", "article": "MVA20-2-025-D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 25}},
+        {"model": "ВА47-29 2P D32", "article": "MVA20-2-032-D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 32}},
+        {"model": "ВА47-29 2P D40", "article": "MVA20-2-040-D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 40}},
+        {"model": "ВА47-29 2P D50", "article": "MVA20-2-050-D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 50}},
+        {"model": "ВА47-29 2P D63", "article": "MVA20-2-063-D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "IEK", "series": "АВДТ32", "type": "rcbo",
+      "source": {"url": "https://www.iek.ru/products/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/ustroystva_differentsialnoy_zashchity_karat/avtomaticheskie_vyklyuchateli_differentsialnogo_toka_avdt/avtomaticheskie_vyklyuchateli_differentsialnogo_toka_avdt32_34_4_5ka", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "АВДТ32 B6 30mA тип A", "article": "KA-VD10-1-006-B-030-A-1", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "АВДТ32 B10 30mA тип A", "article": "KA-VD10-1-010-B-030-A-1", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "АВДТ32 B16 30mA тип A", "article": "KA-VD10-1-016-B-030-A-1", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "АВДТ32 B20 30mA тип A", "article": "KA-VD10-1-020-B-030-A-1", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "АВДТ32 B25 30mA тип A", "article": "KA-VD10-1-025-B-030-A-1", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "АВДТ32 B6 30mA тип AC", "article": "KA-VD10-1-006-B-030-AC-1", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "АВДТ32 B10 30mA тип AC", "article": "KA-VD10-1-010-B-030-AC-1", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "АВДТ32 B16 30mA тип AC", "article": "KA-VD10-1-016-B-030-AC-1", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "АВДТ32 B20 30mA тип AC", "article": "KA-VD10-1-020-B-030-AC-1", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "АВДТ32 B25 30mA тип AC", "article": "KA-VD10-1-025-B-030-AC-1", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "АВДТ32 C6 30mA тип AC", "article": "KA-VD10-1-006-C-030-AC-1", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "АВДТ32 C10 30mA тип AC", "article": "KA-VD10-1-010-C-030-AC-1", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "АВДТ32 C16 30mA тип AC", "article": "KA-VD10-1-016-C-030-AC-1", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "АВДТ32 C20 30mA тип AC", "article": "KA-VD10-1-020-C-030-AC-1", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "АВДТ32 C25 30mA тип AC", "article": "KA-VD10-1-025-C-030-AC-1", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "АВДТ32 C32 30mA тип AC", "article": "KA-VD10-1-032-C-030-AC-1", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "IEK", "series": "ВД1-63", "type": "rcd",
+      "source": {"url": "https://www.iek.ru/products/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/ustroystva_differentsialnoy_zashchity_karat/vyklyuchateli_differentsialnye_vd_uzo/vyklyuchateli_differentsialnye_vd1_63_uzo_tip_ac", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВД1-63 2P 25A 30mA тип AC", "article": "MDV10-2-025-030", "poles": "2P", "parameters": {"ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "ВД1-63 2P 32A 30mA тип AC", "article": "MDV10-2-032-030", "poles": "2P", "parameters": {"ratedCurrent": 32, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "ВД1-63 2P 40A 30mA тип AC", "article": "MDV10-2-040-030", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "ВД1-63 2P 63A 30mA тип AC", "article": "MDV10-2-063-030", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "ВД1-63 2P 25A 100mA тип AC", "article": "MDV10-2-025-100", "poles": "2P", "parameters": {"ratedCurrent": 25, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "ВД1-63 2P 32A 100mA тип AC", "article": "MDV10-2-032-100", "poles": "2P", "parameters": {"ratedCurrent": 32, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "ВД1-63 2P 40A 100mA тип AC", "article": "MDV10-2-040-100", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "ВД1-63 2P 63A 100mA тип AC", "article": "MDV10-2-063-100", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "IEK", "series": "ВД1-63", "type": "rcd",
+      "source": {"url": "https://www.iek.ru/products/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/ustroystva_differentsialnoy_zashchity_karat/vyklyuchateli_differentsialnye_vd_uzo/vyklyuchateli_differentsialnye_vd1_63_uzo_tip_a", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВД1-63 2P 63A 100mA тип A", "article": "MDV11-2-063-100", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "A"}}
+      ]
+    },
+    {
       "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
       "source": {"url": "https://ekfgroup.com/uploads/products/E9BE16356512ECCEAE0C031C1C4D1B61.pdf", "accessed": "2026-11-20"},
       "products": [
@@ -124,6 +215,552 @@
       ]
     },
     {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-6a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P B6", "article": "M636106B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 6}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-6a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P D6", "article": "M636106D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 6}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-10a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P B10", "article": "M636110B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 10}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-10a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P D10", "article": "M636110D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 10}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-16a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P B16", "article": "M636116B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 16}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-16a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P D16", "article": "M636116D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 16}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-20a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P B20", "article": "M636120B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 20}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-20a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P D20", "article": "M636120D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 20}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-25a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P B25", "article": "M636125B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 25}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-25a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P D25", "article": "M636125D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 25}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-32a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P D32", "article": "M636132D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 32}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-40a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P B40", "article": "M636140B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 40}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-40a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P D40", "article": "M636140D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 40}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-50a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P B50", "article": "M636150B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 50}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-50a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P D50", "article": "M636150D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 50}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-63a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P B63", "article": "M636163B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-63a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P D63", "article": "M636163D", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-6a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P B6", "article": "M636206B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 6}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-6a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P D6", "article": "M636206D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 6}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-10a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P B10", "article": "M636210B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 10}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-10a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P D10", "article": "M636210D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 10}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-16a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P B16", "article": "M636216B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 16}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-16a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P D16", "article": "M636216D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 16}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-20a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P B20", "article": "M636220B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 20}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-20a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P D20", "article": "M636220D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 20}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-25a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P B25", "article": "M636225B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 25}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-25a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P D25", "article": "M636225D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 25}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-32a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P B32", "article": "M636232B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 32}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-32a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P D32", "article": "M636232D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 32}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-40a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P B40", "article": "M636240B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 40}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-40a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P D40", "article": "M636240D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 40}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-50a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P B50", "article": "M636250B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 50}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-50a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P D50", "article": "M636250D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 50}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-63a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P B63", "article": "M636263B", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-2p-63a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 2P D63", "article": "M636263D", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-1p-32a-b-6ka-va-47-63n-ekf-proxima-1", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВА 47-63N 1P B32", "article": "M636132B", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 32}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-6a-b-30ma-a-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 B6 30mA тип A", "article": "rcbo6-1pn-6B-30-a-av", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-6a-d-30ma-a-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 D6 30mA тип A", "article": "rcbo6-1pn-6D-30-a-av", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-6a-b-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 B6 30mA тип AC", "article": "rcbo6-1pn-6B-30-ac-av", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-6a-c-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 C6 30mA тип AC", "article": "rcbo6-1pn-6C-30-ac-av", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-6a-d-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 D6 30mA тип AC", "article": "rcbo6-1pn-6D-30-ac-av", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-10a-b-30ma-a-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 B10 30mA тип A", "article": "rcbo6-1pn-10B-30-a-av", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-10a-d-30ma-a-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 D10 30mA тип A", "article": "rcbo6-1pn-10D-30-a-av", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-10a-b-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 B10 30mA тип AC", "article": "rcbo6-1pn-10B-30-ac-av", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-10a-c-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 C10 30mA тип AC", "article": "rcbo6-1pn-10C-30-ac-av", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-10a-d-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 D10 30mA тип AC", "article": "rcbo6-1pn-10D-30-ac-av", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-16a-b-30ma-a-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 B16 30mA тип A", "article": "rcbo6-1pn-16B-30-a-av", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-16a-d-30ma-a-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 D16 30mA тип A", "article": "rcbo6-1pn-16D-30-a-av", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-16a-b-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 B16 30mA тип AC", "article": "rcbo6-1pn-16B-30-ac-av", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-16a-c-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 C16 30mA тип AC", "article": "rcbo6-1pn-16C-30-ac-av", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-16a-d-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 D16 30mA тип AC", "article": "rcbo6-1pn-16D-30-ac-av", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-20a-b-30ma-a-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 B20 30mA тип A", "article": "rcbo6-1pn-20B-30-a-av", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-20a-d-30ma-a-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 D20 30mA тип A", "article": "rcbo6-1pn-20D-30-a-av", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-20a-b-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 B20 30mA тип AC", "article": "rcbo6-1pn-20B-30-ac-av", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-20a-c-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 C20 30mA тип AC", "article": "rcbo6-1pn-20C-30-ac-av", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-20a-d-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 D20 30mA тип AC", "article": "rcbo6-1pn-20D-30-ac-av", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-25a-b-30ma-a-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 B25 30mA тип A", "article": "rcbo6-1pn-25B-30-a-av", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-25a-d-30ma-a-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 D25 30mA тип A", "article": "rcbo6-1pn-25D-30-a-av", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-25a-b-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 B25 30mA тип AC", "article": "rcbo6-1pn-25B-30-ac-av", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-25a-c-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 C25 30mA тип AC", "article": "rcbo6-1pn-25C-30-ac-av", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-25a-d-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 D25 30mA тип AC", "article": "rcbo6-1pn-25D-30-ac-av", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-32a-b-30ma-a-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 B32 30mA тип A", "article": "rcbo6-1pn-32B-30-a-av", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-32a-d-30ma-a-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 D32 30mA тип A", "article": "rcbo6-1pn-32D-30-a-av", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-32a-b-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 B32 30mA тип AC", "article": "rcbo6-1pn-32B-30-ac-av", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-32a-c-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 C32 30mA тип AC", "article": "rcbo6-1pn-32C-30-ac-av", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "DVA-6", "type": "rcbo",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-32a-d-30ma-ac-6ka-ekf-averes", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DVA-6 D32 30mA тип AC", "article": "rcbo6-1pn-32D-30-ac-av", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-2p-40a-30ma-tip-as-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВД-100N 2P 40A 30mA тип AC", "article": "E1026M4030", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-2p-25a-100ma-tip-as-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВД-100N 2P 25A 100mA тип AC", "article": "E1026M25100", "poles": "2P", "parameters": {"ratedCurrent": 25, "residualCurrent": 100, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-differencialnogo-toka-vd-100n-2p-25a-100ma-a-el-me-6ka-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВД-100N 2P 25A 100mA тип A", "article": "E1026MA25100", "poles": "2P", "parameters": {"ratedCurrent": 25, "residualCurrent": 100, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-2p-63a-100ma-tip-as-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВД-100N 2P 63A 100mA тип AC", "article": "E1026M63100", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-differencialnogo-toka-vd-100n-2p-40a-100ma-a-el-me-6ka-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВД-100N 2P 40A 100mA тип A", "article": "E1026MA40100", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-2p-63a-100ma-tip-a-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВД-100N 2P 63A 100mA тип A", "article": "E1026MA63100", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-2p-32a-100ma-tip-as-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВД-100N 2P 32A 100mA тип AC", "article": "E1026M32100", "poles": "2P", "parameters": {"ratedCurrent": 32, "residualCurrent": 100, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-2p-32a-30ma-tip-as-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВД-100N 2P 32A 30mA тип AC", "article": "E1026M3230", "poles": "2P", "parameters": {"ratedCurrent": 32, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-2p-63a-30ma-tip-as-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВД-100N 2P 63A 30mA тип AC", "article": "E1026M6330", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-differencialnogo-toka-vd-100n-2p-32a-100ma-a-el-me-6ka-proxima-ekf", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВД-100N 2P 32A 100mA тип A", "article": "E1026MA32100", "poles": "2P", "parameters": {"ratedCurrent": 32, "residualCurrent": 100, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-2p-25a-30ma-tip-as-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВД-100N 2P 25A 30mA тип AC", "article": "E1026M2530", "poles": "2P", "parameters": {"ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-2p-40a-100ma-tip-as-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ВД-100N 2P 40A 100mA тип AC", "article": "E1026M40100", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "AC"}}
+      ]
+    },
+    {
       "brand": "Chint", "series": "NXB-63", "type": "breaker",
       "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/final-power-distribution/mcb/nxb-63/catalog/NXB-63-MCB-Catalog.pdf", "accessed": "2026-11-20"},
       "products": [
@@ -158,6 +795,108 @@
       ]
     },
     {
+      "brand": "Chint", "series": "NXB-63", "type": "breaker",
+      "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/final-power-distribution/mcb/nxb-63/catalog/NXB-63-MCB-Catalog.pdf", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "NXB-63 1P B6 6kA", "article": "814038", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 6}},
+        {"model": "NXB-63 1P B10 6kA", "article": "814039", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 10}},
+        {"model": "NXB-63 1P B16 6kA", "article": "814040", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 16}},
+        {"model": "NXB-63 1P B20 6kA", "article": "814041", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 20}},
+        {"model": "NXB-63 1P B25 6kA", "article": "814042", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 25}},
+        {"model": "NXB-63 1P B32 6kA", "article": "814043", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 32}},
+        {"model": "NXB-63 1P B40 6kA", "article": "814044", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 40}},
+        {"model": "NXB-63 1P B50 6kA", "article": "814045", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 50}},
+        {"model": "NXB-63 1P B63 6kA", "article": "814046", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 63}},
+        {"model": "NXB-63 2P B6 6kA", "article": "814116", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 6}},
+        {"model": "NXB-63 2P B10 6kA", "article": "814117", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 10}},
+        {"model": "NXB-63 2P B16 6kA", "article": "814118", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 16}},
+        {"model": "NXB-63 2P B20 6kA", "article": "814119", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 20}},
+        {"model": "NXB-63 2P B25 6kA", "article": "814120", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 25}},
+        {"model": "NXB-63 2P B32 6kA", "article": "814121", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 32}},
+        {"model": "NXB-63 2P B40 6kA", "article": "814122", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 40}},
+        {"model": "NXB-63 2P B50 6kA", "article": "814123", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 50}},
+        {"model": "NXB-63 2P B63 6kA", "article": "814124", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 63}},
+        {"model": "NXB-63 1P D6 6kA", "article": "814025", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 6}},
+        {"model": "NXB-63 1P D10 6kA", "article": "814026", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 10}},
+        {"model": "NXB-63 1P D16 6kA", "article": "814027", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 16}},
+        {"model": "NXB-63 1P D20 6kA", "article": "814028", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 20}},
+        {"model": "NXB-63 1P D25 6kA", "article": "814029", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 25}},
+        {"model": "NXB-63 1P D32 6kA", "article": "814030", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 32}},
+        {"model": "NXB-63 1P D40 6kA", "article": "814031", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 40}},
+        {"model": "NXB-63 1P D50 6kA", "article": "814032", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 50}},
+        {"model": "NXB-63 1P D63 6kA", "article": "814033", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 63}},
+        {"model": "NXB-63 2P D6 6kA", "article": "814103", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 6}},
+        {"model": "NXB-63 2P D10 6kA", "article": "814104", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 10}},
+        {"model": "NXB-63 2P D16 6kA", "article": "814105", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 16}},
+        {"model": "NXB-63 2P D20 6kA", "article": "814106", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 20}},
+        {"model": "NXB-63 2P D25 6kA", "article": "814107", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 25}},
+        {"model": "NXB-63 2P D32 6kA", "article": "814108", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 32}},
+        {"model": "NXB-63 2P D40 6kA", "article": "814109", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 40}},
+        {"model": "NXB-63 2P D50 6kA", "article": "814110", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 50}},
+        {"model": "NXB-63 2P D63 6kA", "article": "814111", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "Chint", "series": "NXBLE-63", "type": "rcbo",
+      "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/final-power-distribution/rcbo/nxble-63/catalog/NXBLE-63-RCBO-Catalog.pdf", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "NXBLE-63 1P+N B6 30mA Type A 6kA", "article": "323797", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N B10 30mA Type A 6kA", "article": "323798", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N B16 30mA Type A 6kA", "article": "323799", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N B20 30mA Type A 6kA", "article": "323801", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N B25 30mA Type A 6kA", "article": "323800", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N B32 30mA Type A 6kA", "article": "323802", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N C6 30mA Type A 6kA", "article": "323662", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N C10 30mA Type A 6kA", "article": "323663", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N C16 30mA Type A 6kA", "article": "323664", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N C20 30mA Type A 6kA", "article": "323666", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N C25 30mA Type A 6kA", "article": "323665", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N C32 30mA Type A 6kA", "article": "323667", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N D6 30mA Type A 6kA", "article": "323932", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N D10 30mA Type A 6kA", "article": "323933", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N D16 30mA Type A 6kA", "article": "323934", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N D20 30mA Type A 6kA", "article": "323935", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N D25 30mA Type A 6kA", "article": "323936", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N D32 30mA Type A 6kA", "article": "323937", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NXBLE-63 1P+N B6 30mA 6kA", "article": "982218", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N B10 30mA 6kA", "article": "982219", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N B16 30mA 6kA", "article": "982220", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N B20 30mA 6kA", "article": "982221", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N B25 30mA 6kA", "article": "982222", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N B32 30mA 6kA", "article": "982223", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N C6 30mA 6kA", "article": "819930", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N C10 30mA 6kA", "article": "819931", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N C16 30mA 6kA", "article": "819932", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N C20 30mA 6kA", "article": "819933", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N C25 30mA 6kA", "article": "819934", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N C32 30mA 6kA", "article": "819935", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N D6 30mA 6kA", "article": "982488", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N D10 30mA 6kA", "article": "982489", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N D16 30mA 6kA", "article": "982490", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N D20 30mA 6kA", "article": "982491", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N D25 30mA 6kA", "article": "982492", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NXBLE-63 1P+N D32 30mA 6kA", "article": "982493", "poles": "1P+N", "parameters": {"curve": "D", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "Chint", "series": "NL1-63", "type": "rcd",
+      "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/final-power-distribution/rccb/nl1/catalog/NL1-RCCB-Catalog.pdf", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "NL1-63 2P 25A 100mA A 6kA DBAX", "article": "527244", "poles": "2P", "parameters": {"ratedCurrent": 25, "residualCurrent": 100, "rcdType": "A"}},
+        {"model": "NL1-63 2P 32A 100mA A 6kA DBAX", "article": "527245", "poles": "2P", "parameters": {"ratedCurrent": 32, "residualCurrent": 100, "rcdType": "A"}},
+        {"model": "NL1-63 2P 40A 100mA A 6kA DBAX", "article": "527246", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "A"}},
+        {"model": "NL1-63 2P 63A 100mA A 6kA DBAX", "article": "527247", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "A"}},
+        {"model": "NL1-63 2P 25A 30mA AC 6kA DBAX", "article": "527229", "poles": "2P", "parameters": {"ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NL1-63 2P 32A 30mA AC 6kA DBAX", "article": "527230", "poles": "2P", "parameters": {"ratedCurrent": 32, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NL1-63 2P 40A 30mA AC 6kA DBAX", "article": "527231", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NL1-63 2P 63A 30mA AC 6kA DBAX", "article": "527232", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NL1-63 2P 25A 100mA AC 6kA DBAX", "article": "527239", "poles": "2P", "parameters": {"ratedCurrent": 25, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "NL1-63 2P 32A 100mA AC 6kA DBAX", "article": "527240", "poles": "2P", "parameters": {"ratedCurrent": 32, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "NL1-63 2P 40A 100mA AC 6kA DBAX", "article": "527241", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "NL1-63 2P 63A 100mA AC 6kA DBAX", "article": "527242", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "AC"}}
+      ]
+    },
+    {
       "brand": "Schneider Electric", "series": "Easy9", "type": "breaker",
       "source": {"url": "https://download.se.com/files?p_enDocType=Catalog&p_File_Name=Easy9_cat_2021_web.pdf&p_Doc_Ref=MKP-CAT-EASY9", "accessed": "2026-11-20"},
       "products": [
@@ -179,6 +918,73 @@
         {"model": "Easy9 2P C40", "article": "EZ9F34240", "poles": "2P", "parameters": {"curve": "C", "ratedCurrent": 40}},
         {"model": "Easy9 2P C50", "article": "EZ9F34250", "poles": "2P", "parameters": {"curve": "C", "ratedCurrent": 50}},
         {"model": "Easy9 2P C63", "article": "EZ9F34263", "poles": "2P", "parameters": {"curve": "C", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Easy9", "type": "breaker",
+      "source": {"url": "https://download.se.com/files?p_enDocType=Catalog&p_File_Name=Easy9_cat_2021_web.pdf&p_Doc_Ref=MKP-CAT-EASY9#page=10", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Easy9 1P B6", "article": "EZ9F14106", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 6}},
+        {"model": "Easy9 1P B10", "article": "EZ9F14110", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 10}},
+        {"model": "Easy9 1P B16", "article": "EZ9F14116", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 16}},
+        {"model": "Easy9 1P B20", "article": "EZ9F14120", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 20}},
+        {"model": "Easy9 1P B25", "article": "EZ9F14125", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 25}},
+        {"model": "Easy9 1P B32", "article": "EZ9F14132", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 32}},
+        {"model": "Easy9 1P B40", "article": "EZ9F14140", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 40}},
+        {"model": "Easy9 1P B50", "article": "EZ9F14150", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 50}},
+        {"model": "Easy9 1P B63", "article": "EZ9F14163", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 63}},
+        {"model": "Easy9 2P B6", "article": "EZ9F14206", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 6}},
+        {"model": "Easy9 2P B10", "article": "EZ9F14210", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 10}},
+        {"model": "Easy9 2P B16", "article": "EZ9F14216", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 16}},
+        {"model": "Easy9 2P B20", "article": "EZ9F14220", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 20}},
+        {"model": "Easy9 2P B25", "article": "EZ9F14225", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 25}},
+        {"model": "Easy9 2P B32", "article": "EZ9F14232", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 32}},
+        {"model": "Easy9 2P B40", "article": "EZ9F14240", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 40}},
+        {"model": "Easy9 2P B50", "article": "EZ9F14250", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 50}},
+        {"model": "Easy9 2P B63", "article": "EZ9F14263", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Easy9", "type": "breaker",
+      "source": {"url": "https://download.se.com/files?p_enDocType=Catalog&p_File_Name=Easy9_cat_2021_web.pdf&p_Doc_Ref=MKP-CAT-EASY9#page=11", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Easy9 2P D25", "article": "EZ9F86225", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 25}},
+        {"model": "Easy9 2P D32", "article": "EZ9F86232", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 32}},
+        {"model": "Easy9 2P D40", "article": "EZ9F86240", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 40}},
+        {"model": "Easy9 2P D50", "article": "EZ9F86250", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 50}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Easy9", "type": "rcd",
+      "source": {"url": "https://download.se.com/files?p_enDocType=Catalog&p_File_Name=Easy9_cat_2021_web.pdf&p_Doc_Ref=MKP-CAT-EASY9#page=16", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Easy9 RCCB 2P 25A 30mA тип AC", "article": "EZ9R34225", "poles": "2P", "parameters": {"ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "Easy9 RCCB 2P 40A 30mA тип AC", "article": "EZ9R34240", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "Easy9 RCCB 2P 63A 30mA тип AC", "article": "EZ9R34263", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "Easy9 RCCB 2P 40A 100mA тип AC", "article": "EZ9R54240", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "Easy9 RCCB 2P 63A 100mA тип AC", "article": "EZ9R54263", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "Easy9 RCCB-OV 2P 40A 100mA тип A", "article": "EZ9R74240", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "A"}},
+        {"model": "Easy9 RCCB-OV 2P 63A 100mA тип A", "article": "EZ9R74263", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Easy9", "type": "rcbo",
+      "source": {"url": "https://download.se.com/files?p_enDocType=Catalog&p_File_Name=Easy9_cat_2021_web.pdf&p_Doc_Ref=MKP-CAT-EASY9#page=20", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Easy9 RCBO C6 30mA тип AC", "article": "EZ9D33606", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "Easy9 RCBO C10 30mA тип AC", "article": "EZ9D33610", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "Easy9 RCBO C16 30mA тип AC", "article": "EZ9D33616", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "Easy9 RCBO C20 30mA тип AC", "article": "EZ9D33620", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "Easy9 RCBO C25 30mA тип AC", "article": "EZ9D33625", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "Easy9 RCBO C32 30mA тип AC", "article": "EZ9D33632", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Easy9", "type": "rcbo",
+      "source": {"url": "https://download.se.com/files?p_enDocType=Catalog&p_File_Name=Easy9_cat_2021_web.pdf&p_Doc_Ref=MKP-CAT-EASY9#page=20", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Easy9 RCBO C16 30mA тип A", "article": "EZ9D53616", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "Easy9 RCBO C25 30mA тип A", "article": "EZ9D53625", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "A"}}
       ]
     },
     {
@@ -224,6 +1030,111 @@
         {"model": "DS201 C20 A30", "article": "2CSR255180R1204", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "A"}},
         {"model": "DS201 C25 A30", "article": "2CSR255180R1254", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "A"}},
         {"model": "DS201 C32 A30", "article": "2CSR255180R1324", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "ABB", "series": "S200", "type": "breaker",
+      "source": {"url": "https://library.e.abb.com/public/87f3ccfacfb342898351308cc2d911f5/A_ELSB_Cat_2021_01_MCBs.pdf#page=26", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "S201-B6", "article": "2CDS251001R0065", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 6}},
+        {"model": "S201-B10", "article": "2CDS251001R0105", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 10}},
+        {"model": "S201-B16", "article": "2CDS251001R1165", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 16}},
+        {"model": "S201-B20", "article": "2CDS251001R0205", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 20}},
+        {"model": "S201-B25", "article": "2CDS251001R0255", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 25}},
+        {"model": "S201-B32", "article": "2CDS251001R0325", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 32}},
+        {"model": "S201-B40", "article": "2CDS251001R0405", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 40}},
+        {"model": "S201-B50", "article": "2CDS251001R0505", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 50}},
+        {"model": "S201-B63", "article": "2CDS251001R0635", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 63}},
+        {"model": "S202-B6", "article": "2CDS252001R0065", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 6}},
+        {"model": "S202-B10", "article": "2CDS252001R0105", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 10}},
+        {"model": "S202-B16", "article": "2CDS252001R0165", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 16}},
+        {"model": "S202-B20", "article": "2CDS252001R0205", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 20}},
+        {"model": "S202-B25", "article": "2CDS252001R0255", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 25}},
+        {"model": "S202-B32", "article": "2CDS252001R0325", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 32}},
+        {"model": "S202-B40", "article": "2CDS252001R0405", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 40}},
+        {"model": "S202-B50", "article": "2CDS252001R0505", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 50}},
+        {"model": "S202-B63", "article": "2CDS252001R0635", "poles": "2P", "parameters": {"curve": "B", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "ABB", "series": "S200", "type": "breaker",
+      "source": {"url": "https://library.e.abb.com/public/87f3ccfacfb342898351308cc2d911f5/A_ELSB_Cat_2021_01_MCBs.pdf#page=31", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "S201-D6", "article": "2CDS251001R0061", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 6}},
+        {"model": "S201-D10", "article": "2CDS251001R0101", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 10}},
+        {"model": "S201-D16", "article": "2CDS251001R0161", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 16}},
+        {"model": "S201-D20", "article": "2CDS251001R0201", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 20}},
+        {"model": "S201-D25", "article": "2CDS251001R0251", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 25}},
+        {"model": "S201-D32", "article": "2CDS251001R0321", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 32}},
+        {"model": "S201-D40", "article": "2CDS251001R0401", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 40}},
+        {"model": "S201-D50", "article": "2CDS251001R0501", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 50}},
+        {"model": "S201-D63", "article": "2CDS251001R0631", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 63}},
+        {"model": "S202-D6", "article": "2CDS252001R0061", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 6}},
+        {"model": "S202-D10", "article": "2CDS252001R0101", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 10}},
+        {"model": "S202-D16", "article": "2CDS252001R0161", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 16}},
+        {"model": "S202-D20", "article": "2CDS252001R0201", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 20}},
+        {"model": "S202-D25", "article": "2CDS252001R0251", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 25}},
+        {"model": "S202-D32", "article": "2CDS252001R0321", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 32}},
+        {"model": "S202-D40", "article": "2CDS252001R0401", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 40}},
+        {"model": "S202-D50", "article": "2CDS252001R0501", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 50}},
+        {"model": "S202-D63", "article": "2CDS252001R0631", "poles": "2P", "parameters": {"curve": "D", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "ABB", "series": "DS201", "type": "rcbo",
+      "source": {"url": "https://library.e.abb.com/public/a094c736f5f449c8b18e8e132af877d2/9AKK107991A8329_nl_Part%2002_A_BE%20A02%20Electrical%20installation%20solutions%20for%20buildings%20part%20A02%20RCDs.pdf#page=57", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DS201 B6 A30", "article": "2CSR255180R1065", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "DS201 B10 A30", "article": "2CSR255180R1105", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "DS201 B16 A30", "article": "2CSR255180R1165", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "DS201 B20 A30", "article": "2CSR255180R1205", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "DS201 B25 A30", "article": "2CSR255180R1255", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "DS201 B32 A30", "article": "2CSR255180R1325", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "ABB", "series": "DS201", "type": "rcbo",
+      "source": {"url": "https://library.e.abb.com/public/a094c736f5f449c8b18e8e132af877d2/9AKK107991A8329_nl_Part%2002_A_BE%20A02%20Electrical%20installation%20solutions%20for%20buildings%20part%20A02%20RCDs.pdf#page=60", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DS201 B6 AC30", "article": "2CSR255080R1065", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "DS201 B10 AC30", "article": "2CSR255080R1105", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "DS201 B16 AC30", "article": "2CSR255080R1165", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "DS201 B20 AC30", "article": "2CSR255080R1205", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "DS201 B25 AC30", "article": "2CSR255080R1255", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "DS201 B32 AC30", "article": "2CSR255080R1325", "poles": "1P+N", "parameters": {"curve": "B", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "ABB", "series": "DS201", "type": "rcbo",
+      "source": {"url": "https://library.e.abb.com/public/a094c736f5f449c8b18e8e132af877d2/9AKK107991A8329_nl_Part%2002_A_BE%20A02%20Electrical%20installation%20solutions%20for%20buildings%20part%20A02%20RCDs.pdf#page=61", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DS201 C6 AC30", "article": "2CSR255080R1064", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 6, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "DS201 C10 AC30", "article": "2CSR255080R1104", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 10, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "DS201 C16 AC30", "article": "2CSR255080R1164", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "DS201 C20 AC30", "article": "2CSR255080R1204", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 20, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "DS201 C25 AC30", "article": "2CSR255080R1254", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "DS201 C32 AC30", "article": "2CSR255080R1324", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 32, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "ABB", "series": "F200", "type": "rcd",
+      "source": {"url": "https://library.e.abb.com/public/603dd0f4d63349319d41af7a2f8dde79/A_ELSB_Cat_%202020_2.pdf#page=10", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "F202 AC-25/0.03", "article": "2CSF202001R1250", "poles": "2P", "parameters": {"ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "F202 AC-40/0.03", "article": "2CSF202001R1400", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "F202 AC-63/0.03", "article": "2CSF202001R1630", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "F202 AC-25/0.1", "article": "2CSF202001R2250", "poles": "2P", "parameters": {"ratedCurrent": 25, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "F202 AC-40/0.1", "article": "2CSF202001R2400", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "F202 AC-63/0.1", "article": "2CSF202001R2630", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "ABB", "series": "F200", "type": "rcd",
+      "source": {"url": "https://library.e.abb.com/public/a094c736f5f449c8b18e8e132af877d2/9AKK107991A8329_nl_Part%2002_A_BE%20A02%20Electrical%20installation%20solutions%20for%20buildings%20part%20A02%20RCDs.pdf#page=11", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "F202 A-25/0.1", "article": "2CSF202101R2250", "poles": "2P", "parameters": {"ratedCurrent": 25, "residualCurrent": 100, "rcdType": "A"}},
+        {"model": "F202 A-40/0.1", "article": "2CSF202101R2400", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "A"}},
+        {"model": "F202 A-63/0.1", "article": "2CSF202101R2630", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "A"}}
       ]
     },
     {

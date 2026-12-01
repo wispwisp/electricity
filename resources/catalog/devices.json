@@ -38,11 +38,11 @@
       "protection": {"timeConstant": 73},
       "designation": "QD",
       "name": "Residual current device (RCD)",
-      "description": "Turns the power off when current leaks to earth, for example through a person. Does not protect against overload.",
+      "description": "Turns the power off when current leaks to earth, for example through a person. Does not protect against overload. Type A also catches leaks from washing machines and other electronics; type AC is the simpler kind.",
       "allowedValues": {
         "ratedCurrent": [25, 32, 40, 63],
-        "residualCurrent": [30],
-        "rcdType": ["A"]
+        "residualCurrent": [30, 100],
+        "rcdType": ["A", "AC"]
       },
       "variants": [
         {
@@ -63,12 +63,12 @@
                      "curves": {"B": [3, 5], "C": [5, 10], "D": [10, 20]}},
       "designation": "QFD",
       "name": "Residual current circuit breaker (RCBO)",
-      "description": "Breaker and RCD in one device: turns off on overload, short circuit and current leakage.",
+      "description": "Breaker and RCD in one device: turns off on overload, short circuit and current leakage. Type A also catches leaks from washing machines and other electronics; type AC is the simpler kind.",
       "allowedValues": {
         "curve": ["B", "C", "D"],
         "ratedCurrent": [6, 10, 16, 20, 25, 32],
         "residualCurrent": [30],
-        "rcdType": ["A"]
+        "rcdType": ["A", "AC"]
       },
       "variants": [
         {
