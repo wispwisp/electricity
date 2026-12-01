@@ -6,6 +6,10 @@
 #include <QJsonDocument>
 #include <QSet>
 
+#include <algorithm>
+#include <climits>
+#include <cmath>
+
 const DeviceVariant *DeviceType::variant(QStringView poles) const
 {
     for (const DeviceVariant &v : variants) {
@@ -38,6 +42,15 @@ const LoadType *Catalog::loadType(QStringView id) const
     for (const LoadType &l : loads) {
         if (l.id == id)
             return &l;
+    }
+    return nullptr;
+}
+
+const BusbarType *Catalog::busbar(QStringView id) const
+{
+    for (const BusbarType &b : busbars) {
+        if (b.id == id)
+            return &b;
     }
     return nullptr;
 }
@@ -351,6 +364,19 @@ void loadDevices(const QJsonObject &root, Catalog &catalog, QStringList &errors)
         catalog.bars << bar;
     }
     ids.clear();
+    for (const auto &bv : root.value("busbars").toArray()) {
+        const QJsonObject o = bv.toObject();
+        const BusbarType busbar{ o.value("id").toString(), o.value("name").toString(),
+                                 o.value("description").toString(), o.value("picture").toString() };
+        checkUnique(ids, busbar.id, errors);
+        const QString where = u"busbar %1"_s.arg(busbar.id);
+        requireText(busbar.id, u"id"_s, where, errors);
+        requireText(busbar.name, u"name"_s, where, errors);
+        requireText(busbar.description, u"description"_s, where, errors);
+        requireText(busbar.picture, u"picture"_s, where, errors);
+        catalog.busbars << busbar;
+    }
+    ids.clear();
     for (const auto &sv : root.value("supplies").toArray()) {
         const QJsonObject o = sv.toObject();
         SupplyType supply{ o.value("id").toString(), o.value("picture").toString(), {}, {}, 0 };
@@ -418,6 +444,8 @@ void loadPresets(const QJsonObject &root, Catalog &catalog, QStringList &errors)
         preset.type = o.value("type").toString();
         preset.poles = o.value("poles").toString();
         preset.parameters = o.value("parameters").toObject();
+        preset.busbar = o.value("busbar").toString();
+        preset.engineering = o.value("engineering").toBool();
         checkUnique(ids, preset.id, errors);
         const QString where = u"preset %1"_s.arg(preset.id);
         requireText(preset.id, u"id"_s, where, errors);
@@ -429,10 +457,59 @@ void loadPresets(const QJsonObject &root, Catalog &catalog, QStringList &errors)
             if (*preset.wireSection <= 0)
                 errors << u"%1: wireSection must be positive"_s.arg(where);
         }
-        if (const DeviceType *type
-            = checkTypeAndPoles(catalog, preset.type, preset.poles, where, errors))
+        if (o.contains("busbar")) {
+            if (!preset.type.isEmpty() || !preset.poles.isEmpty() || o.contains("parameters")
+                || o.contains("wireSection"))
+                errors << u"%1: a busbar preset has no type, poles, parameters or wire section"_s
+                                  .arg(where);
+            if (!catalog.busbar(preset.busbar))
+                errors << u"%1: unknown busbar type %2"_s.arg(where, preset.busbar);
+        } else if (const DeviceType *type
+                   = checkTypeAndPoles(catalog, preset.type, preset.poles, where, errors)) {
             checkParameters(preset.parameters, *type, where, errors);
+        }
         catalog.presets << preset;
+    }
+}
+
+bool isWholeNumber(const QJsonValue &value, int min, int max)
+{
+    const double number = value.toDouble();
+    return value.isDouble() && number == std::floor(number) && number >= min && number <= max;
+}
+
+// Checks a product's type and the poles and parameters that type allows.
+void checkProductType(const Catalog &catalog, const Product &product, const QString &where,
+                      QStringList &errors)
+{
+    if (catalog.deviceType(product.type)) {
+        if (const DeviceType *type
+            = checkTypeAndPoles(catalog, product.type, product.poles, where, errors))
+            checkParameters(product.parameters, *type, where, errors);
+        return;
+    }
+    const auto enclosure = std::ranges::find(catalog.enclosures, product.type, &EnclosureType::id);
+    const LoadType *load = catalog.loadType(product.type);
+    const bool socket = load && load->inPartsList && !load->places.isEmpty();
+    const bool lamp = load && load->inPartsList && load->places.isEmpty();
+    const BusbarType *busbar = catalog.busbar(product.type);
+    if (enclosure == catalog.enclosures.end() && !socket && !lamp && !busbar) {
+        errors << u"%1: unknown product type %2"_s.arg(where, product.type);
+        return;
+    }
+    if (!product.poles.isEmpty())
+        errors << u"%1: has no poles"_s.arg(where);
+    if (lamp) {
+        if (product.parameters.size() != 1
+            || !isWholeNumber(product.parameters.value("power"), 1, MaxLoadPower))
+            errors << u"%1: power must be an integer 1 to %2"_s.arg(where,
+                                                                    QString::number(MaxLoadPower));
+    } else if (busbar) {
+        if (product.parameters.size() != 1
+            || !isWholeNumber(product.parameters.value("modules"), 2, INT_MAX))
+            errors << u"%1: modules must be an integer of at least 2"_s.arg(where);
+    } else if (!product.parameters.isEmpty()) {
+        errors << u"%1: has no parameters"_s.arg(where);
     }
 }
 
@@ -472,9 +549,7 @@ void loadProducts(const QJsonObject &root, Catalog &catalog, QStringList &errors
             if (keys.contains(key))
                 errors << u"duplicate product %1 %2"_s.arg(product.brand, product.model);
             keys.insert(key);
-            if (const DeviceType *type
-                = checkTypeAndPoles(catalog, product.type, product.poles, where, errors))
-                checkParameters(product.parameters, *type, where, errors);
+            checkProductType(catalog, product, where, errors);
             catalog.products << product;
         }
     }
@@ -537,8 +612,8 @@ void loadLoads(const QJsonObject &root, Catalog &catalog, QStringList &errors)
                 errors << u"%1: terminals must be L, N and PE with matching roles"_s.arg(where);
             requireText(load.caption, u"caption"_s, where, errors);
         }
-        if (isSocket && load.places.size() != 2)
-            errors << u"%1: a socket needs two places"_s.arg(where);
+        if (isSocket && (load.places.isEmpty() || load.places.size() > 2))
+            errors << u"%1: a socket needs one or two places"_s.arg(where);
         catalog.loads << load;
     }
 }
@@ -555,10 +630,11 @@ CatalogLoad loadCatalog(const CatalogSources &sources)
         loadEnclosures(*root, load.catalog, load.errors);
     if (const auto root = parseFile(sources.presets, u"presets.json"_s, load.errors))
         loadPresets(*root, load.catalog, load.errors);
-    if (const auto root = parseFile(sources.products, u"products.json"_s, load.errors))
-        loadProducts(*root, load.catalog, load.errors);
+    // Loads load before products: a product's type may be a load.
     if (const auto root = parseFile(sources.loads, u"loads.json"_s, load.errors))
         loadLoads(*root, load.catalog, load.errors);
+    if (const auto root = parseFile(sources.products, u"products.json"_s, load.errors))
+        loadProducts(*root, load.catalog, load.errors);
     return load;
 }
 

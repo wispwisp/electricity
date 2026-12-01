@@ -48,7 +48,9 @@ CatalogSources fixture()
             }]
         }],
         "bars": [{"id": "nbar", "picture": "nbar.svg", "pitch": 9, "terminal": {"x": 4.5, "y": 8},
-                  "role": "N"}]
+                  "role": "N"}],
+        "busbars": [{"id": "comb-1p", "name": "Comb busbar", "description": "Joins breakers.",
+                     "picture": "comb-1p.svg"}]
     })json";
     s.enclosures = R"json({
         "schemaVersion": 1,
@@ -60,7 +62,12 @@ CatalogSources fixture()
         "schemaVersion": 1,
         "presets": [{"id": "breaker-1p-c16", "group": "Protection", "name": "Breaker 1P C16",
                      "purpose": "sockets", "type": "breaker", "poles": "1P",
-                     "parameters": {"curve": "C", "ratedCurrent": 16}, "wireSection": 2.5}]
+                     "parameters": {"curve": "C", "ratedCurrent": 16}, "wireSection": 2.5},
+                    {"id": "breaker-1p-c10", "group": "Protection", "name": "Breaker 1P C10",
+                     "purpose": "lighting", "type": "breaker", "poles": "1P",
+                     "parameters": {"curve": "C", "ratedCurrent": 10}, "engineering": true},
+                    {"id": "comb-busbar-1p", "group": "Protection", "name": "Comb busbar",
+                     "purpose": "joins breakers", "busbar": "comb-1p"}]
     })json";
     s.products = R"json({
         "schemaVersion": 1,
@@ -69,6 +76,22 @@ CatalogSources fixture()
             "source": {"url": "https:\/\/example.com/b", "accessed": "2026-11-20"},
             "products": [{"model": "B16 1P", "article": "A-16", "poles": "1P",
                           "parameters": {"curve": "C", "ratedCurrent": 16}}]
+        }, {
+            "brand": "Acme", "series": "Boxes", "type": "enclosure-12",
+            "source": {"url": "https:\/\/example.com/e", "accessed": "2026-11-20"},
+            "products": [{"model": "Box 12", "article": "E-12"}]
+        }, {
+            "brand": "Acme", "series": "Sockets", "type": "socket1",
+            "source": {"url": "https:\/\/example.com/s", "accessed": "2026-11-20"},
+            "products": [{"model": "S1", "article": "S-1"}]
+        }, {
+            "brand": "Acme", "series": "Lamps", "type": "lamp",
+            "source": {"url": "https:\/\/example.com/l", "accessed": "2026-11-20"},
+            "products": [{"model": "L12", "article": "L-12", "parameters": {"power": 12}}]
+        }, {
+            "brand": "Acme", "series": "Combs", "type": "comb-1p",
+            "source": {"url": "https:\/\/example.com/c", "accessed": "2026-11-20"},
+            "products": [{"model": "C12", "article": "C-12", "parameters": {"modules": 12}}]
         }]
     })json";
     s.loads = R"json({
@@ -76,6 +99,7 @@ CatalogSources fixture()
         "loads": [
             {"id": "lamp", "name": "Ceiling lamp", "description": "A lamp.", "caption": "Lamp",
              "picture": "lamp.svg", "width": 36, "height": 36, "power": 10, "burnsOnSurge": true,
+             "partsList": true,
              "terminals": [{"name": "L", "x": 9, "y": 4.5, "role": "L"},
                            {"name": "N", "x": 18, "y": 4.5, "role": "N"},
                            {"name": "PE", "x": 27, "y": 4.5, "role": "PE"}]},
@@ -85,6 +109,13 @@ CatalogSources fixture()
                            {"name": "N", "x": 27, "y": 4.5, "role": "N"},
                            {"name": "PE", "x": 40.5, "y": 4.5, "role": "PE"}],
              "places": [{"x": 4.5, "y": 40.5}, {"x": 49.5, "y": 40.5}]},
+            {"id": "socket1", "name": "Single socket", "description": "A socket.",
+             "caption": "Socket", "picture": "socket1.svg", "width": 27, "height": 27,
+             "partsList": true,
+             "terminals": [{"name": "L", "x": 4.5, "y": 4.5, "role": "L"},
+                           {"name": "N", "x": 13.5, "y": 4.5, "role": "N"},
+                           {"name": "PE", "x": 22.5, "y": 4.5, "role": "PE"}],
+             "places": [{"x": 13.5, "y": 40.5}]},
             {"id": "kettle", "name": "Kettle", "description": "An appliance.",
              "picture": "kettle.svg", "width": 36, "height": 36, "power": 2000, "plugsIn": true}
         ]
@@ -241,6 +272,10 @@ class TestCatalog : public QObject
     Q_OBJECT
 private slots:
     void loadsValidCatalog();
+    void loadsBusbarsAndBusbarPresets();
+    void loadsEngineeringPresets();
+    void loadsOnePlaceSocket();
+    void loadsProductsOfEveryKind();
     void loadsDeviceContacts();
     void loadsVoltageRelayAndLinks();
     void rejectsInvalidCatalog_data();
@@ -295,6 +330,54 @@ void TestCatalog::loadsValidCatalog()
     QCOMPARE(product.type, QStringLiteral("breaker"));
     QCOMPARE(product.sourceUrl, QStringLiteral("https://example.com/b"));
     QCOMPARE(product.accessed, QDate(2026, 11, 20));
+}
+
+void TestCatalog::loadsBusbarsAndBusbarPresets()
+{
+    const CatalogLoad load = loadCatalog(fixture());
+    QVERIFY2(load.errors.isEmpty(), qPrintable(load.errors.join(u'\n')));
+    const BusbarType *comb = load.catalog.busbar(u"comb-1p");
+    QVERIFY(comb && !load.catalog.busbar(u"comb-3p"));
+    QCOMPARE(comb->picture, QStringLiteral("comb-1p.svg"));
+    const auto preset = std::ranges::find(load.catalog.presets, u"comb-busbar-1p"_s, &Preset::id);
+    QVERIFY(preset != load.catalog.presets.end());
+    QCOMPARE(preset->busbar, QStringLiteral("comb-1p"));
+    QVERIFY(preset->type.isEmpty());
+}
+
+void TestCatalog::loadsEngineeringPresets()
+{
+    const CatalogLoad load = loadCatalog(fixture());
+    QVERIFY2(load.errors.isEmpty(), qPrintable(load.errors.join(u'\n')));
+    for (const Preset &preset : load.catalog.presets)
+        QCOMPARE(preset.engineering, preset.id == u"breaker-1p-c10");
+}
+
+void TestCatalog::loadsOnePlaceSocket()
+{
+    const CatalogLoad load = loadCatalog(fixture());
+    QVERIFY2(load.errors.isEmpty(), qPrintable(load.errors.join(u'\n')));
+    const LoadType *socket = load.catalog.loadType(u"socket1");
+    QVERIFY(socket);
+    QCOMPARE(socket->places.size(), 1);
+}
+
+void TestCatalog::loadsProductsOfEveryKind()
+{
+    const CatalogLoad load = loadCatalog(fixture());
+    QVERIFY2(load.errors.isEmpty(), qPrintable(load.errors.join(u'\n')));
+    const auto product = [&](const QString &type) -> const Product * {
+        const auto it = std::ranges::find(load.catalog.products, type, &Product::type);
+        return it == load.catalog.products.end() ? nullptr : &*it;
+    };
+    QVERIFY(product(u"enclosure-12"_s));
+    QVERIFY(product(u"socket1"_s));
+    const Product *lamp = product(u"lamp"_s);
+    QVERIFY(lamp);
+    QCOMPARE(lamp->parameters, (QJsonObject{ { "power", 12 } }));
+    const Product *comb = product(u"comb-1p"_s);
+    QVERIFY(comb);
+    QCOMPARE(comb->parameters, (QJsonObject{ { "modules", 12 } }));
 }
 
 void TestCatalog::loadsDeviceContacts()
@@ -683,6 +766,107 @@ void TestCatalog::rejectsInvalidCatalog_data()
             },
             u"supply s: duplicate terminal L"_s);
     row(
+            "busbar preset with a type",
+            [](CatalogSources &s) {
+                s.presets = patched(s.presets, [](QJsonObject &root) {
+                    QJsonArray presets = root.value("presets").toArray();
+                    QJsonObject comb = presets.at(2).toObject();
+                    comb["type"] = "breaker";
+                    presets.replace(2, comb);
+                    root["presets"] = presets;
+                });
+            },
+            u"preset comb-busbar-1p: a busbar preset has no type, poles, parameters or wire "
+            "section"_s);
+    row(
+            "busbar preset with unknown busbar",
+            [](CatalogSources &s) {
+                s.presets = patched(s.presets, [](QJsonObject &root) {
+                    QJsonArray presets = root.value("presets").toArray();
+                    QJsonObject comb = presets.at(2).toObject();
+                    comb["busbar"] = "comb-9p";
+                    presets.replace(2, comb);
+                    root["presets"] = presets;
+                });
+            },
+            u"preset comb-busbar-1p: unknown busbar type comb-9p"_s);
+    row(
+            "busbar type without picture",
+            [](CatalogSources &s) {
+                s.devices = patchedFirst(s.devices, u"busbars"_s,
+                                         [](QJsonObject &b) { b.remove("picture"); });
+            },
+            u"busbar comb-1p: missing picture"_s);
+    row(
+            "socket with three places",
+            [](CatalogSources &s) {
+                s.loads = patched(s.loads, [](QJsonObject &root) {
+                    QJsonArray loads = root.value("loads").toArray();
+                    QJsonObject socket = loads.at(1).toObject();
+                    QJsonArray places = socket.value("places").toArray();
+                    places.append(places.at(0));
+                    socket["places"] = places;
+                    loads.replace(1, socket);
+                    root["loads"] = loads;
+                });
+            },
+            u"load socket: a socket needs one or two places"_s);
+    row(
+            "lamp product without power",
+            [](CatalogSources &s) {
+                s.products = patched(s.products, [](QJsonObject &root) {
+                    QJsonArray series = root.value("series").toArray();
+                    QJsonObject lamps = series.at(3).toObject();
+                    QJsonArray products = lamps.value("products").toArray();
+                    QJsonObject product = products.at(0).toObject();
+                    product.remove("parameters");
+                    products.replace(0, product);
+                    lamps["products"] = products;
+                    series.replace(3, lamps);
+                    root["series"] = series;
+                });
+            },
+            u"product Acme L12: power must be an integer 1 to 15000"_s);
+    row(
+            "busbar product with one module",
+            [](CatalogSources &s) {
+                s.products = patched(s.products, [](QJsonObject &root) {
+                    QJsonArray series = root.value("series").toArray();
+                    QJsonObject combs = series.at(4).toObject();
+                    QJsonArray products = combs.value("products").toArray();
+                    QJsonObject product = products.at(0).toObject();
+                    product["parameters"] = QJsonObject{ { "modules", 1 } };
+                    products.replace(0, product);
+                    combs["products"] = products;
+                    series.replace(4, combs);
+                    root["series"] = series;
+                });
+            },
+            u"product Acme C12: modules must be an integer of at least 2"_s);
+    row(
+            "enclosure product with parameters",
+            [](CatalogSources &s) {
+                s.products = patched(s.products, [](QJsonObject &root) {
+                    QJsonArray series = root.value("series").toArray();
+                    QJsonObject boxes = series.at(1).toObject();
+                    QJsonArray products = boxes.value("products").toArray();
+                    QJsonObject product = products.at(0).toObject();
+                    product["parameters"] = QJsonObject{ { "x", 1 } };
+                    products.replace(0, product);
+                    boxes["products"] = products;
+                    series.replace(1, boxes);
+                    root["series"] = series;
+                });
+            },
+            u"product Acme Box 12: has no parameters"_s);
+    row(
+            "unknown product type",
+            [](CatalogSources &s) {
+                s.products = patchedFirst(s.products, u"series"_s,
+                                          [](QJsonObject &series) { series["type"] = "kettle"; });
+            },
+            u"product Acme B16 1P: unknown product type kettle"_s);
+    row(
             "no rows",
             [](CatalogSources &s) {
                 s.enclosures = patchedFirst(s.enclosures, u"enclosures"_s,
@@ -954,14 +1138,14 @@ void TestCatalog::rejectsInvalidLoads_data()
         u"load lamp: terminals must be L, N and PE with matching roles"_s);
     row("missing caption", load(u"lamp"_s, [](QJsonObject &o) { o["caption"] = ""; }),
         u"load lamp: missing caption"_s);
-    row("one place",
+    row("no places",
         load(u"socket"_s,
              [](QJsonObject &o) {
                  QJsonArray places = o.value("places").toArray();
-                 places.removeLast();
+                 places = QJsonArray();
                  o["places"] = places;
              }),
-        u"load socket: a socket needs two places"_s);
+        u"load socket: a socket needs one or two places"_s);
     row(
             "duplicate load", [](CatalogSources &s) { s.loads = appendCopy(s.loads, u"loads"_s); },
             u"duplicate id lamp"_s);

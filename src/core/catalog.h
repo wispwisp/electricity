@@ -125,11 +125,19 @@ struct LoadType
     QList<QPointF> places;         // the socket's two plug places; empty for other loads
 };
 
+struct BusbarType
+{
+    QString id, name, description;
+    QString picture; // one module's cell, tiled along the busbar
+};
+
 struct Preset
 {
     QString id, group, name, purpose, type, poles;
     QJsonObject parameters;
     std::optional<double> wireSection;
+    QString busbar;           // a busbar type id; empty for a device preset
+    bool engineering = false; // shown only with engineering details on
 };
 
 struct Product
@@ -157,12 +165,14 @@ struct Catalog
     QList<Preset> presets;
     QList<Product> products;
     QList<LoadType> loads;
+    QList<BusbarType> busbars;
     double wireTimeConstant = 0; // s
     QList<WireRating> wireRatings;
     QList<WireRating> aluminiumRatings;
     [[nodiscard]] const DeviceType *deviceType(QStringView id) const; // nullptr if absent
     [[nodiscard]] const SupplyType *supply(QStringView id) const;     // nullptr if absent
     [[nodiscard]] const LoadType *loadType(QStringView id) const;     // nullptr if absent
+    [[nodiscard]] const BusbarType *busbar(QStringView id) const;     // nullptr if absent
     [[nodiscard]] double ampacity(double section,
                                   Material material
                                   = Material::Copper) const; // A; 0 if the section has none

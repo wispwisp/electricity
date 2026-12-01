@@ -4,7 +4,6 @@
 #include <QJsonArray>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 
 using namespace Qt::StringLiterals;
@@ -737,12 +736,15 @@ bool Project::keepsLoadsClear(QStringView enclosureId, const QStringList &movedL
 
 QStringList Project::pluggedInto(QStringView socketId) const
 {
-    std::array<QStringList, 2> ids;
+    QMap<int, QStringList> byPlace;
     for (const PlacedLoad &l : m_loads) {
-        if (l.socket == socketId && (l.place == 1 || l.place == 2))
-            ids[l.place - 1] << l.id;
+        if (l.socket == socketId && l.place >= 1)
+            byPlace[l.place] << l.id;
     }
-    return ids[0] + ids[1];
+    QStringList all;
+    for (const QStringList &ids : byPlace)
+        all += ids;
+    return all;
 }
 
 LoadPlacement Project::loadPlacement(const PlacedLoad &load) const
@@ -757,7 +759,7 @@ LoadPlacement Project::loadPlacement(const PlacedLoad &load) const
         const PlacedLoad *socket = this->load(load.socket);
         const LoadType *socketType = socket ? m_catalog.loadType(socket->type) : nullptr;
         if (!type->plugsIn || !socketType || socketType->places.isEmpty() || load.place < 1
-            || load.place > 2)
+            || load.place > socketType->places.size())
             return LoadPlacement::Invalid;
         const bool taken = std::ranges::any_of(m_loads, [&](const PlacedLoad &l) {
             return l.id != load.id && l.socket == load.socket && l.place == load.place;

@@ -51,6 +51,7 @@ private slots:
     void placement_data();
     void placement();
     void plugsAppliancesIntoSocketPlaces();
+    void plugsIntoOnePlaceSocket();
     void movingSocketCarriesItsAppliances();
     void loadTerminalsAreWireTerminals();
     void removingLoadRemovesItsWires();
@@ -221,6 +222,27 @@ void TestLoads::plugsAppliancesIntoSocketPlaces()
     kettle.position = { 400, 0 };
     QVERIFY(m_project->updateLoad(kettle));
     QCOMPARE(m_project->pluggedInto(u"l1"), QStringList({ u"l3"_s }));
+}
+
+void TestLoads::plugsIntoOnePlaceSocket()
+{
+    Catalog catalog = embeddedCatalog();
+    LoadType single = *catalog.loadType(u"socket");
+    single.id = u"single-socket"_s;
+    single.places = { single.places.first() };
+    catalog.loads << single;
+    Project project(catalog);
+    project.addLoad(loadFromType(single, { 0, 300 }));
+    const LoadType &kettle = *catalog.loadType(u"kettle");
+    PlacedLoad first = loadFromType(kettle, {});
+    first.socket = u"l1"_s;
+    first.place = 1;
+    PlacedLoad second = first;
+    second.place = 2;
+    QCOMPARE(project.loadPlacement(first), LoadPlacement::Fits);
+    QCOMPARE(project.loadPlacement(second), LoadPlacement::Invalid);
+    QCOMPARE(project.addLoad(first), u"l2"_s);
+    QCOMPARE(project.pluggedInto(u"l1"), QStringList({ u"l2"_s }));
 }
 
 void TestLoads::movingSocketCarriesItsAppliances()
