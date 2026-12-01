@@ -432,12 +432,14 @@ MainWindow::MainWindow(QWidget *parent)
     m_engineeringDetailsAction->setCheckable(true);
     m_engineeringDetailsAction->setChecked(Settings::savedEngineeringDetails());
     m_properties->setEngineeringDetails(m_engineeringDetailsAction->isChecked());
+    m_palette->setEngineeringDetails(m_engineeringDetailsAction->isChecked());
     m_scene->setSupplySelectable(m_engineeringDetailsAction->isChecked());
     showResults(m_engineeringDetailsAction->isChecked());
     connect(m_engineeringDetailsAction, &QAction::toggled, this, [this](bool shown) {
         Settings::saveEngineeringDetails(shown);
         m_scene->setSupplySelectable(shown);
         m_properties->setEngineeringDetails(shown);
+        m_palette->setEngineeringDetails(shown);
         showResults(shown);
     });
 

@@ -63,34 +63,21 @@ PaletteWidget::PaletteWidget(const Catalog &catalog, QWidget *parent)
     setIndentation(8);
 
     QHash<QString, QTreeWidgetItem *> groups;
-    QFont bold = font();
-    bold.setBold(true);
-    const auto addGroup = [this, &bold](const QString &name) {
-        auto *group = new QTreeWidgetItem(this);
-        group->setFlags(Qt::ItemIsEnabled);
-        group->setFont(0, bold);
-        group->setData(0, Qt::UserRole + 1, name);
-        group->setExpanded(true);
-        return group;
-    };
     for (const Preset &preset : m_catalog.presets) {
         if (preset.engineering)
             continue;
         QTreeWidgetItem *&group = groups[preset.group];
-        if (!group)
-            group = addGroup(preset.group);
-        auto *item = new QTreeWidgetItem(group);
-        item->setFlags(Qt::ItemIsEnabled);
-        item->setData(0, PresetIdRole, preset.id);
-        const DeviceType *type = m_catalog.deviceType(preset.type);
-        const DeviceVariant *variant = type ? type->variant(preset.poles) : nullptr;
-        if (variant)
-            item->setIcon(0,
-                          QIcon(iconCell(picturePath(variant->picture), devicePixelRatioF(),
-                                         iconSize())));
+        if (!group) {
+            group = newGroup(preset.group);
+            addTopLevelItem(group);
+            group->setExpanded(true);
+        }
+        addPresetItem(group, preset);
     }
     if (!m_catalog.loads.isEmpty()) {
-        QTreeWidgetItem *group = addGroup(QStringLiteral("Loads"));
+        QTreeWidgetItem *group = newGroup(QStringLiteral("Loads"));
+        addTopLevelItem(group);
+        group->setExpanded(true);
         for (const LoadType &type : m_catalog.loads) {
             auto *item = new QTreeWidgetItem(group);
             item->setFlags(Qt::ItemIsEnabled);
@@ -100,6 +87,53 @@ PaletteWidget::PaletteWidget(const Catalog &catalog, QWidget *parent)
                                          iconSize())));
         }
     }
+    retranslate();
+}
+
+QTreeWidgetItem *PaletteWidget::newGroup(const QString &name)
+{
+    QFont bold = font();
+    bold.setBold(true);
+    auto *group = new QTreeWidgetItem;
+    group->setFlags(Qt::ItemIsEnabled);
+    group->setFont(0, bold);
+    group->setData(0, Qt::UserRole + 1, name);
+    return group;
+}
+
+void PaletteWidget::addPresetItem(QTreeWidgetItem *group, const Preset &preset)
+{
+    auto *item = new QTreeWidgetItem(group);
+    item->setFlags(Qt::ItemIsEnabled);
+    item->setData(0, PresetIdRole, preset.id);
+    const DeviceType *type = m_catalog.deviceType(preset.type);
+    const DeviceVariant *variant = type ? type->variant(preset.poles) : nullptr;
+    if (variant)
+        item->setIcon(
+                0, QIcon(iconCell(picturePath(variant->picture), devicePixelRatioF(), iconSize())));
+}
+
+// The engineering presets form one group right after the first one, Protection.
+void PaletteWidget::setEngineeringDetails(bool shown)
+{
+    if (shown == (m_engineeringGroup != nullptr))
+        return;
+    if (!shown) {
+        delete m_engineeringGroup;
+        m_engineeringGroup = nullptr;
+        return;
+    }
+    for (const Preset &preset : m_catalog.presets) {
+        if (!preset.engineering)
+            continue;
+        if (!m_engineeringGroup)
+            m_engineeringGroup = newGroup(preset.group);
+        addPresetItem(m_engineeringGroup, preset);
+    }
+    if (!m_engineeringGroup)
+        return;
+    insertTopLevelItem(1, m_engineeringGroup);
+    m_engineeringGroup->setExpanded(true);
     retranslate();
 }
 

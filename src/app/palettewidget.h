@@ -23,6 +23,8 @@ public:
     explicit PaletteWidget(const Catalog &catalog, QWidget *parent = nullptr);
     // The entry of a preset or load type, scrolled into view; viewport coordinates; empty if none.
     QRect entryRect(const QString &id);
+    // Shows or hides the group of presets that only the engineering details bring.
+    void setEngineeringDetails(bool shown);
     [[nodiscard]] QStringList mimeTypes() const override;
     // the first preset or load item's id; nullptr if there is none
     [[nodiscard]] QMimeData *mimeData(const QList<QTreeWidgetItem *> &items) const override;
@@ -34,10 +36,13 @@ protected:
 
 private:
     void retranslate();
+    [[nodiscard]] QTreeWidgetItem *newGroup(const QString &name);
+    void addPresetItem(QTreeWidgetItem *group, const Preset &preset);
     [[nodiscard]] QString toolTipFor(const Preset &preset) const;
     void dragItem(QTreeWidgetItem *item);
 
     const Catalog &m_catalog;
-    QTreeWidgetItem *m_pressedItem = nullptr; // under a left press that may become a drag
+    QTreeWidgetItem *m_engineeringGroup = nullptr; // in the tree only while shown
+    QTreeWidgetItem *m_pressedItem = nullptr;      // under a left press that may become a drag
     QPoint m_pressPos;
 };

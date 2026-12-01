@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/appsetup.h"
+#include "app/canvasview.h"
+#include "app/editorscene.h"
 #include "app/language.h"
 #include "app/mainwindow.h"
 #include "app/palettewidget.h"
@@ -11,10 +13,12 @@
 #include "screenshot.h"
 #include "testsettings.h"
 
+#include <QAction>
 #include <QApplication>
 #include <QDrag>
 #include <QFontMetrics>
 #include <QHelpEvent>
+#include <QLabel>
 #include <QMenu>
 #include <QMimeData>
 #include <QTest>
@@ -54,6 +58,7 @@ class TestPalette : public QObject
     Q_OBJECT
 private slots:
     void initTestCase();
+    void cleanup();
     void showsProtectionPresetsWithTooltips();
     void switchesLanguageAndTheme();
     void textFitsInEveryLanguage();
@@ -61,6 +66,8 @@ private slots:
     void showsLoadsGroup();
     void providesLoadDragData();
     void loadTextsFitInEveryLanguage();
+    void moreGroupOnlyWithEngineeringDetails();
+    void placedMorePresetStaysWhenDetailsTurnOff();
 };
 
 void TestPalette::initTestCase()
@@ -68,6 +75,11 @@ void TestPalette::initTestCase()
     useTemporarySettings();
     Settings::saveLanguage(Language::English);
     setupApplication(*qApp);
+}
+
+void TestPalette::cleanup()
+{
+    Settings::saveEngineeringDetails(false); // a failed test must not leak the setting
 }
 
 void TestPalette::showsProtectionPresetsWithTooltips()
@@ -311,4 +323,77 @@ void TestPalette::loadTextsFitInEveryLanguage()
 }
 
 QTEST_MAIN(TestPalette)
+void TestPalette::moreGroupOnlyWithEngineeringDetails()
+{
+    const QStringList moreIds{ "breaker-1p-b16", "breaker-1p-d16", "rcd-2p-63-100-ac",
+                               "rcd-2p-40-30-ac" };
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *tree = window.findChild<QTreeWidget *>("paletteTree");
+    QVERIFY(tree);
+    auto *action = window.findChild<QAction *>("engineeringDetailsAction");
+    QVERIFY(action);
+    QVERIFY(!action->isChecked());
+    QCOMPARE(tree->topLevelItemCount(), 2);
+    QCOMPARE(tree->topLevelItem(0)->text(0), QStringLiteral("Protection"));
+    QCOMPARE(tree->topLevelItem(1)->text(0), QStringLiteral("Loads"));
+    for (const QString &id : moreIds)
+        QVERIFY(!presetItem(tree, id));
+
+    action->trigger();
+    QCOMPARE(tree->topLevelItemCount(), 3);
+    QCOMPARE(tree->topLevelItem(0)->text(0), QStringLiteral("Protection"));
+    QTreeWidgetItem *more = tree->topLevelItem(1);
+    QCOMPARE(more->text(0), QStringLiteral("More"));
+    QCOMPARE(tree->topLevelItem(2)->text(0), QStringLiteral("Loads"));
+    QVERIFY(more->isExpanded());
+    QCOMPARE(more->childCount(), int(moreIds.size()));
+    for (int i = 0; i < moreIds.size(); ++i) {
+        QTreeWidgetItem *item = more->child(i);
+        QCOMPARE(item->data(0, PaletteWidget::PresetIdRole).toString(), moreIds[i]);
+        QVERIFY(!item->icon(0).isNull());
+        QCOMPARE(item->icon(0).actualSize(tree->iconSize()), tree->iconSize());
+        QVERIFY(item->text(0).contains(QLatin1Char('\n')));
+        QVERIFY(item->toolTip(0).startsWith(QStringLiteral("<b>")));
+        QVERIFY(item->toolTip(0).contains(QStringLiteral("</b><br>")));
+    }
+    QVERIFY(presetItem(tree, "breaker-1p-b16")->toolTip(0).contains("Usual wire"));
+    QVERIFY(saveScreenshot(window, "tst_palette", "more"));
+
+    action->trigger();
+    QCOMPARE(tree->topLevelItemCount(), 2);
+    QCOMPARE(tree->topLevelItem(1)->text(0), QStringLiteral("Loads"));
+    for (const QString &id : moreIds)
+        QVERIFY(!presetItem(tree, id));
+}
+
+void TestPalette::placedMorePresetStaysWhenDetailsTurnOff()
+{
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *tree = window.findChild<PaletteWidget *>("paletteTree");
+    auto *canvas = window.findChild<CanvasView *>("canvasView");
+    QVERIFY(tree);
+    QVERIFY(canvas);
+    auto *scene = qobject_cast<EditorScene *>(canvas->scene());
+    QVERIFY(scene);
+    auto *action = window.findChild<QAction *>("engineeringDetailsAction");
+    action->trigger();
+    const QPoint slot = viewportPoint(canvas, scene->slotRect(0, 4, 1).center());
+    dropPreset(canvas, tree, "breaker-1p-b16", slot);
+    QVERIFY(window.project().device(QStringLiteral("d1")));
+
+    action->trigger();
+    const PlacedDevice *device = window.project().device(QStringLiteral("d1"));
+    QVERIFY(device);
+    QCOMPARE(device->parameters["curve"].toString(), QStringLiteral("B"));
+    QTest::mouseClick(canvas->viewport(), Qt::LeftButton, {}, slot);
+    auto *curve = window.findChild<QLabel *>("curveValueLabel");
+    QVERIFY(curve);
+    QVERIFY(curve->isVisible());
+    QCOMPARE(curve->text(), QStringLiteral("B"));
+}
+
 #include "tst_palette.moc"
