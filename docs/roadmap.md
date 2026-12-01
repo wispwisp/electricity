@@ -30,7 +30,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F13 | Parts list | ☑ |
 | F14 | Panel printout | ☑ |
 | F15 | Single-line diagram | ☑ |
-| F16 | Catalog extension | ☐ |
+| F16 | Catalog extension | ☑ |
 | F17 | Three-phase panels | ☐ |
 | F18 | Release: About, licenses, packaging | ☐ |
 
@@ -379,6 +379,8 @@ English, Russian and Kazakh.
 disconnector, comb busbar, B/D presets and products (curves allowed since
 F12), RCD type AC/A and 100 mA, more loads, more products, full catalog in the
 palette (moved from F12). New SVGs. (The voltage relay moved to F10a.)
+
+Design: [docs/superpowers/specs/2026-12-01-f16-catalog-extension-design.md](superpowers/specs/2026-12-01-f16-catalog-extension-design.md); decisions in [0039](adr/0039-catalog-extension.md).
 
 **Scenario test:** a B16 trips on a short at a lower current than a C16
 would; a 50 mA leakage trips a 30 mA RCD and not a 100 mA one.
