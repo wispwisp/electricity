@@ -179,6 +179,7 @@ private slots:
     void partsListStepWithListAlreadyOpen();
     void nextOnPartsListStepOpensTheList();
     void roadmapScenarioWalksTheTutorial();
+    void busbarDropAsksTheTutorialFirst();
     void scenarioInKazakhAndEnglish();
 
 private:
@@ -1828,6 +1829,25 @@ void TestTutorial::roadmapScenarioWalksTheTutorial()
     QCOMPARE(project.devices().last().module, 10);
     QVERIFY(window->isWindowModified());
     QVERIFY(saveScreenshot(*window, "f11", "scenario-end"));
+}
+
+// The tutorial refuses a comb busbar before the placement is looked at: on the jumpered breakers
+// the user reads its refusal, not the jumper hint.
+void TestTutorial::busbarDropAsksTheTutorialFirst()
+{
+    QVERIFY(start(16));
+    Project &project = window->project();
+    const PlacedDevice *qf2 = project.device(id(QStringLiteral("QF2")));
+    QVERIFY(qf2);
+    QVERIFY(hasWire(QStringLiteral("QF2:1"), QStringLiteral("QF3:1"), 10));
+    const int wires = int(project.wires().size());
+    dropPreset(canvas, palette, "comb-busbar-1p",
+               viewportPoint(canvas, scene->slotRect(qf2->row, qf2->module, 1).center()));
+    QVERIFY(project.busbars().isEmpty());
+    QCOMPARE(project.wires().size(), wires);
+    QVERIFY(!message().isEmpty());
+    QVERIFY(!message().contains(QStringLiteral("jumpers")));
+    QVERIFY(saveScreenshot(*window, "f16-tutorial", "busbar-refused"));
 }
 
 // Steps 6, 11, 15 and 17 at their start in Kazakh and in English, with every text whole.

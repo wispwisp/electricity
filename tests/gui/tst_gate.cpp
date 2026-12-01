@@ -104,6 +104,7 @@ private slots:
     void dropLoadAsks();
     void gateMovesALoadDrop();
     void movesAsk();
+    void busbarActionsAsk();
     void switchesAsk();
     void testButtonAsks();
     void wireAsksAtBothClicks();
@@ -420,6 +421,57 @@ void TestGate::movesAsk()
     QCOMPARE(project.load(lamp)->position, kLampTopLeft);
 }
 
+void TestGate::busbarActionsAsk()
+{
+    Project &project = window->project();
+    window->setActionGate(&gate);
+    gate.answer = QStringLiteral("refused");
+    const QPoint freeSlot = at(0, 10);
+    dragPresetOver(canvas, palette, "comb-busbar-1p", freeSlot);
+    const auto *preview = dynamic_cast<BusbarItem *>(sceneItem(scene, QStringLiteral("busbarPreview")));
+    QVERIFY(preview);
+    QVERIFY(preview->isRefused());
+    leaveDrag(canvas);
+    drop("comb-busbar-1p", 0, 10);
+    const UserAction *asked = lastAsked(gate, Kind::PlaceBusbar);
+    QVERIFY(asked);
+    QCOMPARE(asked->preset, QStringLiteral("comb-busbar-1p"));
+    QCOMPARE(asked->row, 0);
+    QCOMPARE(asked->module, 10);
+    QVERIFY(project.busbars().isEmpty());
+    QCOMPARE(message(), QStringLiteral("refused"));
+
+    gate.answer.clear();
+    drop("comb-busbar-1p", 0, 10);
+    QCOMPARE(project.busbars().size(), 1);
+    const QString id = project.busbars().first().id;
+    QCOMPARE(project.busbar(id)->module, 10);
+
+    zoomOut();
+    gate.answer = QStringLiteral("refused");
+    const QRectF bar = sceneItem(scene, id)->sceneBoundingRect();
+    mouseDrag(canvas->viewport(), viewportPoint(canvas, bar.center()),
+              viewportPoint(canvas, bar.center() - QPointF(3 * 18, 0)));
+    asked = lastAsked(gate, Kind::MoveBusbar);
+    QVERIFY(asked);
+    QCOMPARE(asked->id, id);
+    QCOMPARE(asked->row, 0);
+    QCOMPARE(asked->module, 7);
+    QCOMPARE(project.busbar(id)->module, 10);
+
+    const auto *item = dynamic_cast<BusbarItem *>(sceneItem(scene, id));
+    QVERIFY(item);
+    mouseDrag(canvas->viewport(),
+              viewportPoint(canvas, item->mapRectToScene(item->endRect(false)).center()),
+              viewportPoint(canvas, item->mapRectToScene(item->endRect(false)).center()
+                                            - QPointF(2 * 18, 0)));
+    asked = lastAsked(gate, Kind::EditBusbar);
+    QVERIFY(asked);
+    QCOMPARE(asked->id, id);
+    QCOMPARE(project.busbar(id)->modules, 2);
+    QCOMPARE(window->undoStack().count(), 1); // only the drop
+}
+
 void TestGate::switchesAsk()
 {
     Project &project = window->project();
@@ -689,6 +741,7 @@ void TestGate::deleteAsks_data()
     QTest::newRow("device") << QStringLiteral("d5") << Kind::DeleteDevice;
     QTest::newRow("wire") << QStringLiteral("w9") << Kind::DeleteWire;
     QTest::newRow("load") << QStringLiteral("l1") << Kind::DeleteLoad;
+    QTest::newRow("busbar") << QStringLiteral("b1") << Kind::DeleteBusbar;
 }
 
 void TestGate::deleteAsks()
@@ -699,6 +752,8 @@ void TestGate::deleteAsks()
     addTutorialDevices(project);
     addTutorialWires(project);
     QCOMPARE(addLoad("ceiling-lamp", QPointF(0, 270)), QStringLiteral("l1"));
+    QCOMPARE(project.addBusbar(Busbar{ {}, QStringLiteral("comb-1p"), 0, 10, 2 }),
+             QStringLiteral("b1"));
     zoomOut();
     select(id);
     window->setActionGate(&gate);
@@ -708,7 +763,7 @@ void TestGate::deleteAsks()
     const UserAction *asked = lastAsked(gate, kind);
     QVERIFY(asked);
     QCOMPARE(asked->id, id);
-    QVERIFY(project.device(id) || project.wire(id) || project.load(id));
+    QVERIFY(project.device(id) || project.wire(id) || project.load(id) || project.busbar(id));
     QCOMPARE(window->undoStack().count(), 0);
     QCOMPARE(message(), QStringLiteral("refused"));
 }

@@ -1201,11 +1201,17 @@ void EditorScene::dropEvent(QGraphicsSceneDragDropEvent *event)
     }
     if (!preset->busbar.isEmpty()) {
         Busbar busbar{ {}, preset->busbar };
-        if (!placeBusbar(busbar, busbarSlot(event->scenePos()))
-            || !allows({ .kind = UserAction::Kind::PlaceBusbar,
+        // The gate is asked before the placement is judged, as for a load.
+        const std::optional<RailSlot> slot = busbarSlot(event->scenePos());
+        if (slot
+            && !allows({ .kind = UserAction::Kind::PlaceBusbar,
                          .preset = preset->id,
-                         .row = busbar.row,
-                         .module = busbar.module })) {
+                         .row = slot->row,
+                         .module = slot->module })) {
+            event->ignore();
+            return;
+        }
+        if (!placeBusbar(busbar, slot)) {
             event->ignore();
             return;
         }
