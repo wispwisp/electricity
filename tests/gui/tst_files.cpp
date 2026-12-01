@@ -648,7 +648,7 @@ void TestFiles::openRefusesDamagedAndNewerFiles()
     const QString damaged = tempPath(QStringLiteral("bad.panel"));
     QVERIFY(writeAll(damaged, "{"));
     QJsonObject json = QJsonDocument::fromJson(writeProject(window->project(), {})).object();
-    json[QStringLiteral("version")] = 3;
+    json[QStringLiteral("version")] = 4;
     const QString newer = tempPath(QStringLiteral("new.panel"));
     QVERIFY(writeAll(newer, QJsonDocument(json).toJson()));
     const QList<PlacedDevice> devices = window->project().devices();

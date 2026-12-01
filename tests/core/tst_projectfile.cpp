@@ -110,6 +110,8 @@ private slots:
     void opensVersion1Fixture();
     void opensVersion1FixtureWithDefaults();
     void opensVersion2Fixture();
+    void opensVersion2Unchanged();
+    void roundTripKeepsBusbars();
     void roundTripKeepsEngineeringValues();
     void relayIsNeverSavedOn();
     void roundTripKeepsRelaySettings();
@@ -161,7 +163,7 @@ void TestProjectFile::writesVersion2Format()
     const QJsonObject o = QJsonDocument::fromJson(writeProject(source, on)).object();
 
     QCOMPARE(o["format"].toString(), u"electricity-panel"_s);
-    QCOMPARE(o["version"].toInt(), 2);
+    QCOMPARE(o["version"].toInt(), 3);
     QCOMPARE(o["supply"].toObject()["type"].toString(), u"supply-1p"_s);
     QCOMPARE(o["enclosures"].toArray().size(), 1);
     QVERIFY(!o.contains(u"view"_s));
@@ -224,7 +226,25 @@ void TestProjectFile::refuses_data()
     row("no version", top(u"version"_s, gone), S::NotPanelFile, "version");
     row("version 0", top(u"version"_s, 0), S::NotPanelFile, "version");
     row("version 1.5", top(u"version"_s, 1.5), S::NotPanelFile, "version");
-    row("newer", top(u"version"_s, 3), S::NewerVersion, "version");
+    row("newer", top(u"version"_s, 4), S::NewerVersion, "version");
+    const QJsonObject bar{
+        { "id", "b1" }, { "type", "comb-1p" }, { "row", 0 }, { "module", 0 }, { "modules", 2 }
+    };
+    const auto withBar = [&](const QString &key, const QJsonValue &value) {
+        QJsonObject o = bar;
+        if (value.isUndefined())
+            o.remove(key);
+        else
+            o[key] = value;
+        return top(u"busbars"_s, QJsonArray{ o });
+    };
+    row("busbar bad id", withBar(u"id"_s, u"x1"_s), S::Refused, "busbars[0]: bad id");
+    row("busbar no row", withBar(u"row"_s, gone), S::Refused,
+        "busbars[0]: missing or malformed field");
+    row("busbar fractional modules", withBar(u"modules"_s, 2.5), S::Refused,
+        "busbars[0]: missing or malformed field");
+    row("busbar unknown type", withBar(u"type"_s, u"nope"_s), S::Refused,
+        "busbars[0]: busbar is not valid here");
     row("unknown supply", top(u"supply"_s, QJsonObject{ { "type", "supply-3p" } }), S::Refused,
         "supply");
     row("two enclosures",
@@ -530,6 +550,51 @@ void TestProjectFile::opensVersion2Fixture()
     QCOMPARE(s.impedance, 1.5);
     QCOMPARE(s.upstreamCurve, u"C"_s);
     QCOMPARE(s.upstreamRating, 40.0);
+}
+
+void TestProjectFile::opensVersion2Unchanged()
+{
+    Project project(embeddedCatalog());
+    QVERIFY(openProject(TEST_DATA_DIR "/v2-engineering.panel"_L1, project).status
+            == OpenResult::Status::Opened);
+    QVERIFY(project.busbars().isEmpty());
+    QCOMPARE(project.devices().size(), 5);
+    QCOMPARE(project.loads().size(), 10);
+    QCOMPARE(project.wires().size(), 27);
+    const QJsonObject o = QJsonDocument::fromJson(writeProject(project, {})).object();
+    QCOMPARE(o["version"].toInt(), 3);
+    QVERIFY(o["busbars"].toArray().isEmpty());
+}
+
+void TestProjectFile::roundTripKeepsBusbars()
+{
+    Project source(embeddedCatalog());
+    QVERIFY(source.setEnclosure(u"enclosure-24"_s));
+    QCOMPARE(source.addDevice(preset("breaker-1p-c16", 0, 0)), u"d1"_s);
+    QCOMPARE(source.addDevice(preset("breaker-1p-c16", 0, 1)), u"d2"_s);
+    QCOMPARE(source.addBusbar(Busbar{ {}, u"comb-1p"_s, 0, 0, 2 }), u"b1"_s);
+    double x = 200;
+    for (const QString &terminal : { u"d1:1"_s, u"d2:1"_s }) {
+        const QString lamp = source.addLoad(load("ceiling-lamp", { x += 200, 500 }));
+        QVERIFY(!lamp.isEmpty());
+        Wire w;
+        w.from = terminal;
+        w.to = terminalId(lamp, u"L"_s);
+        w.section = 1.5;
+        w.length = 5;
+        QVERIFY(!source.addWire(w).isEmpty());
+    }
+
+    const QJsonObject o = QJsonDocument::fromJson(writeProject(source, {})).object();
+    QCOMPARE(o["busbars"].toArray().size(), 1);
+    QCOMPARE(o["busbars"].toArray()[0].toObject()["modules"].toInt(), 2);
+
+    Project copy(embeddedCatalog());
+    const OpenResult r = readProject(writeProject(source, {}), copy);
+    QCOMPARE(r.status, OpenResult::Status::Opened);
+    QCOMPARE(copy.busbars(), source.busbars());
+    compareModels(source, copy);
+    QCOMPARE(copy.addBusbar(Busbar{ {}, u"comb-1p"_s, 0, 2, 2 }), u"b2"_s);
 }
 
 void TestProjectFile::roundTripKeepsEngineeringValues()

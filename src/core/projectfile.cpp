@@ -96,10 +96,15 @@ bool readOptionalNumber(const QJsonObject &o, const QString &key, std::optional<
 // Each turns the JSON object of version v into version v + 1.
 using Upgrade = QJsonObject (*)(const QJsonObject &);
 const std::vector<Upgrade> UpgradeSteps{ [](const QJsonObject &root) {
-    QJsonObject upgraded = root;
-    upgraded[u"version"_s] = 2;
-    return upgraded;
-} };
+                                            QJsonObject upgraded = root;
+                                            upgraded[u"version"_s] = 2;
+                                            return upgraded;
+                                        },
+                                         [](const QJsonObject &root) {
+                                             QJsonObject upgraded = root;
+                                             upgraded[u"version"_s] = 3;
+                                             return upgraded;
+                                         } };
 
 std::optional<Problem> readDevices(const QJsonObject &root, Project &project)
 {
@@ -126,6 +131,28 @@ std::optional<Problem> readDevices(const QJsonObject &root, Project &project)
             return refused(where, u"missing or malformed field"_s);
         if (project.addDevice(d).isEmpty())
             return refused(where, u"device is not valid here"_s);
+    }
+    return std::nullopt;
+}
+
+// A missing "busbars" key means none. Read before the wires: a wire on a covered terminal and the
+// busbar are its two places.
+std::optional<Problem> readBusbars(const QJsonObject &root, Project &project)
+{
+    const QJsonArray items = root[u"busbars"_s].toArray();
+    for (qsizetype i = 0; i < items.size(); ++i) {
+        const QString where = u"busbars[%1]"_s.arg(i);
+        const QJsonObject o = items[i].toObject();
+        Busbar b;
+        b.id = readString(o, u"id"_s);
+        b.type = readString(o, u"type"_s);
+        if (!hasId(b.id, u'b'))
+            return refused(where, u"bad id"_s);
+        if (!readInt(o, u"row"_s, b.row) || !readInt(o, u"module"_s, b.module)
+            || !readInt(o, u"modules"_s, b.modules))
+            return refused(where, u"missing or malformed field"_s);
+        if (project.addBusbar(b).isEmpty())
+            return refused(where, u"busbar is not valid here"_s);
     }
     return std::nullopt;
 }
@@ -232,6 +259,8 @@ std::optional<Problem> readDesign(const QJsonObject &root, Project &project)
         return refused(u"enclosures"_s, u"need exactly one known enclosure"_s);
     if (const auto problem = readDevices(root, project))
         return problem;
+    if (const auto problem = readBusbars(root, project))
+        return problem;
     if (const auto problem = readLoads(root, project))
         return problem;
     return readWires(root, project);
@@ -325,6 +354,14 @@ QByteArray writeProject(const Project &project, const QStringList &on)
             o["on"] = true;
         devices.append(o);
     }
+    QJsonArray busbars;
+    for (const Busbar &b : project.busbars()) {
+        busbars.append(QJsonObject{ { "id", b.id },
+                                    { "type", b.type },
+                                    { "row", b.row },
+                                    { "module", b.module },
+                                    { "modules", b.modules } });
+    }
     QJsonArray loads;
     for (const PlacedLoad &l : project.loads()) {
         QJsonObject o{ { "id", l.id },
@@ -373,6 +410,7 @@ QByteArray writeProject(const Project &project, const QStringList &on)
                             { "enclosures",
                               QJsonArray{ QJsonObject{ { "type", project.enclosure().id } } } },
                             { "devices", devices },
+                            { "busbars", busbars },
                             { "loads", loads },
                             { "wires", wires } };
     return QJsonDocument(root).toJson(QJsonDocument::Indented);
