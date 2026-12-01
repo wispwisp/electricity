@@ -574,8 +574,8 @@ void TestPartsList::busbarProductIsShortestLongEnough()
     const QList<PartsRow> rows = rowsOfKind(partsList(project, u"Acme"_s), Kind::Busbar);
     QCOMPARE(rows.size(), 2);
     QVERIFY(rows[0].product && rows[1].product);
-    QCOMPARE(rows[0].product->article, u"B12"_s);
-    QCOMPARE(rows[1].product->article, u"B57"_s);
+    QCOMPARE(rows[0].product.value_or(Product()).article, u"B12"_s);
+    QCOMPARE(rows[1].product.value_or(Product()).article, u"B57"_s);
     QVERIFY(!rowsOfKind(partsList(project, QString()), Kind::Busbar)[0].product);
     QVERIFY(!rowsOfKind(partsList(project, u"Other"_s), Kind::Busbar)[0].product);
 }
@@ -599,7 +599,7 @@ void TestPartsList::enclosureSocketAndLampProducts()
     place("ceiling-lamp", QPointF(250, 270));
     const QList<PartsRow> rows = partsList(project, u"Acme"_s);
     QVERIFY(rows.first().product);
-    QCOMPARE(rows.first().product->article, u"E12"_s);
+    QCOMPARE(rows.first().product.value_or(Product()).article, u"E12"_s);
     const QList<PartsRow> loads = rowsOfKind(rows, Kind::Load);
     QCOMPARE(loads.size(), 4);
     QMap<QString, QString> articles;

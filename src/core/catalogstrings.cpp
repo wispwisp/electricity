@@ -34,9 +34,11 @@ QStringList catalogTranslationSources()
         QT_TRANSLATE_NOOP("Catalog", "Residual current circuit breaker (RCBO)"),
         QT_TRANSLATE_NOOP("Catalog", "Voltage relay"),
         QT_TRANSLATE_NOOP("Catalog", "Switch-disconnector"),
+        // NOLINTBEGIN(bugprone-suspicious-missing-comma)
         QT_TRANSLATE_NOOP("Catalog",
                           "Switches the panel on and off by hand. It does not protect: it "
                           "never turns off by itself."),
+        // NOLINTEND(bugprone-suspicious-missing-comma)
         QT_TRANSLATE_NOOP(
                 "Catalog",
                 "Switches a line on and off. Turns it off by itself on overload or short circuit."),

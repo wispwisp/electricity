@@ -1039,7 +1039,7 @@ LoadPlacement EditorScene::loadTarget(PlacedLoad &load, QPointF cursor) const
             }
         }
         if (nearest == 0) {
-            m_fullSocketPlaces = socketType->places.size();
+            m_fullSocketPlaces = static_cast<int>(socketType->places.size());
             return LoadPlacement::PlaceTaken;
         }
         plugged.place = nearest;
