@@ -428,7 +428,8 @@ void TestGate::busbarActionsAsk()
     gate.answer = QStringLiteral("refused");
     const QPoint freeSlot = at(0, 10);
     dragPresetOver(canvas, palette, "comb-busbar-1p", freeSlot);
-    const auto *preview = dynamic_cast<BusbarItem *>(sceneItem(scene, QStringLiteral("busbarPreview")));
+    const auto *preview
+            = dynamic_cast<BusbarItem *>(sceneItem(scene, QStringLiteral("busbarPreview")));
     QVERIFY(preview);
     QVERIFY(preview->isRefused());
     leaveDrag(canvas);
@@ -463,8 +464,9 @@ void TestGate::busbarActionsAsk()
     QVERIFY(item);
     mouseDrag(canvas->viewport(),
               viewportPoint(canvas, item->mapRectToScene(item->endRect(false)).center()),
-              viewportPoint(canvas, item->mapRectToScene(item->endRect(false)).center()
-                                            - QPointF(2 * 18, 0)));
+              viewportPoint(canvas,
+                            item->mapRectToScene(item->endRect(false)).center()
+                                    - QPointF(2 * 18, 0)));
     asked = lastAsked(gate, Kind::EditBusbar);
     QVERIFY(asked);
     QCOMPARE(asked->id, id);

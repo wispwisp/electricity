@@ -185,8 +185,9 @@ public:
     [[nodiscard]] const Busbar *busbar(QStringView id) const;
     // a busbar with the same id is ignored
     [[nodiscard]] BusbarPlacement busbarPlacement(const Busbar &busbar) const;
-    // the device top terminals under it, in devices() order; a top terminal is one with y < 45 in its
-    // 90-unit picture, under the busbar when its module (device.module + int(x / 18)) is covered
+    // the device top terminals under it, in devices() order; a top terminal is one with y < 45 in
+    // its 90-unit picture, under the busbar when its module (device.module + int(x / 18)) is
+    // covered
     [[nodiscard]] QStringList busbarTerminals(const Busbar &busbar) const;
     // the busbar covering the terminal, or nullptr
     [[nodiscard]] const Busbar *busbarAt(const QString &terminalId) const;
@@ -194,8 +195,8 @@ public:
     [[nodiscard]] int placesUsed(const QString &terminalId) const;
     // "" if absent
     [[nodiscard]] QString designation(QStringView id) const;
-    // false if unknown, a device or a comb busbar would fall off or a bar hole with a wire would not
-    // exist
+    // false if unknown, a device or a comb busbar would fall off or a bar hole with a wire would
+    // not exist
     [[nodiscard]] bool fitsEnclosure(QStringView enclosureId) const;
 
     [[nodiscard]] const SupplyType &supply() const;

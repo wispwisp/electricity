@@ -241,7 +241,7 @@ void TestLoads::plugsAppliancesIntoSocketPlaces()
 
 void TestLoads::plugsIntoOnePlaceSocket()
 {
-    const Catalog catalog = embeddedCatalog();
+    const Catalog &catalog = embeddedCatalog();
     Project project(catalog);
     project.addLoad(loadFromType(*catalog.loadType(u"single-socket"), { 0, 300 }));
     const LoadType &kettle = *catalog.loadType(u"kettle");
