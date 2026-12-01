@@ -543,11 +543,13 @@ void PropertiesPanel::refresh()
         m_deviceForm->setRowVisible(m_curveField, hasCurve);
         const bool hasResidual = device->parameters.contains("residualCurrent");
         m_residual->setText(residualText(*device));
-        m_residual->setVisible(!m_engineeringDetails);
-        m_residualCombo->setVisible(m_engineeringDetails);
+        const QJsonArray residuals = type->allowedValues["residualCurrent"].toArray();
+        const bool severalResiduals = residuals.size() > 1;
+        m_residual->setVisible(!m_engineeringDetails || !severalResiduals);
+        m_residualCombo->setVisible(m_engineeringDetails && severalResiduals);
         const QSignalBlocker residualBlocker(m_residualCombo);
         m_residualCombo->clear();
-        for (const auto &value : type->allowedValues["residualCurrent"].toArray())
+        for (const auto &value : residuals)
             m_residualCombo->addItem(QStringLiteral("%1 mA").arg(value.toInt()), value.toInt());
         m_residualCombo->setCurrentIndex(
                 m_residualCombo->findData(device->parameters["residualCurrent"].toInt()));
@@ -796,7 +798,8 @@ void PropertiesPanel::changeSize(int index)
     else if (!m_project.keepsLoadsClear(id))
         emit hint(tr("Move the loads below the enclosure first: they would run into other loads."));
     else
-        emit hint(tr("Move or delete the devices on the rows that would be removed first."));
+        emit hint(tr("Move or delete the devices and comb busbars on the rows that would be "
+                     "removed first."));
     refresh();
 }
 

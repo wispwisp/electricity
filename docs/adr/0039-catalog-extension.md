@@ -12,7 +12,7 @@ Design: `docs/superpowers/specs/2026-12-01-f16-catalog-extension-design.md`.
 
 ## Decision
 
-This refines 0007, 0014, 0023, 0027, 0031, 0036 and 0038.
+This refines 0007, 0014, 0023, 0027, 0031, 0033, 0036 and 0038.
 
 - **Comb busbar as its own object**, not a device and not a wire. `Busbar` is
   stored by row, module and length, with ids `b<n>`. It is a catalog type with
@@ -30,6 +30,11 @@ This refines 0007, 0014, 0023, 0027, 0031, 0036 and 0038.
     body drag moves it; Esc cancels. It is drawn at Z 1.6, above devices and
     wires (1.5). Its picture is a rail along the top of the cell with one pin
     reaching the terminal at y 8, so the screw stays visible.
+- **Gate actions:** the editor asks the gate (0033) with four new `UserAction`
+  kinds, `PlaceBusbar` (preset, row, module), `MoveBusbar` (id, row, module),
+  `EditBusbar` (id, a stretch) and `DeleteBusbar` (id). The tutorial refuses
+  them by default (NotNow), so a busbar cannot be placed, changed or deleted
+  while it runs. The gate is asked before the placement is judged.
 - **Project file version 3** with a `busbars` array: optional on read, always
   written. v2 to v3 only bumps the version (0031).
 - **Catalog:** busbar and engineering presets are data (0023). "Full catalog in

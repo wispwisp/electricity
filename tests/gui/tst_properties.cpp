@@ -51,6 +51,8 @@ private slots:
     void showsAndEditsWireSection();
     void refusesPoleChangeThatOrphansWires();
     void refusesShrinkThatOrphansBarWires();
+    void refusesShrinkOverABusbar();
+    void rcboRowsWithDetails();
     void wirePropertiesTranslated();
     void showsLampPowerAndEditsIt();
     void showsApplianceAndWhereItIsPlugged();
@@ -314,7 +316,8 @@ void TestProperties::rcdTripCurrentAndTypeRows()
 void TestProperties::changesEnclosureSize()
 {
     const QString refusal
-            = QStringLiteral("Move or delete the devices on the rows that would be removed first.");
+            = QStringLiteral("Move or delete the devices and comb busbars on the rows that would "
+                             "be removed first.");
     selectEnclosure();
     auto *size = named<QComboBox>("enclosureSizeCombo");
     QVERIFY(size->isVisible());
@@ -495,6 +498,36 @@ void TestProperties::refusesShrinkThatOrphansBarWires()
              QStringLiteral("Remove the wires from the bar holes that would be removed first."));
     QCOMPARE(window->project().enclosure().id, QStringLiteral("enclosure-24"));
     QCOMPARE(size->currentText(), QStringLiteral("24"));
+}
+
+void TestProperties::refusesShrinkOverABusbar()
+{
+    QVERIFY(window->project().setEnclosure(QStringLiteral("enclosure-24")));
+    QVERIFY(!window->project()
+                     .addBusbar(Busbar{ {}, QStringLiteral("comb-1p"), 1, 0, 2 })
+                     .isEmpty());
+    selectEnclosure();
+    auto *size = named<QComboBox>("enclosureSizeCombo");
+    chooseComboItem(size, "12");
+    QCOMPARE(window->statusBar()->currentMessage(),
+             QStringLiteral("Move or delete the devices and comb busbars on the rows that would "
+                            "be removed first."));
+    QCOMPARE(window->project().enclosure().id, QStringLiteral("enclosure-24"));
+}
+
+void TestProperties::rcboRowsWithDetails()
+{
+    drop("rcbo-c16-30", 0, 0);
+    named<QAction>("engineeringDetailsAction")->trigger();
+    auto *residualValue = named<QLabel>("residualValueLabel");
+    QVERIFY(residualValue->isVisible());
+    QCOMPARE(residualValue->text(), QStringLiteral("30 mA"));
+    QVERIFY(!named<QComboBox>("residualCombo")->isVisible());
+    auto *typeCombo = named<QComboBox>("rcdTypeCombo");
+    QVERIFY(typeCombo->isVisible());
+    QCOMPARE(items(typeCombo), (QStringList{ "A", "AC" }));
+    QVERIFY(saveScreenshot(*window, "tst_properties", "rcbo-on"));
+    named<QAction>("engineeringDetailsAction")->trigger(); // the setting is saved for the next test
 }
 
 void TestProperties::wirePropertiesTranslated()

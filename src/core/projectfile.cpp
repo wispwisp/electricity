@@ -139,6 +139,8 @@ std::optional<Problem> readDevices(const QJsonObject &root, Project &project)
 // busbar are its two places.
 std::optional<Problem> readBusbars(const QJsonObject &root, Project &project)
 {
+    if (root.contains(u"busbars"_s) && !root[u"busbars"_s].isArray())
+        return refused(u"busbars"_s, u"missing or malformed field"_s);
     const QJsonArray items = root[u"busbars"_s].toArray();
     for (qsizetype i = 0; i < items.size(); ++i) {
         const QString where = u"busbars[%1]"_s.arg(i);

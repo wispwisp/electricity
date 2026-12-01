@@ -98,7 +98,7 @@ private:
     void fill(Project &p, QStringList &on);
 private slots:
     void roundTripKeepsDesignAndSwitches();
-    void writesVersion2Format();
+    void writesCurrentVersionFormat();
     void refuses_data();
     void refuses();
     void ignoresUnknownFields();
@@ -155,7 +155,7 @@ void TestProjectFile::roundTripKeepsDesignAndSwitches()
     QCOMPARE(copy.addLoad(load("kettle", { 500, 0 })), u"l4"_s);
 }
 
-void TestProjectFile::writesVersion2Format()
+void TestProjectFile::writesCurrentVersionFormat()
 {
     Project source(embeddedCatalog());
     QStringList on;
@@ -238,6 +238,8 @@ void TestProjectFile::refuses_data()
             o[key] = value;
         return top(u"busbars"_s, QJsonArray{ o });
     };
+    row("busbars not an array", top(u"busbars"_s, u"x"_s), S::Refused,
+        "busbars: missing or malformed field");
     row("busbar bad id", withBar(u"id"_s, u"x1"_s), S::Refused, "busbars[0]: bad id");
     row("busbar no row", withBar(u"row"_s, gone), S::Refused,
         "busbars[0]: missing or malformed field");

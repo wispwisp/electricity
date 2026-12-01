@@ -241,13 +241,9 @@ void TestLoads::plugsAppliancesIntoSocketPlaces()
 
 void TestLoads::plugsIntoOnePlaceSocket()
 {
-    Catalog catalog = embeddedCatalog();
-    LoadType single = *catalog.loadType(u"socket");
-    single.id = u"single-socket"_s;
-    single.places = { single.places.first() };
-    catalog.loads << single;
+    const Catalog catalog = embeddedCatalog();
     Project project(catalog);
-    project.addLoad(loadFromType(single, { 0, 300 }));
+    project.addLoad(loadFromType(*catalog.loadType(u"single-socket"), { 0, 300 }));
     const LoadType &kettle = *catalog.loadType(u"kettle");
     PlacedLoad first = loadFromType(kettle, {});
     first.socket = u"l1"_s;

@@ -122,7 +122,7 @@ struct LoadType
     bool burnsOnSurge = false; // burns when on and above BurnVoltage
     bool inPartsList = false;  // bought with the installation (a lamp, a socket): a parts-list row
     QList<TerminalSpec> terminals; // wired loads: L, N, PE with matching roles
-    QList<QPointF> places;         // the socket's two plug places; empty for other loads
+    QList<QPointF> places;         // the socket's one or two plug places; empty for other loads
 };
 
 struct BusbarType
