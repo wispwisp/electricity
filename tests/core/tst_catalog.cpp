@@ -1442,15 +1442,14 @@ void TestCatalog::presetsMatchSpec()
             { "breaker-1p-c32", "Breaker 1P C32", "cooktop", "breaker", "1P", params("C", 32), 6 },
             { "rcbo-c16-30", "RCBO C16 30 mA", "sockets, breaker and RCD in one", "rcbo", "1P+N",
               params("C", 16, 30, "A"), 2.5 },
-            { "breaker-1p-b16", "Breaker 1P B16", "sockets on a long or weak supply line",
-              "breaker", "1P", params("B", 16), 2.5 },
-            { "breaker-1p-d16", "Breaker 1P D16", "motors and pumps that start with a high current",
-              "breaker", "1P", params("D", 16), 2.5 },
+            { "breaker-1p-b16", "Breaker 1P B16", "long or weak supply line", "breaker", "1P",
+              params("B", 16), 2.5 },
+            { "breaker-1p-d16", "Breaker 1P D16", "motors and pumps", "breaker", "1P",
+              params("D", 16), 2.5 },
             { "rcd-2p-63-100-ac", "RCD 63 A 100 mA", "fire protection at the entry", "rcd", "2P",
               params({}, 63, 100, "AC"), std::nullopt },
-            { "rcd-2p-40-30-ac", "RCD 40 A 30 mA type AC",
-              "leakage protection for lighting and plain loads", "rcd", "2P",
-              params({}, 40, 30, "AC"), std::nullopt },
+            { "rcd-2p-40-30-ac", "RCD 40 A 30 mA type AC", "leakage protection, plain loads", "rcd",
+              "2P", params({}, 40, 30, "AC"), std::nullopt },
     } };
     QCOMPARE(catalog.presets.size(), 11);
     for (int i = 0; i < 11; ++i) {

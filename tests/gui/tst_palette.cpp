@@ -189,6 +189,21 @@ void TestPalette::textFitsInEveryLanguage()
             }
         }
     }
+    window.findChild<QAction *>("engineeringDetailsAction")->trigger();
+    for (const QString &code : QStringList{ "ru", "kk", "en" }) {
+        chooseLanguage(window, code);
+        const QFontMetrics metrics(tree->font());
+        QTreeWidgetItem *more = tree->topLevelItem(1);
+        QCOMPARE(more->childCount(), 4);
+        for (int i = 0; i < more->childCount(); ++i) {
+            QTreeWidgetItem *item = more->child(i);
+            const int available = tree->visualItemRect(item).width() - tree->iconSize().width() - 8;
+            for (const QString &line : item->text(0).split('\n')) {
+                QVERIFY2(metrics.horizontalAdvance(line) <= available,
+                         qPrintable(code + ": " + line));
+            }
+        }
+    }
 }
 
 void TestPalette::groupStaysExpandedOnDoubleClick()
