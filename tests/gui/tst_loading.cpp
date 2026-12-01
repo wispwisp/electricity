@@ -596,17 +596,16 @@ void TestLoading::plugsIntoSingleSocket()
     clearMessage();
     drop("kettle", project.plugPlaceRect(socketLoad, 1).center());
     QCOMPARE(project.loads().size(), 2);
-    QVERIFY(!message().isEmpty());
-    QCOMPARE(message(), QStringLiteral("This socket already has two appliances."));
+    QCOMPARE(message(), QStringLiteral("This socket already has an appliance."));
 
     // Every new load on the canvas.
     const QStringList others{ "heater", "hair-dryer", "vacuum-cleaner",
                               "oven",   "dishwasher", "computer" };
     for (int i = 0; i < others.size(); ++i)
-        addLoad(others[i], QPointF(250 + 60 * i, 480));
-    addLoad("floor-heating", QPointF(250, 560));
-    canvas->setTransform(QTransform::fromScale(1.6, 1.6));
-    canvas->centerOn(QPointF(420, 510));
+        addLoad(others[i], QPointF(150 + 50 * i, 330));
+    addLoad("floor-heating", QPointF(150, 400));
+    canvas->setTransform(QTransform::fromScale(1.4, 1.4));
+    canvas->centerOn(QPointF(260, 330));
     QVERIFY(saveScreenshot(*window, "tst_loading", "new-loads"));
 }
 

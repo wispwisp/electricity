@@ -500,17 +500,22 @@
         <translation>Мұнда орын жоқ: басқа аппарат кедергі жасайды.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="890"/>
+        <location filename="../src/app/editorscene.cpp" line="892"/>
         <source>Loads go outside the enclosure.</source>
         <translation>Жүктемелер қалқаннан тыс орналасады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="893"/>
+        <location filename="../src/app/editorscene.cpp" line="895"/>
         <source>No room here: something is in the way.</source>
         <translation>Мұнда орын жоқ: бірдеңе кедергі жасайды.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="896"/>
+        <location filename="../src/app/editorscene.cpp" line="898"/>
+        <source>This socket already has an appliance.</source>
+        <translation>Бұл розеткаға құрылғы қосылып тұр.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/editorscene.cpp" line="899"/>
         <source>This socket already has two appliances.</source>
         <translation>Бұл розеткаға екі құрылғы қосылып қойған.</translation>
     </message>

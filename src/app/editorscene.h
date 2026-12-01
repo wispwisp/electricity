@@ -243,6 +243,8 @@ private:
     bool m_wireMode = false;
     double m_wireSection = 2.5; // mm², the toolbar default
     QString m_wireStart;
+    mutable int m_fullSocketPlaces
+            = 2;          // places of the socket loadTarget() found full, for its hint
     QPointF m_wireCursor; // the last cursor position the wire tool saw
     // The cursor has been on the canvas since the tool turned on or the cursor last left.
     bool m_wireCursorOnCanvas = false;

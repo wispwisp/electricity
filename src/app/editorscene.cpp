@@ -862,8 +862,10 @@ LoadPlacement EditorScene::loadTarget(PlacedLoad &load, QPointF cursor) const
                 nearestDistance = distance;
             }
         }
-        if (nearest == 0)
+        if (nearest == 0) {
+            m_fullSocketPlaces = socketType->places.size();
             return LoadPlacement::PlaceTaken;
+        }
         plugged.place = nearest;
         load = plugged;
         return LoadPlacement::Fits;
@@ -893,7 +895,8 @@ bool EditorScene::loadFits(LoadPlacement placement)
         emit hint(tr("No room here: something is in the way."));
         break;
     case LoadPlacement::PlaceTaken:
-        emit hint(tr("This socket already has two appliances."));
+        emit hint(m_fullSocketPlaces == 1 ? tr("This socket already has an appliance.")
+                                          : tr("This socket already has two appliances."));
         break;
     case LoadPlacement::Invalid:
         break;
