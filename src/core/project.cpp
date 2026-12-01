@@ -14,6 +14,9 @@ constexpr QLatin1StringView SupplyObject = "supply"_L1;
 constexpr QLatin1StringView NBarObject = "nbar"_L1;
 constexpr QLatin1StringView PeBarObject = "pebar"_L1;
 
+constexpr int ModuleWidth = 18;           // picture units
+constexpr double BusbarTerminalMaxY = 45; // a terminal above this is a top one
+
 bool isBarObject(const QString &object)
 {
     return object == NBarObject || object == PeBarObject;
@@ -204,7 +207,85 @@ Placement Project::placement(const PlacedDevice &device) const
             && other.module < device.module + width)
             return Placement::Overlaps;
     }
+    // a stored device's top terminal with two wires must not lie under a busbar
+    if (const DeviceVariant *variant = type->variant(device.poles)) {
+        for (const TerminalSpec &t : variant->terminals) {
+            if (t.position.y() >= BusbarTerminalMaxY)
+                continue;
+            const int module = device.module + static_cast<int>(t.position.x() / ModuleWidth);
+            const bool covered = std::ranges::any_of(m_busbars, [&](const Busbar &b) {
+                return b.row == device.row && module >= b.module && module < b.module + b.modules;
+            });
+            if (covered && wireCount(terminalId(device.id, t.name)) >= 2)
+                return Placement::UnderBusbar;
+        }
+    }
     return Placement::Fits;
+}
+
+const QList<Busbar> &Project::busbars() const
+{
+    return m_busbars;
+}
+
+const Busbar *Project::busbar(QStringView id) const
+{
+    const auto it = std::ranges::find(m_busbars, id, &Busbar::id);
+    return it == m_busbars.end() ? nullptr : &*it;
+}
+
+QStringList Project::busbarTerminals(const Busbar &busbar) const
+{
+    QStringList terminals;
+    for (const PlacedDevice &d : m_devices) {
+        const DeviceType *type = m_catalog.deviceType(d.type);
+        const DeviceVariant *variant = type ? type->variant(d.poles) : nullptr;
+        if (!variant || d.row != busbar.row)
+            continue;
+        for (const TerminalSpec &t : variant->terminals) {
+            const int module = d.module + static_cast<int>(t.position.x() / ModuleWidth);
+            if (t.position.y() < BusbarTerminalMaxY && module >= busbar.module
+                && module < busbar.module + busbar.modules)
+                terminals << terminalId(d.id, t.name);
+        }
+    }
+    return terminals;
+}
+
+const Busbar *Project::busbarAt(const QString &terminalId) const
+{
+    for (const Busbar &b : m_busbars) {
+        if (busbarTerminals(b).contains(terminalId))
+            return &b;
+    }
+    return nullptr;
+}
+
+int Project::placesUsed(const QString &terminalId) const
+{
+    return wireCount(terminalId) + (busbarAt(terminalId) ? 1 : 0);
+}
+
+BusbarPlacement Project::busbarPlacement(const Busbar &busbar) const
+{
+    if (!m_catalog.busbar(busbar.type) || busbar.modules < MinBusbarModules)
+        return BusbarPlacement::Invalid;
+    if (busbar.row < 0 || busbar.row >= m_enclosure->rows)
+        return BusbarPlacement::NoRail;
+    if (busbar.module < 0 || busbar.module + busbar.modules > modulesPerRow())
+        return BusbarPlacement::PastRailEnd;
+    for (const Busbar &other : m_busbars) {
+        if (other.id != busbar.id && other.row == busbar.row
+            && busbar.module < other.module + other.modules
+            && other.module < busbar.module + busbar.modules)
+            return BusbarPlacement::Overlaps;
+    }
+    const auto holdsTwoWires = [&](const QString &terminal) {
+        return wireCount(terminal) >= wireCapacity(terminal);
+    };
+    if (std::ranges::any_of(busbarTerminals(busbar), holdsTwoWires))
+        return BusbarPlacement::TerminalFull;
+    return BusbarPlacement::Fits;
 }
 
 QString Project::designation(QStringView id) const
@@ -235,6 +316,11 @@ bool Project::fitsEnclosure(QStringView enclosureId, const QStringList &movedLoa
         return false;
     const int perRow = candidate->modules / candidate->rows;
     return keepsBarWires(enclosureId) && keepsLoadsClear(enclosureId, movedLoadIds)
+            && std::ranges::all_of(m_busbars,
+                                   [&](const Busbar &b) {
+                                       return b.row < candidate->rows
+                                               && b.module + b.modules <= perRow;
+                                   })
             && std::ranges::all_of(m_devices, [&](const PlacedDevice &d) {
                    return d.row < candidate->rows && d.module + moduleWidth(d) <= perRow;
                });
@@ -365,9 +451,12 @@ WireCheck Project::wireCheck(const Wire &wire) const
         || outside(wire.timeConstant, MinWireTimeConstant, MaxWireTimeConstant))
         return WireCheck::InvalidOverride;
     const auto others = [&](const QString &terminal) {
-        return std::ranges::count_if(m_wires, [&](const Wire &w) {
-            return w.id != wire.id && (w.from == terminal || w.to == terminal);
-        });
+        return std::ranges::count_if(m_wires,
+                                     [&](const Wire &w) {
+                                         return w.id != wire.id
+                                                 && (w.from == terminal || w.to == terminal);
+                                     })
+                + (busbarAt(terminal) ? 1 : 0);
     };
     if (others(wire.from) >= wireCapacity(wire.from) || others(wire.to) >= wireCapacity(wire.to))
         return WireCheck::TerminalFull;
@@ -446,6 +535,52 @@ QString Project::addDevice(PlacedDevice device, qsizetype index)
     m_devices.insert(index, device);
     emit changed();
     return device.id;
+}
+
+QString Project::addBusbar(Busbar busbar, qsizetype index)
+{
+    if (index < -1 || index > m_busbars.size())
+        return {};
+    if (busbarPlacement(busbar) != BusbarPlacement::Fits)
+        return {};
+    if (busbar.id.isEmpty()) {
+        do
+            busbar.id = u"b%1"_s.arg(m_nextBusbarId++);
+        while (this->busbar(busbar.id));
+    } else if (this->busbar(busbar.id)) {
+        return {};
+    } else if (busbar.id.startsWith(u'b')) {
+        // A kept "b<n>" (a restored or loaded busbar) must never be handed out again.
+        bool ok = false;
+        const int n = busbar.id.sliced(1).toInt(&ok);
+        if (ok)
+            m_nextBusbarId = std::max(m_nextBusbarId, n + 1);
+    }
+    if (index == -1)
+        index = m_busbars.size();
+    m_busbars.insert(index, busbar);
+    emit changed();
+    return busbar.id;
+}
+
+bool Project::removeBusbar(QStringView id)
+{
+    const auto it = std::ranges::find(m_busbars, id, &Busbar::id);
+    if (it == m_busbars.end())
+        return false;
+    m_busbars.erase(it);
+    emit changed();
+    return true;
+}
+
+bool Project::updateBusbar(const Busbar &busbar)
+{
+    const auto it = std::ranges::find(m_busbars, busbar.id, &Busbar::id);
+    if (it == m_busbars.end() || busbarPlacement(busbar) != BusbarPlacement::Fits)
+        return false;
+    *it = busbar;
+    emit changed();
+    return true;
 }
 
 bool Project::removeDevice(QStringView id)
@@ -567,9 +702,11 @@ void Project::replace(const Project &source)
     m_enclosure = source.m_enclosure;
     m_supplySettings = source.m_supplySettings;
     m_devices = source.m_devices;
+    m_busbars = source.m_busbars;
     m_wires = source.m_wires;
     m_loads = source.m_loads;
     m_nextId = source.m_nextId;
+    m_nextBusbarId = source.m_nextBusbarId;
     m_nextWireId = source.m_nextWireId;
     m_nextLoadId = source.m_nextLoadId;
     emit changed();

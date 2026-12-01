@@ -142,6 +142,12 @@
     {"id": "nbar", "picture": "nbar.svg", "pitch": 9, "terminal": {"x": 4.5, "y": 8}, "role": "N"},
     {"id": "pebar", "picture": "pebar.svg", "pitch": 9, "terminal": {"x": 4.5, "y": 8}, "role": "PE"}
   ],
+  "busbars": [
+    {
+      "id": "comb-1p", "name": "Comb busbar", "picture": "comb-1p.svg",
+      "description": "Joins the top terminal of every module it covers. Drop it on the first breaker of a row and stretch it over the others."
+    }
+  ],
   "supplies": [
     {
       "id": "supply-1p", "picture": "supply-1p.svg",

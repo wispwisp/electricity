@@ -37,6 +37,11 @@ public:
         }
         for (const Wire &w : project.wires())
             join(w.from, w.to);
+        for (const Busbar &b : project.busbars()) {
+            const QStringList terminals = project.busbarTerminals(b);
+            for (qsizetype i = 1; i < terminals.size(); ++i)
+                join(terminals.first(), terminals.at(i));
+        }
         for (const PlacedDevice &d : project.devices()) {
             if (const DeviceVariant *variant = variantOf(project, d)) {
                 for (const ContactSpec &c : variant->links)

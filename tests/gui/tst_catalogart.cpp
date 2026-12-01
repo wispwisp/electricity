@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 
 class TestCatalogArt : public QObject
 {
@@ -28,6 +29,7 @@ private slots:
     void everyPictureExistsAndFollowsArtRules();
     void devicePicturesMatchCatalog();
     void barAndEnclosurePicturesMatchCatalog();
+    void busbarPictureMatchesCatalog();
     void rendersAtDevicePixelRatio();
     void rendersEveryPictureAt32px();
     void loadPicturesFollowArtRulesAndMatchCatalog();
@@ -49,6 +51,8 @@ QStringList pictures()
             result << variant.picture;
     for (const BarType &bar : catalog.bars)
         result << bar.picture;
+    for (const BusbarType &busbar : catalog.busbars)
+        result << busbar.picture;
     for (const EnclosureType &enclosure : catalog.enclosures)
         result << enclosure.picture;
     return result;
@@ -224,6 +228,23 @@ void TestCatalogArt::barAndEnclosurePicturesMatchCatalog()
         }
         QVERIFY2(r.elementExists(QStringLiteral("nbar-mount")), qPrintable(enclosure.picture));
         QVERIFY2(r.elementExists(QStringLiteral("pebar-mount")), qPrintable(enclosure.picture));
+    }
+}
+
+void TestCatalogArt::busbarPictureMatchesCatalog()
+{
+    const Catalog &catalog = embeddedCatalog();
+    QVERIFY(!catalog.busbars.isEmpty());
+    for (const BusbarType &busbar : catalog.busbars) {
+        const QSvgRenderer r(picturePath(busbar.picture));
+        QVERIFY2(r.isValid(), qPrintable(busbar.picture));
+        // one module's cell, 90 tall like a device, its tooth centred and reaching the terminals
+        QCOMPARE(r.viewBoxF().width(), 18.0);
+        QCOMPARE(r.viewBoxF().height(), 90.0);
+        QVERIFY2(r.elementExists(QStringLiteral("tooth")), qPrintable(busbar.picture));
+        const QRectF tooth = mappedBounds(r, QStringLiteral("tooth"));
+        QVERIFY2(std::abs(tooth.center().x() - 9) < 0.5, qPrintable(busbar.picture));
+        QVERIFY2(tooth.top() <= 8 && tooth.bottom() >= 8, qPrintable(busbar.picture));
     }
 }
 

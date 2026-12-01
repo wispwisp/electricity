@@ -222,6 +222,7 @@ private slots:
     void swappedAtRcdInput();
     void supplyOnDeviceNeutral();
     void loadOnSupplyAndLineWarnsOnce();
+    void busbarGivesSameTreeAsJumpers();
 };
 
 void TestDiagram::tutorialTree()
@@ -795,6 +796,36 @@ void TestDiagram::loadOnSupplyAndLineWarnsOnce()
     const Diagram d = traceDiagram(project);
     QCOMPARE(std::ranges::count(d.warnings, Kind::TwoFeeds, &DiagramWarning::kind), 1);
     QCOMPARE(d.warnings.first(), W(Kind::TwoFeeds, { u"d4"_s, u""_s }, 1));
+}
+
+void TestDiagram::busbarGivesSameTreeAsJumpers()
+{
+    Project jumpers(embeddedCatalog());
+    relayTutorialPanel(jumpers);
+    Project busbar(embeddedCatalog());
+    relayTutorialPanel(busbar);
+    for (const char *jumper : { "d3:1 d4:1", "d4:1 d5:1" }) {
+        const QStringList ends = QString::fromLatin1(jumper).split(u' ');
+        QVERIFY(busbar.removeWire(wireBetween(busbar, ends[0], ends[1])));
+    }
+    QVERIFY(!busbar.addBusbar(Busbar{ {}, u"comb-1p"_s, 0, 6, 3 }).isEmpty());
+
+    const Diagram expected = traceDiagram(jumpers);
+    const Diagram actual = traceDiagram(busbar);
+    QVERIFY(actual.warnings.isEmpty());
+    QCOMPARE(actual.warnings, expected.warnings);
+    QCOMPARE(actual.nodes.size(), expected.nodes.size());
+    for (qsizetype i = 0; i < expected.nodes.size(); ++i) {
+        QCOMPARE(actual.nodes[i].device, expected.nodes[i].device);
+        QCOMPARE(actual.nodes[i].children, expected.nodes[i].children);
+        QCOMPARE(actual.nodes[i].line, expected.nodes[i].line);
+    }
+    QCOMPARE(actual.lines.size(), expected.lines.size());
+    for (qsizetype i = 0; i < expected.lines.size(); ++i) {
+        QCOMPARE(actual.lines[i].device, expected.lines[i].device);
+        QCOMPARE(actual.lines[i].loads, expected.lines[i].loads);
+        QCOMPARE(actual.lines[i].cables, expected.lines[i].cables);
+    }
 }
 
 QTEST_APPLESS_MAIN(TestDiagram)

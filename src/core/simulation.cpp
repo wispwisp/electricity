@@ -453,6 +453,12 @@ void Simulation::solveNetwork()
     }
     for (const Wire &w : m_project.wires())
         branches.append({ node(w.from), node(w.to), 1 / resistance(w) });
+    for (const Busbar &b : m_project.busbars()) {
+        const QStringList terminals = m_project.busbarTerminals(b);
+        for (qsizetype i = 1; i < terminals.size(); ++i)
+            branches.append(
+                    { node(terminals.first()), node(terminals.at(i)), 1 / ContactResistance });
+    }
     for (const PlacedDevice &d : m_project.devices()) {
         for (const ContactSpec &c : closedContacts(d))
             branches.append({ node(terminalId(d.id, c.top)), node(terminalId(d.id, c.bottom)),

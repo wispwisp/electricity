@@ -48,7 +48,7 @@ QStringList catalogTranslationSources()
         QT_TRANSLATE_NOOP("Catalog", "Microwave"), QT_TRANSLATE_NOOP("Catalog", "Air conditioner"),
         QT_TRANSLATE_NOOP("Catalog", "Water heater"),
         QT_TRANSLATE_NOOP("Catalog", "Electric cooktop"), QT_TRANSLATE_NOOP("Catalog", "Cooktop"),
-        QT_TRANSLATE_NOOP("Catalog", "Single socket"),
+        QT_TRANSLATE_NOOP("Catalog", "Comb busbar"), QT_TRANSLATE_NOOP("Catalog", "Single socket"),
         QT_TRANSLATE_NOOP("Catalog", "Electric heater"), QT_TRANSLATE_NOOP("Catalog", "Iron"),
         QT_TRANSLATE_NOOP("Catalog", "Hair dryer"), QT_TRANSLATE_NOOP("Catalog", "Vacuum cleaner"),
         QT_TRANSLATE_NOOP("Catalog", "Oven"), QT_TRANSLATE_NOOP("Catalog", "Dishwasher"),
@@ -56,6 +56,9 @@ QStringList catalogTranslationSources()
         QT_TRANSLATE_NOOP("Catalog", "Underfloor heating"),
         QT_TRANSLATE_NOOP("Catalog", "Floor heating"),
         // NOLINTBEGIN(bugprone-suspicious-missing-comma)
+        QT_TRANSLATE_NOOP("Catalog",
+                          "Joins the top terminal of every module it covers. Drop it on the first "
+                          "breaker of a row and stretch it over the others."),
         QT_TRANSLATE_NOOP("Catalog",
                           "An LED ceiling lamp. Wire it to a lighting line: L, N and PE."),
         QT_TRANSLATE_NOOP("Catalog",

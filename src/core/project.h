@@ -40,8 +40,30 @@ enum class Placement : std::uint8_t {
     Overlaps,
     PastRailEnd,
     NoRail,
+    UnderBusbar, // a top terminal that holds two wires would lie under a comb busbar
     Invalid // unknown type or variant, or parameters that aren't exactly the type's allowed keys
             // and values
+};
+
+inline constexpr int MinBusbarModules = 2;
+
+struct Busbar
+{
+    QString id;   // stable "b<n>"; empty until added
+    QString type; // catalog busbar type id
+    int row = 0;
+    int module = 0; // the first module it covers
+    int modules = MinBusbarModules;
+    friend bool operator==(const Busbar &, const Busbar &) = default;
+};
+
+enum class BusbarPlacement : std::uint8_t {
+    Fits,
+    NoRail,       // row outside the enclosure
+    PastRailEnd,  // module < 0 or module + modules > modulesPerRow()
+    Overlaps,     // another busbar on the row shares a module
+    TerminalFull, // a top terminal under it already holds two wires
+    Invalid       // unknown type, or modules < MinBusbarModules
 };
 
 [[nodiscard]] PlacedDevice deviceFromPreset(const Preset &preset, int row, int module);
@@ -157,6 +179,19 @@ public:
     [[nodiscard]] double largestBreakerTimeConstant() const;
     // a device with the same id is ignored
     [[nodiscard]] Placement placement(const PlacedDevice &device) const;
+    // insertion order
+    [[nodiscard]] const QList<Busbar> &busbars() const;
+    // nullptr if absent
+    [[nodiscard]] const Busbar *busbar(QStringView id) const;
+    // a busbar with the same id is ignored
+    [[nodiscard]] BusbarPlacement busbarPlacement(const Busbar &busbar) const;
+    // the device top terminals under it, by module; a top terminal is one with y < 45 in its
+    // 90-unit picture, under the busbar when its module (device.module + int(x / 18)) is covered
+    [[nodiscard]] QStringList busbarTerminals(const Busbar &busbar) const;
+    // the busbar covering the terminal, or nullptr
+    [[nodiscard]] const Busbar *busbarAt(const QString &terminalId) const;
+    // wireCount, plus one under a busbar
+    [[nodiscard]] int placesUsed(const QString &terminalId) const;
     // "" if absent
     [[nodiscard]] QString designation(QStringView id) const;
     // false if unknown, a device would fall off or a bar hole with a wire would not exist
@@ -199,6 +234,12 @@ public:
     // change moved, as after a shrink a load beside the enclosure can be below the new bottom edge
     bool setEnclosure(const QString &enclosureId, const QStringList &movedLoadIds);
 
+    // same id and index rules as addDevice, ids "b<n>"; returns the id, "" if refused
+    QString addBusbar(Busbar busbar, qsizetype index = -1);
+    bool removeBusbar(QStringView id);
+    // replaces the busbar with the same id
+    bool updateBusbar(const Busbar &busbar);
+
     // same id and index rules as addDevice; returns the id, "" if refused
     QString addWire(Wire wire, qsizetype index = -1);
     bool removeWire(QStringView id);
@@ -209,8 +250,8 @@ public:
     // values of the breaker type; one changed() if anything differs
     bool setSupplySettings(const SupplySettings &settings);
 
-    // takes the source's enclosure, supply settings, devices, wires, loads and id counters; the
-    // source uses the same catalog. One changed(), then enclosureChanged(), always.
+    // takes the source's enclosure, supply settings, devices, busbars, wires, loads and id
+    // counters; the source uses the same catalog. One changed(), then enclosureChanged(), always.
     void replace(const Project &source);
 
     // ids of the stored wires in the cable of a wire between these ends, in wires() order; empty if
@@ -268,9 +309,11 @@ private:
     const EnclosureType *m_enclosure;
     SupplySettings m_supplySettings;
     QList<PlacedDevice> m_devices;
+    QList<Busbar> m_busbars;
     QList<Wire> m_wires;
     QList<PlacedLoad> m_loads;
     int m_nextId = 1;
+    int m_nextBusbarId = 1;
     int m_nextWireId = 1;
     int m_nextLoadId = 1;
 };

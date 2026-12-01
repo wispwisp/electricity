@@ -299,6 +299,7 @@ private slots:
     void presetsMatchSpec();
     void onlyElectronicsBurn();
     void catalogStringsAreRegisteredForTranslation();
+    void catalogHasCombBusbar();
     void productsHaveProvenance();
     void everyPresetHasAProduct();
     void rcdProductsCoverTypesAndTripCurrents();
@@ -1517,6 +1518,25 @@ void TestCatalog::catalogStringsAreRegisteredForTranslation()
         check(preset.name);
         check(preset.purpose);
     }
+    for (const BusbarType &busbar : catalog.busbars) {
+        check(busbar.name);
+        check(busbar.description);
+    }
+}
+
+void TestCatalog::catalogHasCombBusbar()
+{
+    const Catalog &catalog = embeddedCatalog();
+    QCOMPARE(catalog.busbars.size(), 1);
+    const BusbarType &comb = catalog.busbars.at(0);
+    QCOMPARE(comb.id, QStringLiteral("comb-1p"));
+    QCOMPARE(comb.name, QStringLiteral("Comb busbar"));
+    QCOMPARE(comb.picture, QStringLiteral("comb-1p.svg"));
+    QCOMPARE(comb.description,
+             QStringLiteral("Joins the top terminal of every module it covers. Drop it on the "
+                            "first breaker of a row and stretch it over the others."));
+    QVERIFY(catalogTranslationSources().contains(comb.name));
+    QVERIFY(catalogTranslationSources().contains(comb.description));
 }
 
 void TestCatalog::productsHaveProvenance()
