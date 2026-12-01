@@ -6,8 +6,11 @@
 #include <QSet>
 
 #include <algorithm>
+#include <climits>
 #include <map>
 #include <tuple>
+
+using namespace Qt::StringLiterals;
 
 namespace {
 
@@ -64,7 +67,36 @@ void addDeviceRows(const Project &project, const QString &brand, QList<PartsRow>
     }
 }
 
-void addLoadRows(const Project &project, QList<PartsRow> &rows)
+void addBusbarRows(const Project &project, const QString &brand, QList<PartsRow> &rows)
+{
+    for (const BusbarType &type : project.catalog().busbars) {
+        std::map<int, int> quantityByModules;
+        for (const Busbar &b : project.busbars()) {
+            if (b.type == type.id)
+                ++quantityByModules[b.modules];
+        }
+        for (const auto &[modules, quantity] : quantityByModules) {
+            PartsRow row;
+            row.kind = PartsRow::Kind::Busbar;
+            row.type = type.id;
+            row.modules = modules;
+            row.quantity = quantity;
+            // the shortest product that is long enough; the first in catalog order on a tie
+            int best = INT_MAX;
+            for (const Product &p : project.catalog().products) {
+                const int length = p.parameters.value(u"modules"_s).toInt();
+                if (!brand.isEmpty() && p.brand == brand && p.type == type.id && length >= modules
+                    && length < best) {
+                    best = length;
+                    row.product = p;
+                }
+            }
+            rows.append(row);
+        }
+    }
+}
+
+void addLoadRows(const Project &project, const QString &brand, QList<PartsRow> &rows)
 {
     for (const LoadType &type : project.catalog().loads) {
         if (!type.inPartsList)
@@ -80,6 +112,15 @@ void addLoadRows(const Project &project, QList<PartsRow> &rows)
             row.type = type.id;
             row.power = power;
             row.quantity = quantity;
+            // the power, if the product has one, must be the row's
+            const auto product
+                    = std::ranges::find_if(project.catalog().products, [&](const Product &p) {
+                          return p.brand == brand && p.type == type.id
+                                  && (!p.parameters.contains(u"power"_s)
+                                      || p.parameters.value(u"power"_s).toInt() == power);
+                      });
+            if (!brand.isEmpty() && product != project.catalog().products.end())
+                row.product = *product;
             rows.append(row);
         }
     }
@@ -159,9 +200,15 @@ QList<PartsRow> partsList(const Project &project, const QString &brand)
     enclosure.type = project.enclosure().id;
     enclosure.modules = project.enclosure().modules;
     enclosure.quantity = 1;
+    const auto product = std::ranges::find_if(project.catalog().products, [&](const Product &p) {
+        return p.brand == brand && p.type == enclosure.type;
+    });
+    if (!brand.isEmpty() && product != project.catalog().products.end())
+        enclosure.product = *product;
     rows.append(enclosure);
     addDeviceRows(project, brand, rows);
-    addLoadRows(project, rows);
+    addBusbarRows(project, brand, rows);
+    addLoadRows(project, brand, rows);
     addCableAndWireRows(project, rows);
     return rows;
 }

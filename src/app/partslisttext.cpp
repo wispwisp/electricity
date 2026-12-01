@@ -88,8 +88,8 @@ QStringList cells(const Project &project, const PartsRow &row)
                  QString::number(row.modules),
                  QString::number(row.quantity),
                  pieces,
-                 {},
-                 {} };
+                 row.product ? row.product->model : QString(),
+                 row.product ? row.product->article : QString() };
     case PartsRow::Kind::Device: {
         return { deviceItem(project, row),
                  row.designations.join(u", "_s),
@@ -99,11 +99,26 @@ QStringList cells(const Project &project, const PartsRow &row)
                  row.product ? row.product->model : QString(),
                  row.product ? row.product->article : QString() };
     }
+    case PartsRow::Kind::Busbar:
+        return { PartsListText::tr("%1, %n modules", nullptr, row.modules)
+                         .arg(catalogText(project.catalog().busbar(row.type)->name)),
+                 {},
+                 {},
+                 QString::number(row.quantity),
+                 pieces,
+                 row.product ? row.product->model : QString(),
+                 row.product ? row.product->article : QString() };
     case PartsRow::Kind::Load: {
         QString item = catalogText(project.catalog().loadType(row.type)->name);
         if (row.power > 0)
             item += u", "_s + QCoreApplication::translate("PaletteWidget", "%1 W").arg(row.power);
-        return { item, {}, {}, QString::number(row.quantity), pieces, {}, {} };
+        return { item,
+                 {},
+                 {},
+                 QString::number(row.quantity),
+                 pieces,
+                 row.product ? row.product->model : QString(),
+                 row.product ? row.product->article : QString() };
     }
     case PartsRow::Kind::Cable:
         return { PartsListText::tr("Cable %1×%2").arg(row.cores).arg(sectionText(row.section))

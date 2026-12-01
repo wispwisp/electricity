@@ -160,6 +160,33 @@ const Product &productByArticle(const Catalog &catalog, const QString &article)
     qFatal("no product %s", qPrintable(article));
 }
 
+// The embedded catalog with its products replaced by the given ones, all of brand "Acme"
+Catalog catalogWithProducts(const QList<Product> &products)
+{
+    Catalog catalog = embeddedCatalog();
+    catalog.products = products;
+    return catalog;
+}
+
+Product acme(const QString &type, const QString &article, const QJsonObject &parameters = {})
+{
+    Product p;
+    p.brand = u"Acme"_s;
+    p.type = type;
+    p.model = u"Model "_s + article;
+    p.article = article;
+    p.parameters = parameters;
+    return p;
+}
+
+QString addBusbar(Project &project, int row, int module, int modules)
+{
+    const QString id = project.addBusbar(Busbar{ {}, u"comb-1p"_s, row, module, modules });
+    if (id.isEmpty())
+        qFatal("busbar refused: %d, %d, %d", row, module, modules);
+    return id;
+}
+
 } // namespace
 
 class TestPartsList : public QObject
@@ -186,6 +213,10 @@ private slots:
     void panelWireTotals();
     void productBrandsSorted();
     void csvTextFormat();
+    void busbarRowsGroupedByLength();
+    void busbarProductIsShortestLongEnough();
+    void enclosureSocketAndLampProducts();
+    void rowOrderWithBusbars();
 };
 
 void TestPartsList::embeddedLoadsInPartsList()
@@ -515,6 +546,87 @@ void TestPartsList::csvTextFormat()
                        { u"0,3"_s, QString() } }),
              QByteArray("\xEF\xBB\xBF"
                         "a;\"b;c\"\r\n\"x\"\"y\";\"line\nbreak\"\r\n0,3;\r\n"));
+}
+
+void TestPartsList::busbarRowsGroupedByLength()
+{
+    Project project(embeddedCatalog());
+    addBusbar(project, 0, 0, 3);
+    addBusbar(project, 0, 4, 3);
+    addBusbar(project, 0, 8, 4);
+    const QList<PartsRow> rows = rowsOfKind(partsList(project, QString()), Kind::Busbar);
+    QCOMPARE(rows.size(), 2);
+    QCOMPARE(rows[0].type, u"comb-1p"_s);
+    QCOMPARE(rows[0].modules, 3);
+    QCOMPARE(rows[0].quantity, 2);
+    QCOMPARE(rows[1].modules, 4);
+    QCOMPARE(rows[1].quantity, 1);
+}
+
+void TestPartsList::busbarProductIsShortestLongEnough()
+{
+    Catalog catalog = catalogWithProducts({ acme(u"comb-1p"_s, u"B57"_s, { { "modules", 57 } }),
+                                            acme(u"comb-1p"_s, u"B12"_s, { { "modules", 12 } }) });
+    catalog.enclosures[0].modules = 60; // one row long enough for the 13-module busbar
+    Project project(catalog);
+    addBusbar(project, 0, 0, 3);
+    addBusbar(project, 0, 4, 13);
+    const QList<PartsRow> rows = rowsOfKind(partsList(project, u"Acme"_s), Kind::Busbar);
+    QCOMPARE(rows.size(), 2);
+    QVERIFY(rows[0].product && rows[1].product);
+    QCOMPARE(rows[0].product->article, u"B12"_s);
+    QCOMPARE(rows[1].product->article, u"B57"_s);
+    QVERIFY(!rowsOfKind(partsList(project, QString()), Kind::Busbar)[0].product);
+    QVERIFY(!rowsOfKind(partsList(project, u"Other"_s), Kind::Busbar)[0].product);
+}
+
+void TestPartsList::enclosureSocketAndLampProducts()
+{
+    const Catalog catalog = catalogWithProducts(
+            { acme(u"enclosure-12"_s, u"E12"_s), acme(u"enclosure-12"_s, u"E12b"_s),
+              acme(u"socket"_s, u"S2"_s), acme(u"single-socket"_s, u"S1"_s),
+              acme(u"ceiling-lamp"_s, u"L8"_s, { { "power", 8 } }) });
+    Project project(catalog);
+    const auto place = [&](const char *type, QPointF at, int power = 0) {
+        PlacedLoad load = loadFromType(*catalog.loadType(QString::fromLatin1(type)), at);
+        if (power > 0)
+            load.power = power;
+        QVERIFY(!project.addLoad(load).isEmpty());
+    };
+    place("socket", QPointF(0, 270));
+    place("single-socket", QPointF(100, 270));
+    place("ceiling-lamp", QPointF(200, 270), 8);
+    place("ceiling-lamp", QPointF(250, 270));
+    const QList<PartsRow> rows = partsList(project, u"Acme"_s);
+    QVERIFY(rows.first().product);
+    QCOMPARE(rows.first().product->article, u"E12"_s);
+    const QList<PartsRow> loads = rowsOfKind(rows, Kind::Load);
+    QCOMPARE(loads.size(), 4);
+    QMap<QString, QString> articles;
+    for (const PartsRow &r : loads)
+        articles.insert(r.type + u'/' + QString::number(r.power),
+                        r.product ? r.product->article : QString());
+    QCOMPARE(articles.value(u"socket/0"_s), u"S2"_s);
+    QCOMPARE(articles.value(u"single-socket/0"_s), u"S1"_s);
+    QCOMPARE(articles.value(u"ceiling-lamp/8"_s), u"L8"_s);
+    QCOMPARE(articles.value(u"ceiling-lamp/10"_s), QString());
+    for (const PartsRow &r : partsList(project, QString()))
+        QVERIFY(!r.product);
+}
+
+void TestPartsList::rowOrderWithBusbars()
+{
+    Project project(embeddedCatalog());
+    smallPanel(project);
+    addBusbar(project, 0, 7, 2);
+    QList<Kind> kinds;
+    for (const PartsRow &r : partsList(project, QString())) {
+        if (kinds.isEmpty() || kinds.last() != r.kind)
+            kinds << r.kind;
+    }
+    QCOMPARE(kinds,
+             QList<Kind>({ Kind::Enclosure, Kind::Device, Kind::Busbar, Kind::Load, Kind::Cable,
+                           Kind::Wire }));
 }
 
 QTEST_APPLESS_MAIN(TestPartsList)

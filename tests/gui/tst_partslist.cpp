@@ -193,6 +193,7 @@ private slots:
     void failedWriteShowsMessage();
     void dockTranslates();
     void scenarioTutorialPanel();
+    void showsBusbarAndNewProductRows();
 
 private:
     void createWindow();
@@ -262,8 +263,8 @@ QList<QStringList> TestPartsList::wireRows(const Project &p, const QLocale &loca
 QList<QStringList> TestPartsList::ekfRows(const Project &p)
 {
     QList<QStringList> rows{
-        { u"Enclosure, 12 modules, with N and PE bars"_s, u""_s, u"12"_s, u"1"_s, u"pcs"_s, u""_s,
-          u""_s },
+        { u"Enclosure, 12 modules, with N and PE bars"_s, u""_s, u"12"_s, u"1"_s, u"pcs"_s,
+          u"ЩРН-П-12 IP41 PROXIMA EKF"_s, u"pb40-n-12"_s },
         { u"Circuit breaker 2P C40"_s, u"QF1"_s, u"2"_s, u"1"_s, u"pcs"_s, u"ВА 47-63N 2P C40"_s,
           u"M634240C"_s },
         { u"Voltage relay 1P+N 63 A"_s, u"KV1"_s, u"2"_s, u"1"_s, u"pcs"_s, u"MRVA 63A"_s,
@@ -275,7 +276,9 @@ QList<QStringList> TestPartsList::ekfRows(const Project &p)
         { u"Circuit breaker 1P C16"_s, u"QF3, QF4"_s, u"1"_s, u"2"_s, u"pcs"_s,
           u"ВА 47-63N 1P C16"_s, u"M634116C"_s },
         { u"Ceiling lamp, 10 W"_s, u""_s, u""_s, u"2"_s, u"pcs"_s, u""_s, u""_s },
-        { u"Double socket"_s, u""_s, u""_s, u"4"_s, u"pcs"_s, u""_s, u""_s },
+        { u"Double socket"_s, u""_s, u""_s, u"4"_s, u"pcs"_s,
+          u"Минск Розетка 2-местная СП с заземлением 16А белая с защ. штор. EKF"_s,
+          u"ERR16-128-100"_s },
         { u"Cable 3×1.5 mm²"_s, u""_s, u""_s, u"30.0"_s, u"m"_s, u""_s, u""_s },
         { u"Cable 3×2.5 mm²"_s, u""_s, u""_s, u"60.0"_s, u"m"_s, u""_s, u""_s },
     };
@@ -834,7 +837,13 @@ void TestPartsList::scenarioTutorialPanel()
         return l.startsWith(u"Circuit breaker 1P C16;QF3, QF4;"_s)
                 && l.endsWith(u";MVA20-1-016-C"_s);
     }));
-    QVERIFY(lines.contains(u"Double socket;;;3;pcs;;"_s));
+    const auto iekSocket
+            = std::ranges::find_if(window->project().catalog().products, [](const Product &p) {
+                  return p.brand == u"IEK"_s && p.type == u"socket"_s;
+              });
+    QVERIFY(iekSocket != window->project().catalog().products.end());
+    QVERIFY(lines.contains(u"Double socket;;;3;pcs;"_s + iekSocket->model + u';'
+                           + iekSocket->article));
     QVERIFY(lines.contains(u"Cable 3×2.5 mm²;;;45.0;m;;"_s));
     const QByteArray pdfData = readAll(pdf);
     QVERIFY(pdfData.startsWith("%PDF"));
@@ -874,6 +883,66 @@ void TestPartsList::scenarioTutorialPanel()
     QCOMPARE(qd1Item(), kazakh);
     QTest::qWait(50);
     QVERIFY(saveScreenshot(*window, "f13-scenario", "7-kk"));
+}
+
+void TestPartsList::showsBusbarAndNewProductRows()
+{
+    relayPanelInWindow();
+    Project &project = window->project();
+    // The two jumpers on QF2 to QF4 give way to a 3-module busbar over them.
+    for (const Wire &w : QList<Wire>(project.wires())) {
+        if (w.from == u"d3:1"_s || w.from == u"d4:1"_s)
+            QVERIFY(project.removeWire(w.id));
+    }
+    QVERIFY(!project.addBusbar(Busbar{ {}, u"comb-1p"_s, 0, 6, 3 }).isEmpty());
+    openPartsList();
+    chooseComboItem(named<QComboBox>("brandCombo"), u"EKF"_s);
+    auto *table = named<QTableWidget>("partsTable");
+    auto rowOf = [&](const QString &item) {
+        for (int r = 0; r < table->rowCount(); ++r) {
+            if (table->item(r, 0)->text() == item)
+                return r;
+        }
+        return -1;
+    };
+
+    // What EKF sells, from the catalog
+    const Product *enclosure = nullptr;
+    const Product *comb = nullptr;
+    for (const Product &p : project.catalog().products) {
+        if (p.brand != u"EKF"_s)
+            continue;
+        if (!enclosure && p.type == u"enclosure-12"_s)
+            enclosure = &p;
+        if (p.type == u"comb-1p"_s && p.parameters.value("modules").toInt() >= 3
+            && (!comb
+                || p.parameters.value("modules").toInt()
+                        < comb->parameters.value("modules").toInt()))
+            comb = &p;
+    }
+    QVERIFY(enclosure && comb);
+
+    int row = rowOf(u"Comb busbar, 3 modules"_s);
+    QVERIFY(row >= 0);
+    QCOMPARE(table->item(row, 3)->text(), u"1"_s);
+    QCOMPARE(table->item(row, 5)->text(), comb->model);
+    QCOMPARE(table->item(row, 6)->text(), comb->article);
+    const int enclosureRow = rowOf(u"Enclosure, 12 modules, with N and PE bars"_s);
+    QVERIFY(enclosureRow >= 0);
+    QVERIFY(enclosureRow < row);
+    QCOMPARE(table->item(enclosureRow, 5)->text(), enclosure->model);
+    QCOMPARE(table->item(enclosureRow, 6)->text(), enclosure->article);
+    QVERIFY(row < rowOf(u"Ceiling lamp, 10 W"_s)); // the busbars come before the loads
+    QVERIFY(saveScreenshot(*window, "f16-parts-list", "1-en"));
+
+    installLanguage(Language::Russian);
+    QTRY_VERIFY(rowOf(u"Гребенчатая шина, 3 модуля"_s) >= 0);
+    QTest::qWait(50);
+    QVERIFY(saveScreenshot(*window, "f16-parts-list", "2-ru"));
+    installLanguage(Language::Kazakh);
+    QTRY_VERIFY(rowOf(u"Тарақ шина, 3 модуль"_s) >= 0);
+    QTest::qWait(50);
+    QVERIFY(saveScreenshot(*window, "f16-parts-list", "3-kk"));
 }
 
 QTEST_MAIN(TestPartsList)

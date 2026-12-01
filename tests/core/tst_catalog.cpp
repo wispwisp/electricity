@@ -302,6 +302,7 @@ private slots:
     void catalogHasCombBusbar();
     void productsHaveProvenance();
     void everyPresetHasAProduct();
+    void enclosuresHaveProducts();
     void rcdProductsCoverTypesAndTripCurrents();
     void everyAllowedRatingHasAProduct();
 };
@@ -1576,6 +1577,16 @@ void TestCatalog::everyPresetHasAProduct()
                                                    && p.parameters == preset.parameters;
                                        });
         QVERIFY2(found, qPrintable(u"no product for preset "_s + preset.id));
+    }
+}
+
+void TestCatalog::enclosuresHaveProducts()
+{
+    const Catalog &catalog = embeddedCatalog();
+    for (const EnclosureType &enclosure : catalog.enclosures) {
+        const bool found = std::any_of(catalog.products.cbegin(), catalog.products.cend(),
+                                       [&](const Product &p) { return p.type == enclosure.id; });
+        QVERIFY2(found, qPrintable(u"no product for enclosure "_s + enclosure.id));
     }
 }
 

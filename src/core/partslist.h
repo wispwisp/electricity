@@ -17,21 +17,21 @@ class Project;
 // A row of the parts list (ADR 0036), as data; the app makes its text.
 struct PartsRow
 {
-    enum class Kind : std::uint8_t { Enclosure, Device, Load, Cable, Wire };
+    enum class Kind : std::uint8_t { Enclosure, Device, Busbar, Load, Cable, Wire };
     Kind kind = Kind::Device;
-    QString type{};           // Enclosure: enclosure id; Device: device type id; Load: load type id
-    QString poles{};          // Device
-    QJsonObject parameters{}; // Device: full rating parameters
-    QStringList designations{};           // Device: by (row, module)
-    int modules = 0;                      // Enclosure: its modules; Device: one device's width
-    int quantity = 0;                     // Enclosure, Device, Load: pieces
-    int power = 0;                        // Load: W; 0 for a socket
-    int cores = 0;                        // Cable: its wires
-    double section = 0;                   // Cable, Wire: mm²
+    QString type{};             // the type id: enclosure, device, busbar or load
+    QString poles{};            // Device
+    QJsonObject parameters{};   // Device: full rating parameters
+    QStringList designations{}; // Device: by (row, module)
+    int modules = 0;            // Enclosure: its modules; Device: its width; Busbar: its length
+    int quantity = 0;           // Enclosure, Device, Busbar, Load: pieces
+    int power = 0;              // Load: W; 0 for a socket
+    int cores = 0;              // Cable: its wires
+    double section = 0;         // Cable, Wire: mm²
     Material material = Material::Copper; // Cable, Wire
     Conductor conductor = Conductor::L;   // Wire: its colour
     double length = 0;                    // Cable, Wire: m, the exact sum
-    std::optional<Product> product{};     // Device: the brand's first matching product
+    std::optional<Product> product{};     // Enclosure, Device, Busbar, Load: the brand's product
 };
 
 // brand "" is any brand: no products

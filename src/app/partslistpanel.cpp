@@ -108,16 +108,23 @@ void PartsListPanel::rebuild()
     fitColumns();
 }
 
-// The columns after Item fit their contents and Item takes the width left, wrapping its text, so
-// that all columns show without scrolling while the dock is wide enough. Item stays resizable.
+// The columns after Item fit their contents (Model up to a limit) and Item takes the width left,
+// wrapping its text, so that all columns show without scrolling while the dock is wide enough. Item
+// stays resizable.
 void PartsListPanel::fitColumns()
 {
     const int columns = m_table->columnCount();
     if (columns == 0)
         return;
+    constexpr int modelColumn = 5;
     int others = 0;
     for (int column = 1; column < columns; ++column) {
         m_table->resizeColumnToContents(column);
+        // a long product name wraps rather than push Article out of view
+        if (column == modelColumn)
+            m_table->setColumnWidth(column,
+                                    qMin(m_table->columnWidth(column),
+                                         m_table->fontMetrics().averageCharWidth() * 32));
         others += m_table->columnWidth(column);
     }
     const int minimum = m_table->fontMetrics().averageCharWidth() * 20;

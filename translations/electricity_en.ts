@@ -11,5 +11,13 @@
             <numerusform>Enclosure, %n modules, with N and PE bars</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <location filename="../src/app/partslisttext.cpp" line="103"/>
+        <source>%1, %n modules</source>
+        <translation>
+            <numerusform>%1, %n modules</numerusform>
+            <numerusform>%1, %n modules</numerusform>
+        </translation>
+    </message>
 </context>
 </TS>

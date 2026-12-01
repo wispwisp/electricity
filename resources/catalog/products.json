@@ -162,6 +162,59 @@
       ]
     },
     {
+      "brand": "IEK", "series": "KREPTA 3", "type": "enclosure-12",
+      "source": {"url": "https://www.iek.ru/products/catalog/shchitovoe_oborudovanie/korpusa_plastikovye/korpusa_plastikovye_dlya_modulnogo_oborudovaniya_krepta/korpusa_plastikovye_modulnye_krepta_3", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "KREPTA 3 ЩРВ-П-12 IP41 белый", "article": "MKP12-V-12-40-10", "poles": ""},
+        {"model": "KREPTA 3 ЩРН-П-12 IP41 белый", "article": "MKP12-N-12-40-10", "poles": ""}
+      ]
+    },
+    {
+      "brand": "IEK", "series": "KREPTA 3", "type": "enclosure-24",
+      "source": {"url": "https://www.iek.ru/products/catalog/shchitovoe_oborudovanie/korpusa_plastikovye/korpusa_plastikovye_dlya_modulnogo_oborudovaniya_krepta/korpusa_plastikovye_modulnye_krepta_3", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "KREPTA 3 ЩРВ-П-24 IP41 белый", "article": "MKP12-V-24-40-10", "poles": ""},
+        {"model": "KREPTA 3 ЩРН-П-24 IP41 белый", "article": "MKP12-N-24-40-10", "poles": ""}
+      ]
+    },
+    {
+      "brand": "IEK", "series": "KREPTA 3", "type": "enclosure-36",
+      "source": {"url": "https://www.iek.ru/products/catalog/shchitovoe_oborudovanie/korpusa_plastikovye/korpusa_plastikovye_dlya_modulnogo_oborudovaniya_krepta/korpusa_plastikovye_modulnye_krepta_3", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "KREPTA 3 ЩРВ-П-36 IP41 белый", "article": "MKP12-V-36-40-05", "poles": ""},
+        {"model": "KREPTA 3 ЩРН-П-36 IP41 белый", "article": "MKP12-N-36-40-05", "poles": ""}
+      ]
+    },
+    {
+      "brand": "IEK", "series": "BRITE", "type": "single-socket",
+      "source": {"url": "https://www.iek.ru/products/catalog/izdeliya_elektroustanovochnye_udliniteli_i_silovye_razemy/elektroustanovochnye_izdeliya/elektroustanovochnye_izdeliya_skrytogo_montazha_brite/eui_brite_belyy", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "BRITE Розетка 1-местная с заземлением без защитных шторок 16А РС11-1-0-БрБ белый", "article": "BR-R11-16-K01", "poles": ""},
+        {"model": "BRITE Розетка 1-местная с заземлением с защитными шторками 16А РС14-1-0-БрБ белый", "article": "BR-R14-16-K01", "poles": ""}
+      ]
+    },
+    {
+      "brand": "IEK", "series": "BRITE", "type": "socket",
+      "source": {"url": "https://www.iek.ru/products/catalog/izdeliya_elektroustanovochnye_udliniteli_i_silovye_razemy/elektroustanovochnye_izdeliya/elektroustanovochnye_izdeliya_skrytogo_montazha_brite/eui_brite_belyy", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "BRITE Розетка 2-местная с заземлением без защитных шторок 16А в сборе РС12-3-БрБ белый", "article": "BR-R21-16-K01-F", "poles": ""},
+        {"model": "BRITE Розетка 2-местная с заземлением с защитными шторками 16А в сборе РСш12-3-БрБ белый", "article": "BR-R24-16-K01-F", "poles": ""}
+      ]
+    },
+    {
+      "brand": "IEK", "series": "ДПО 4001-4200", "type": "ceiling-lamp",
+      "source": {"url": "https://www.iek.ru/products/catalog/svetotekhnika/kommunalnoe_i_bytovoe_osveshchenie/svetilniki_svetodiodnye_dlya_zhkkh/svetilniki_dpo_4001_4200", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ДПО 4001 8Вт 4000K IP54 круг белый", "article": "LDPO0-4001-8-4000-K01", "poles": "", "parameters": {"power": 8}},
+        {"model": "ДПО 4002 12Вт 4000K IP54 круг белый", "article": "LDPO0-4002-12-4000-K01", "poles": "", "parameters": {"power": 12}},
+        {"model": "ДПО 4003 15Вт 4000K IP54 круг белый", "article": "LDPO0-4003-15-4000-K01", "poles": "", "parameters": {"power": 15}},
+        {"model": "ДПО 4004 18Вт 4000K IP54 круг белый", "article": "LDPO0-4004-18-4000-K01", "poles": "", "parameters": {"power": 18}},
+        {"model": "ДПО 4005 8Вт 6500K IP54 круг белый", "article": "LDPO0-4005-8-6500-K01", "poles": "", "parameters": {"power": 8}},
+        {"model": "ДПО 4006 12Вт 6500K IP54 круг белый", "article": "LDPO0-4006-12-6500-K01", "poles": "", "parameters": {"power": 12}},
+        {"model": "ДПО 4007 15Вт 6500K IP54 круг белый", "article": "LDPO0-4007-15-6500-K01", "poles": "", "parameters": {"power": 15}}
+      ]
+    },
+    {
       "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
       "source": {"url": "https://ekfgroup.com/uploads/products/E9BE16356512ECCEAE0C031C1C4D1B61.pdf", "accessed": "2026-11-20"},
       "products": [
@@ -875,6 +928,76 @@
       ]
     },
     {
+      "brand": "EKF", "series": "ЩРН-П", "type": "enclosure-24",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/shhit-raspred-navesnoj-shhrn-p-24-ip41-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ЩРН-П-24 IP41 PROXIMA EKF", "article": "pb40-n-24", "poles": "", "parameters": {}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ЩРН-П", "type": "enclosure-36",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/shhit-raspred-navesnoj-shhrn-p-36-ip41-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ЩРН-П-36 IP41 PROXIMA EKF", "article": "pb40-n-36", "poles": "", "parameters": {}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ЩРН-П", "type": "enclosure-12",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/shhit-raspred-navesnoj-shhrn-p-12-ip41-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "ЩРН-П-12 IP41 PROXIMA EKF", "article": "pb40-n-12", "poles": "", "parameters": {}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "Минск СП", "type": "single-socket",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/minsk-rozetka-1-mestnaya-sp-s-zazemleniem-16a-belaya-s-zashh-shtor-ekf-basic", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Минск Розетка 1-местная СП с заземлением 16А белая с защ. штор. EKF", "article": "ERR16-028-100", "poles": "", "parameters": {}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "Минск СП", "type": "socket",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/minsk-rozetka-2-mestnaya-sp-s-zazemleniem-16a-belaya-s-zashh-shtor-ekf-basic", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Минск Розетка 2-местная СП с заземлением 16А белая с защ. штор. EKF", "article": "ERR16-128-100", "poles": "", "parameters": {}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ДПО-2000 LUMA", "type": "ceiling-lamp",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/svetilnik-svetodiodnyj-zhk-krug-dpo-2001-8vt-4000k-ip65-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Светильник светодиодный ЖКХ круг ДПО-2001 8Вт 4000K IP65 LUMA EKF", "article": "BKL-2001-R-8-4000", "poles": "", "parameters": {"power": 8}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ДПО-2000 LUMA", "type": "ceiling-lamp",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/svetilnik-svetodiodnyj-zhk-krug-dpo-2002-12vt-4000k-ip65-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Светильник светодиодный ЖКХ круг ДПО-2002 12Вт 4000K IP65 LUMA EKF", "article": "BKL-2002-R-12-4000", "poles": "", "parameters": {"power": 12}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ДПО-2000 LUMA", "type": "ceiling-lamp",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/svetilnik-svetodiodnyj-zhk-krug-dpo-2003-15vt-4000k-ip65-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Светильник светодиодный ЖКХ круг ДПО-2003 15Вт 4000K IP65 LUMA EKF", "article": "BKL-2003-R-15-4000", "poles": "", "parameters": {"power": 15}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ДПО-2000 LUMA", "type": "ceiling-lamp",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/svetilnik-svetodiodnyj-zhk-krug-dpo-2006-20vt-4000k-ip65-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Светильник светодиодный ЖКХ круг ДПО-2006 20Вт 4000K IP65 LUMA EKF", "article": "BKL-2006-R-20-4000", "poles": "", "parameters": {"power": 20}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ДПО-2000 LUMA", "type": "ceiling-lamp",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/svetilnik-svetodiodnyj-zhk-krug-dpo-2007-25vt-4000k-ip65-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Светильник светодиодный ЖКХ круг ДПО-2007 25Вт 4000K IP65 LUMA EKF", "article": "BKL-2007-R-25-4000", "poles": "", "parameters": {"power": 25}}
+      ]
+    },
+    {
       "brand": "Chint", "series": "NXB-63", "type": "breaker",
       "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/final-power-distribution/mcb/nxb-63/catalog/NXB-63-MCB-Catalog.pdf", "accessed": "2026-11-20"},
       "products": [
@@ -1041,6 +1164,30 @@
       ]
     },
     {
+      "brand": "Chint", "series": "DB2", "type": "enclosure-12",
+      "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage-switchgear-and-software/final-distribution-box/distribution-box/db2/catalog/2503-DB2-Distribution%20Box%20Catalog.pdf", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DB2-12F", "article": "808049", "poles": "", "parameters": {}},
+        {"model": "DB2-12S", "article": "808059", "poles": "", "parameters": {}}
+      ]
+    },
+    {
+      "brand": "Chint", "series": "DB2", "type": "enclosure-24",
+      "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage-switchgear-and-software/final-distribution-box/distribution-box/db2/catalog/2503-DB2-Distribution%20Box%20Catalog.pdf", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DB2-24F", "article": "808052", "poles": "", "parameters": {}},
+        {"model": "DB2-24S", "article": "808062", "poles": "", "parameters": {}}
+      ]
+    },
+    {
+      "brand": "Chint", "series": "DB2", "type": "enclosure-36",
+      "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage-switchgear-and-software/final-distribution-box/distribution-box/db2/catalog/2503-DB2-Distribution%20Box%20Catalog.pdf", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "DB2-36F", "article": "808053", "poles": "", "parameters": {}},
+        {"model": "DB2-36S", "article": "808063", "poles": "", "parameters": {}}
+      ]
+    },
+    {
       "brand": "Schneider Electric", "series": "Easy9", "type": "breaker",
       "source": {"url": "https://download.se.com/files?p_enDocType=Catalog&p_File_Name=Easy9_cat_2021_web.pdf&p_Doc_Ref=MKP-CAT-EASY9", "accessed": "2026-11-20"},
       "products": [
@@ -1151,6 +1298,50 @@
       "products": [
         {"model": "Easy9 гребенчатая шинка 1P 12 модулей", "article": "EZ9XPH112", "poles": "", "parameters": {"modules": 12}},
         {"model": "Easy9 гребенчатая шинка 1P 57 модулей", "article": "EZ9XPH157", "poles": "", "parameters": {"modules": 57}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Easy9 Box", "type": "enclosure-12",
+      "source": {"url": "https://download.se.com/files?p_enDocType=Catalog&p_File_Name=Easy9_cat_2021_web.pdf&p_Doc_Ref=MKP-CAT-EASY9#page=41", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Easy9 Box 12 модулей встраиваемый, белая дверь", "article": "EZ9E112P2FRU", "poles": "", "parameters": {}},
+        {"model": "Easy9 Box 12 модулей встраиваемый, прозрачная дверь", "article": "EZ9E112S2FRU", "poles": "", "parameters": {}},
+        {"model": "Easy9 Box 12 модулей навесной, белая дверь", "article": "EZ9E112P2SRU", "poles": "", "parameters": {}},
+        {"model": "Easy9 Box 12 модулей навесной, прозрачная дверь", "article": "EZ9E112S2SRU", "poles": "", "parameters": {}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Easy9 Box", "type": "enclosure-24",
+      "source": {"url": "https://download.se.com/files?p_enDocType=Catalog&p_File_Name=Easy9_cat_2021_web.pdf&p_Doc_Ref=MKP-CAT-EASY9#page=41", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Easy9 Box 24 модулей встраиваемый, белая дверь", "article": "EZ9E212P2FRU", "poles": "", "parameters": {}},
+        {"model": "Easy9 Box 24 модулей встраиваемый, прозрачная дверь", "article": "EZ9E212S2FRU", "poles": "", "parameters": {}},
+        {"model": "Easy9 Box 24 модулей навесной, белая дверь", "article": "EZ9E212P2SRU", "poles": "", "parameters": {}},
+        {"model": "Easy9 Box 24 модулей навесной, прозрачная дверь", "article": "EZ9E212S2SRU", "poles": "", "parameters": {}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Easy9 Box", "type": "enclosure-36",
+      "source": {"url": "https://download.se.com/files?p_enDocType=Catalog&p_File_Name=Easy9_cat_2021_web.pdf&p_Doc_Ref=MKP-CAT-EASY9#page=41", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Easy9 Box 36 модулей встраиваемый, белая дверь", "article": "EZ9E312P2FRU", "poles": "", "parameters": {}},
+        {"model": "Easy9 Box 36 модулей встраиваемый, прозрачная дверь", "article": "EZ9E312S2FRU", "poles": "", "parameters": {}},
+        {"model": "Easy9 Box 36 модулей навесной, белая дверь", "article": "EZ9E312P2SRU", "poles": "", "parameters": {}},
+        {"model": "Easy9 Box 36 модулей навесной, прозрачная дверь", "article": "EZ9E312S2SRU", "poles": "", "parameters": {}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Glossa", "type": "single-socket",
+      "source": {"url": "https://www.se.com/kz/ru/product/GSL000144/", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "GLOSSA розетка с заземлением со шторками, 16А, в сборе, белый", "article": "GSL000144", "poles": "", "parameters": {}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Glossa", "type": "socket",
+      "source": {"url": "https://www.se.com/kz/ru/product/GSL000126/", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "GLOSSA розетка двойная с заземлением со шторками, 16А, в сборе, белый", "article": "GSL000126", "poles": "", "parameters": {}}
       ]
     },
     {
