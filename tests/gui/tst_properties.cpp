@@ -42,6 +42,7 @@ private slots:
     void editsBreakerRating();
     void refusesPoleChangeWithoutRoom();
     void showsRcdAndRcbo();
+    void rcdTripCurrentAndTypeRows();
     void changesEnclosureSize();
     void panelFollowsUndoOfSelectedDevice();
     void deleteKeyInComboKeepsDevice();
@@ -259,6 +260,55 @@ void TestProperties::showsRcdAndRcbo()
     QCOMPARE(named<QLabel>("polesValueLabel")->text(), QStringLiteral("1P+N"));
     QCOMPARE(named<QLabel>("curveValueLabel")->text(), QStringLiteral("C"));
     QCOMPARE(named<QLabel>("residualValueLabel")->text(), QStringLiteral("30 mA"));
+}
+
+void TestProperties::rcdTripCurrentAndTypeRows()
+{
+    drop("rcd-2p-40-30", 0, 0, 2);
+    QCOMPARE(named<QLabel>("designationLabel")->text(), QStringLiteral("QD1"));
+    const auto parameter = [this](const char *name) {
+        return window->project().device(QStringLiteral("d1"))->parameters[QLatin1StringView(name)];
+    };
+    auto *residualValue = named<QLabel>("residualValueLabel");
+    auto *typeValue = named<QLabel>("rcdTypeValueLabel");
+    auto *residualCombo = named<QComboBox>("residualCombo");
+    auto *typeCombo = named<QComboBox>("rcdTypeCombo");
+    QVERIFY(residualValue->isVisible());
+    QCOMPARE(residualValue->text(), QStringLiteral("30 mA"));
+    QVERIFY(typeValue->isVisible());
+    QCOMPARE(typeValue->text(), QStringLiteral("A"));
+    QVERIFY(!residualCombo->isVisible());
+    QVERIFY(!typeCombo->isVisible());
+    QVERIFY(saveScreenshot(*window, "tst_properties", "rcd-off"));
+
+    named<QAction>("engineeringDetailsAction")->trigger();
+    QVERIFY(residualCombo->isVisible());
+    QVERIFY(typeCombo->isVisible());
+    QVERIFY(!residualValue->isVisible());
+    QVERIFY(!typeValue->isVisible());
+    QCOMPARE(items(residualCombo), (QStringList{ "30 mA", "100 mA" }));
+    QCOMPARE(residualCombo->itemData(0).toInt(), 30);
+    QCOMPARE(residualCombo->itemData(1).toInt(), 100);
+    QCOMPARE(items(typeCombo), (QStringList{ "A", "AC" }));
+
+    chooseComboItem(residualCombo, "100 mA");
+    QCOMPARE(parameter("residualCurrent").toInt(), 100);
+    chooseComboItem(typeCombo, "AC");
+    QCOMPARE(parameter("rcdType").toString(), QStringLiteral("AC"));
+    QVERIFY(saveScreenshot(*window, "tst_properties", "rcd-on"));
+
+    QTest::keyClick(window.get(), Qt::Key_Z, Qt::ControlModifier);
+    QTest::keyClick(window.get(), Qt::Key_Z, Qt::ControlModifier);
+    QCOMPARE(parameter("residualCurrent").toInt(), 30);
+    QCOMPARE(parameter("rcdType").toString(), QStringLiteral("A"));
+
+    drop("breaker-1p-c16", 0, 4);
+    QVERIFY(!residualValue->isVisible());
+    QVERIFY(!typeValue->isVisible());
+    QVERIFY(!residualCombo->isVisible());
+    QVERIFY(!typeCombo->isVisible());
+
+    named<QAction>("engineeringDetailsAction")->trigger(); // the setting is saved for the next test
 }
 
 void TestProperties::changesEnclosureSize()

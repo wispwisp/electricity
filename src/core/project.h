@@ -45,7 +45,8 @@ enum class Placement : std::uint8_t {
 };
 
 [[nodiscard]] PlacedDevice deviceFromPreset(const Preset &preset, int row, int module);
-[[nodiscard]] QString ratingText(const PlacedDevice &device); // "C16", "40 A"
+[[nodiscard]] QString ratingText(const PlacedDevice &device);   // "C16", "40 A"
+[[nodiscard]] QString residualText(const PlacedDevice &device); // "30 mA", or "" without one
 
 inline constexpr std::array<double, 6> WireSections{ 1.5, 2.5, 4, 6, 10, 16 };
 

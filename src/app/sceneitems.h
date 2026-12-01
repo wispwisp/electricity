@@ -119,14 +119,16 @@ private:
     const Catalog &m_catalog;
     QString m_path;
     QSizeF m_size;
-    QRectF m_label;  // the picture's "label" element
-    QRectF m_handle; // the picture's "handle" element, drawn on (up)
+    QRectF m_label;         // the picture's "label" element
+    QRectF m_residualLabel; // the picture's "residual-label" element
+    QRectF m_handle;        // the picture's "handle" element, drawn on (up)
     QRectF m_testButton;
     QRectF m_display; // the picture's "display" element
     TextItem *m_designationItem;
     QVariantAnimation *m_drop;
     qreal m_travel = 1; // how far down the handle is, 0 on to 1 off
     QString m_rating;
+    QString m_residual;
     QString m_current;
     QString m_displayText;
     DisplayLook m_displayLook = DisplayLook::Dark;

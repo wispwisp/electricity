@@ -114,8 +114,23 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
     curveLayout->addWidget(m_curveCombo);
     m_deviceForm->addRow(m_curveCaption, m_curveField);
     m_residualCaption = new QLabel(m_deviceBox);
-    m_residual = namedLabel("residualValueLabel", m_deviceBox);
-    m_deviceForm->addRow(m_residualCaption, m_residual);
+    m_residualField = new QWidget(m_deviceBox);
+    auto *residualLayout = new QVBoxLayout(m_residualField);
+    residualLayout->setContentsMargins(0, 0, 0, 0);
+    m_residual = namedLabel("residualValueLabel", m_residualField);
+    m_residualCombo = namedCombo("residualCombo", m_residualField);
+    residualLayout->addWidget(m_residual);
+    residualLayout->addWidget(m_residualCombo);
+    m_deviceForm->addRow(m_residualCaption, m_residualField);
+    m_rcdTypeCaption = new QLabel(m_deviceBox);
+    m_rcdTypeField = new QWidget(m_deviceBox);
+    auto *rcdTypeLayout = new QVBoxLayout(m_rcdTypeField);
+    rcdTypeLayout->setContentsMargins(0, 0, 0, 0);
+    m_rcdType = namedLabel("rcdTypeValueLabel", m_rcdTypeField);
+    m_rcdTypeCombo = namedCombo("rcdTypeCombo", m_rcdTypeField);
+    rcdTypeLayout->addWidget(m_rcdType);
+    rcdTypeLayout->addWidget(m_rcdTypeCombo);
+    m_deviceForm->addRow(m_rcdTypeCaption, m_rcdTypeField);
     m_deviceEngineering = new QWidget(m_deviceBox);
     auto *engineeringLayout = new QVBoxLayout(m_deviceEngineering);
     engineeringLayout->setContentsMargins(0, 0, 0, 0);
@@ -145,6 +160,8 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
     // resize the docks.
     m_deviceEngineering->hide();
     m_curveCombo->hide();
+    m_residualCombo->hide();
+    m_rcdTypeCombo->hide();
     // Wrapped, so below the form, as in the load box.
     m_relayLimitsCaption = new QLabel(m_deviceBox);
     m_relayLimits = namedLabel("relayLimitsLabel", m_deviceBox);
@@ -325,6 +342,16 @@ PropertiesPanel::PropertiesPanel(Project &project, QUndoStack &undoStack, Editor
         const QString poles = m_poles->itemText(index);
         editDevice([poles](PlacedDevice &device) { device.poles = poles; });
     });
+    connect(m_residualCombo, &QComboBox::activated, this, [this](int index) {
+        const int current = m_residualCombo->itemData(index).toInt();
+        editDevice([current](PlacedDevice &device) {
+            device.parameters["residualCurrent"] = current;
+        });
+    });
+    connect(m_rcdTypeCombo, &QComboBox::activated, this, [this](int index) {
+        const QString type = m_rcdTypeCombo->itemText(index);
+        editDevice([type](PlacedDevice &device) { device.parameters["rcdType"] = type; });
+    });
     connect(m_curveCombo, &QComboBox::activated, this, [this](int index) {
         const QString curve = m_curveCombo->itemText(index);
         editDevice([curve](PlacedDevice &device) { device.parameters["curve"] = curve; });
@@ -458,6 +485,7 @@ void PropertiesPanel::retranslate()
     m_polesCaption->setText(tr("Poles"));
     m_curveCaption->setText(tr("Curve"));
     m_residualCaption->setText(tr("Residual current"));
+    m_rcdTypeCaption->setText(tr("RCD type"));
     m_relayLimitsCaption->setText(tr("Limits"));
     m_sizeCaption->setText(tr("Size, modules"));
     refresh();
@@ -514,9 +542,26 @@ void PropertiesPanel::refresh()
         m_curveCombo->setCurrentText(device->parameters["curve"].toString());
         m_deviceForm->setRowVisible(m_curveField, hasCurve);
         const bool hasResidual = device->parameters.contains("residualCurrent");
-        m_residual->setText(
-                QStringLiteral("%1 mA").arg(device->parameters["residualCurrent"].toInt()));
-        m_deviceForm->setRowVisible(m_residual, hasResidual);
+        m_residual->setText(residualText(*device));
+        m_residual->setVisible(!m_engineeringDetails);
+        m_residualCombo->setVisible(m_engineeringDetails);
+        const QSignalBlocker residualBlocker(m_residualCombo);
+        m_residualCombo->clear();
+        for (const auto &value : type->allowedValues["residualCurrent"].toArray())
+            m_residualCombo->addItem(QStringLiteral("%1 mA").arg(value.toInt()), value.toInt());
+        m_residualCombo->setCurrentIndex(
+                m_residualCombo->findData(device->parameters["residualCurrent"].toInt()));
+        m_deviceForm->setRowVisible(m_residualField, hasResidual);
+        const bool hasRcdType = device->parameters.contains("rcdType");
+        m_rcdType->setText(device->parameters["rcdType"].toString());
+        m_rcdType->setVisible(!m_engineeringDetails);
+        m_rcdTypeCombo->setVisible(m_engineeringDetails);
+        const QSignalBlocker rcdTypeBlocker(m_rcdTypeCombo);
+        m_rcdTypeCombo->clear();
+        for (const auto &value : type->allowedValues["rcdType"].toArray())
+            m_rcdTypeCombo->addItem(value.toString());
+        m_rcdTypeCombo->setCurrentText(device->parameters["rcdType"].toString());
+        m_deviceForm->setRowVisible(m_rcdTypeField, hasRcdType);
         const std::optional<VoltageRelaySpec> relay = m_project.relaySpec(*device);
         const bool hasTimeConstant = type->protection.has_value();
         m_deviceEngineering->setVisible(m_engineeringDetails && (hasTimeConstant || relay));

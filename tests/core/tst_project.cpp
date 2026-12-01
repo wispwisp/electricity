@@ -31,6 +31,7 @@ private slots:
     void startsWithDefaultEnclosure();
     void deviceFromPresetCopiesTypePolesAndParameters();
     void ratingText();
+    void residualTextOfDevices();
     void placement_data();
     void placement();
     void addAssignsStableIdsAndSignals();
@@ -72,6 +73,15 @@ void TestProject::ratingText()
     QCOMPARE(::ratingText(preset("breaker-1p-c16", 0, 0)), u"C16"_s);
     QCOMPARE(::ratingText(preset("rcd-2p-40-30", 0, 0)), u"40 A"_s);
     QCOMPARE(::ratingText(preset("rcbo-c16-30", 0, 0)), u"C16"_s);
+}
+
+void TestProject::residualTextOfDevices()
+{
+    PlacedDevice rcd = preset("rcd-2p-40-30", 0, 0);
+    QCOMPARE(::residualText(rcd), u"30 mA"_s);
+    rcd.parameters["residualCurrent"] = 100;
+    QCOMPARE(::residualText(rcd), u"100 mA"_s);
+    QCOMPARE(::residualText(preset("breaker-1p-c16", 0, 0)), QString());
 }
 
 void TestProject::placement_data()

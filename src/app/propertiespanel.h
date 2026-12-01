@@ -97,7 +97,13 @@ private:
     QLabel *m_curve;
     QComboBox *m_curveCombo;
     QLabel *m_residualCaption;
+    QWidget *m_residualField;
     QLabel *m_residual;
+    QComboBox *m_residualCombo;
+    QLabel *m_rcdTypeCaption;
+    QWidget *m_rcdTypeField;
+    QLabel *m_rcdType;
+    QComboBox *m_rcdTypeCombo;
     QWidget *m_deviceEngineering;
     QLabel *m_deviceEngineeringTitle;
     QFormLayout *m_engineeringForm;

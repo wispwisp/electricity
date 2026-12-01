@@ -71,6 +71,13 @@ QString ratingText(const PlacedDevice &device)
     return u"%1 A"_s.arg(current);
 }
 
+QString residualText(const PlacedDevice &device)
+{
+    if (!device.parameters.contains("residualCurrent"))
+        return {};
+    return u"%1 mA"_s.arg(device.parameters.value("residualCurrent").toInt());
+}
+
 Project::Project(const Catalog &catalog, QObject *parent)
     : QObject(parent)
     , m_catalog(catalog)

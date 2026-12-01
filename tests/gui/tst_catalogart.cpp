@@ -34,6 +34,7 @@ private slots:
     void enclosurePicturesMatchCatalogSize();
     void rendersLoadPicturesAt32px();
     void switchedOffPicturesMoveOnlyTheHandle();
+    void residualLabelOnRcdPictures();
     void trippedLookOnBothThemes();
 };
 
@@ -319,6 +320,18 @@ void TestCatalogArt::switchedOffPicturesMoveOnlyTheHandle()
     }
     QVERIFY(saveScreenshot(row(items, Theme::darkPalette().color(QPalette::Window), 180),
                            QStringLiteral("f08"), QStringLiteral("handles-on-off")));
+}
+
+void TestCatalogArt::residualLabelOnRcdPictures()
+{
+    for (const char *name : { "rcd-2p.svg", "rcbo-1pn.svg" }) {
+        const QString path = QStringLiteral(":/svg/devices/") + QLatin1StringView(name);
+        const QSvgRenderer renderer(path);
+        QVERIFY2(renderer.elementExists(QStringLiteral("residual-label")), name);
+        const QRectF residual = mappedBounds(renderer, QStringLiteral("residual-label"));
+        QVERIFY2(mappedBounds(renderer, QStringLiteral("body")).contains(residual), name);
+        QVERIFY2(!residual.intersects(mappedBounds(renderer, QStringLiteral("label"))), name);
+    }
 }
 
 void TestCatalogArt::trippedLookOnBothThemes()

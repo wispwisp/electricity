@@ -326,6 +326,7 @@ void DeviceItem::setDevice(const PlacedDevice &device, const QString &designatio
                     : QRectF();
         };
         m_label = bounds(QStringLiteral("label"));
+        m_residualLabel = bounds(QStringLiteral("residual-label"));
         m_handle = bounds(QStringLiteral("handle"));
         m_testButton = bounds(QStringLiteral("test-button"));
         m_display = bounds(QStringLiteral("display"));
@@ -333,6 +334,7 @@ void DeviceItem::setDevice(const PlacedDevice &device, const QString &designatio
     m_designationItem->setText(designation);
     placeDesignation();
     m_rating = ratingText(device);
+    m_residual = residualText(device);
     update();
 }
 
@@ -523,6 +525,8 @@ void DeviceItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWid
     painter->setFont(pixelFont(kRatingPixelSize));
     painter->setPen(Qt::black); // printed on the white label
     painter->drawText(m_label, Qt::AlignCenter, m_rating);
+    if (!m_residualLabel.isEmpty())
+        painter->drawText(m_residualLabel, Qt::AlignCenter, m_residual);
 
     if (!m_displayText.isEmpty() && !m_display.isEmpty()) {
         static const std::array<QColor, 4> colors
