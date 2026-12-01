@@ -15,6 +15,7 @@
 
 enum class Conductor : std::uint8_t;
 enum class WireHeat : std::uint8_t;
+struct Busbar;
 struct Catalog;
 struct PlacedDevice;
 struct PlacedLoad;
@@ -136,6 +137,36 @@ private:
     bool m_refused = false;
     bool m_on = false;
     bool m_tripped = false;
+};
+
+// A placed comb busbar: its type's one-module cell picture once per module it covers, over the top
+// terminals. The origin is the top-left of the slot of its first module.
+class BusbarItem : public QGraphicsItem
+{
+public:
+    // Over devices and wires, so that a wire running past doesn't take its presses; under
+    // designations. WireZ would leave the two stacked by the order the items were made in.
+    static constexpr qreal PlacedZ = 1.6;
+    static constexpr qreal LiftedZ = 2; // the drag preview and a busbar being moved or stretched
+
+    BusbarItem(const Catalog &catalog, const QString &id);
+    void setBusbar(const Busbar &busbar); // its type and length
+    void setRefused(bool refused);
+    [[nodiscard]] bool isRefused() const;
+    // item coordinates: the 4-unit-wide grab zone at the left or right end, as tall as the busbar
+    [[nodiscard]] QRectF endRect(bool right) const;
+
+    // the rail and the teeth, so that the rest of the device under it keeps its clicks
+    [[nodiscard]] QRectF boundingRect() const override;
+    void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override;
+
+private:
+    const Catalog &m_catalog;
+    QString m_path;
+    QSizeF m_cell;
+    QRectF m_band; // in a cell, from the top of the rail to the tips of the teeth
+    int m_modules = 0;
+    bool m_refused = false;
 };
 
 // A red outline and "!" badge over the supply picture while the stairwell breaker is tripped, as a

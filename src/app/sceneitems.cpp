@@ -557,6 +557,62 @@ void DeviceItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWid
         drawRefused(painter, body);
 }
 
+BusbarItem::BusbarItem(const Catalog &catalog, const QString &id)
+    : m_catalog(catalog)
+{
+    setData(EditorScene::IdKey, id);
+    setFlag(ItemIsSelectable);
+    setZValue(PlacedZ);
+}
+
+void BusbarItem::setBusbar(const Busbar &busbar)
+{
+    const BusbarType *type = m_catalog.busbar(busbar.type);
+    Q_ASSERT(type); // the project only holds valid busbars
+    prepareGeometryChange();
+    m_modules = busbar.modules;
+    const QString path = picturePath(type->picture);
+    if (path == m_path)
+        return;
+    m_path = path;
+    m_cell = svgRenderer(m_path).viewBoxF().size();
+    m_band = busbarBand(m_path);
+}
+
+void BusbarItem::setRefused(bool refused)
+{
+    m_refused = refused;
+    update();
+}
+
+bool BusbarItem::isRefused() const
+{
+    return m_refused;
+}
+
+QRectF BusbarItem::endRect(bool right) const
+{
+    constexpr qreal width = 4;
+    const QRectF bounds = boundingRect();
+    return { right ? bounds.right() - width : bounds.left(), bounds.top(), width, bounds.height() };
+}
+
+QRectF BusbarItem::boundingRect() const
+{
+    return { 0, m_band.top(), m_cell.width() * m_modules, m_band.height() };
+}
+
+void BusbarItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
+{
+    QSvgRenderer &renderer = svgRenderer(m_path);
+    for (int i = 0; i < m_modules; ++i)
+        renderer.render(painter, QRectF(QPointF(m_cell.width() * i, 0), m_cell));
+    if (isSelected())
+        drawOutline(painter, boundingRect(), Theme::selectionColor());
+    if (m_refused)
+        drawRefused(painter, boundingRect());
+}
+
 TripMarkItem::TripMarkItem(QGraphicsItem *supply)
     : QGraphicsItem(supply)
 {

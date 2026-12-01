@@ -244,9 +244,9 @@ MainWindow::MainWindow(QWidget *parent)
     canvas->addAction(m_deleteAction);
     m_scene->setDeviceContextActions({ m_deleteAction });
     const auto updateDelete = [this] {
-        m_deleteAction->setEnabled(!m_scene->selectedDeviceId().isEmpty()
-                                   || !m_scene->selectedWireId().isEmpty()
-                                   || !m_scene->selectedLoadId().isEmpty());
+        m_deleteAction->setEnabled(
+                !m_scene->selectedDeviceId().isEmpty() || !m_scene->selectedBusbarId().isEmpty()
+                || !m_scene->selectedWireId().isEmpty() || !m_scene->selectedLoadId().isEmpty());
     };
     connect(m_scene, &QGraphicsScene::selectionChanged, this, updateDelete);
     connect(m_project, &Project::changed, this, updateDelete);
@@ -254,6 +254,7 @@ MainWindow::MainWindow(QWidget *parent)
         const QString wireId = m_scene->selectedWireId();
         const QString id = m_scene->selectedDeviceId();
         const QString loadId = m_scene->selectedLoadId();
+        const QString busbarId = m_scene->selectedBusbarId();
         using Kind = UserAction::Kind;
         if (!wireId.isEmpty()) {
             if (allows({ .kind = Kind::DeleteWire, .id = wireId }))
@@ -261,6 +262,9 @@ MainWindow::MainWindow(QWidget *parent)
         } else if (!id.isEmpty()) {
             if (allows({ .kind = Kind::DeleteDevice, .id = id }))
                 m_undoStack->push(new RemoveDeviceCommand(*m_project, id));
+        } else if (!busbarId.isEmpty()) {
+            if (allows({ .kind = Kind::DeleteBusbar, .id = busbarId }))
+                m_undoStack->push(new RemoveBusbarCommand(*m_project, busbarId));
         } else if (!loadId.isEmpty() && allows({ .kind = Kind::DeleteLoad, .id = loadId })) {
             m_undoStack->push(new RemoveLoadCommand(*m_project, loadId));
         }

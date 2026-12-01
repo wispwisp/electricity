@@ -44,6 +44,26 @@ QPixmap iconCell(const QString &path, qreal ratio, const QSize &cell)
     return result;
 }
 
+// A short busbar, cut from its tiled cell pictures to the band that has the rail and the teeth,
+// as wide as the cell and centred in it.
+QPixmap busbarCell(const QString &path, qreal ratio, const QSize &cell)
+{
+    constexpr int cells = 2;
+    QSvgRenderer &renderer = svgRenderer(path);
+    const QSizeF box = renderer.viewBoxF().size();
+    const QRectF band = busbarBand(path);
+    const qreal scale = cell.width() / (cells * box.width());
+    QPixmap result(cell * ratio);
+    result.setDevicePixelRatio(ratio);
+    result.fill(Qt::transparent);
+    QPainter painter(&result);
+    painter.translate(0, cell.height() / 2.0 - band.center().y() * scale);
+    painter.scale(scale, scale);
+    for (int i = 0; i < cells; ++i)
+        renderer.render(&painter, QRectF(QPointF(box.width() * i, 0), box));
+    return result;
+}
+
 QString loadToolTip(const LoadType &type)
 {
     return QStringLiteral("<b>") + catalogText(type.name).toHtmlEscaped()
@@ -111,6 +131,10 @@ void PaletteWidget::addPresetItem(QTreeWidgetItem *group, const Preset &preset)
     if (variant)
         item->setIcon(
                 0, QIcon(iconCell(picturePath(variant->picture), devicePixelRatioF(), iconSize())));
+    else if (const BusbarType *busbar = m_catalog.busbar(preset.busbar))
+        item->setIcon(
+                0,
+                QIcon(busbarCell(picturePath(busbar->picture), devicePixelRatioF(), iconSize())));
 }
 
 // The engineering presets form one group right after the first one, Protection.
@@ -153,11 +177,19 @@ QRect PaletteWidget::entryRect(const QString &id)
 
 QString PaletteWidget::toolTipFor(const Preset &preset) const
 {
-    const DeviceType *type = m_catalog.deviceType(preset.type);
+    QString name;
+    QString description;
+    if (const DeviceType *type = m_catalog.deviceType(preset.type)) {
+        name = type->name;
+        description = type->description;
+    } else if (const BusbarType *busbar = m_catalog.busbar(preset.busbar)) {
+        name = busbar->name;
+        description = busbar->description;
+    }
     QString tip;
-    if (type) {
-        tip = QStringLiteral("<b>") + catalogText(type->name).toHtmlEscaped()
-                + QStringLiteral("</b><br>") + catalogText(type->description).toHtmlEscaped();
+    if (!name.isEmpty()) {
+        tip = QStringLiteral("<b>") + catalogText(name).toHtmlEscaped() + QStringLiteral("</b><br>")
+                + catalogText(description).toHtmlEscaped();
     }
     if (preset.wireSection) {
         const QString wire = QLocale(languageCode(currentLanguage())).toString(*preset.wireSection);

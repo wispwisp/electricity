@@ -1,16 +1,20 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- One tileable cell of a comb busbar, one module wide: a brass rail across the cell and one tooth
-     reaching up to the breaker's top terminal. -->
+<!-- One tileable cell of a comb busbar, one module wide: a brass rail across the top of the cell,
+     above the breaker's top terminal, and one pin reaching down into the terminal at y 8, so that
+     the screw stays in sight. -->
 <svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny"
      width="18" height="90" viewBox="0 0 18 90">
   <!-- Rail; no side edges so that cells join seamlessly -->
-  <rect x="0" y="3" width="18" height="6" fill="#c9a447"/>
-  <line x1="0" y1="3.25" x2="18" y2="3.25" stroke="#5e4a17" stroke-width="0.5"/>
-  <line x1="0" y1="4.2" x2="18" y2="4.2" stroke="#e8cd7f" stroke-width="0.8"/>
-  <line x1="0" y1="8.75" x2="18" y2="8.75" stroke="#5e4a17" stroke-width="0.5"/>
-  <!-- Tooth, centred, down to the terminal at y 8 -->
+  <g id="rail">
+    <rect x="0" y="0" width="18" height="4" fill="#c9a447"/>
+    <line x1="0" y1="0.25" x2="18" y2="0.25" stroke="#5e4a17" stroke-width="0.5"/>
+    <line x1="0" y1="1.2" x2="18" y2="1.2" stroke="#e8cd7f" stroke-width="0.7"/>
+    <line x1="0" y1="3.75" x2="18" y2="3.75" stroke="#5e4a17" stroke-width="0.5"/>
+  </g>
+  <!-- Pin, centred, down to the terminal at y 8 -->
   <g id="tooth">
-    <rect x="6.5" y="8" width="5" height="9" fill="#c9a447" stroke="#5e4a17" stroke-width="0.5"/>
-    <line x1="8" y1="8.5" x2="8" y2="16.5" stroke="#e8cd7f" stroke-width="0.8"/>
+    <rect x="7.75" y="3.75" width="2.5" height="4.75" fill="#c9a447" stroke="#5e4a17"
+          stroke-width="0.5"/>
+    <line x1="8.6" y1="4.25" x2="8.6" y2="8" stroke="#e8cd7f" stroke-width="0.5"/>
   </g>
 </svg>

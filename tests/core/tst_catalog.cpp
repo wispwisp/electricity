@@ -1449,8 +1449,9 @@ void TestCatalog::presetsMatchSpec()
         const char *id, *name, *purpose, *type, *poles;
         QJsonObject parameters;
         std::optional<double> wireSection;
+        const char *busbar = "";
     };
-    const std::array<Expected, 12> expected = { {
+    const std::array<Expected, 13> expected = { {
             { "breaker-2p-c40", "Breaker 2P C40", "apartment main", "breaker", "2P",
               params("C", 40), 10 },
             { "switch-disconnector-2p-63", "Switch-disconnector 2P 63 A",
@@ -1467,6 +1468,14 @@ void TestCatalog::presetsMatchSpec()
             { "breaker-1p-c32", "Breaker 1P C32", "cooktop", "breaker", "1P", params("C", 32), 6 },
             { "rcbo-c16-30", "RCBO C16 30 mA", "sockets, breaker and RCD in one", "rcbo", "1P+N",
               params("C", 16, 30, "A"), 2.5 },
+            { "comb-busbar-1p",
+              "Comb busbar",
+              "joins breaker tops",
+              "",
+              "",
+              {},
+              std::nullopt,
+              "comb-1p" },
             { "breaker-1p-b16", "Breaker 1P B16", "long or weak supply line", "breaker", "1P",
               params("B", 16), 2.5 },
             { "breaker-1p-d16", "Breaker 1P D16", "motors and pumps", "breaker", "1P",
@@ -1476,18 +1485,19 @@ void TestCatalog::presetsMatchSpec()
             { "rcd-2p-40-30-ac", "RCD 40 A 30 mA type AC", "leakage protection, plain loads", "rcd",
               "2P", params({}, 40, 30, "AC"), std::nullopt },
     } };
-    QCOMPARE(catalog.presets.size(), 12);
-    for (int i = 0; i < 12; ++i) {
+    QCOMPARE(catalog.presets.size(), 13);
+    for (int i = 0; i < 13; ++i) {
         const Preset &p = catalog.presets.at(i);
         QCOMPARE(p.id, QString::fromLatin1(expected[i].id));
-        QCOMPARE(p.group, i < 8 ? QStringLiteral("Protection") : QStringLiteral("More"));
-        QCOMPARE(p.engineering, i >= 8);
+        QCOMPARE(p.group, i < 9 ? QStringLiteral("Protection") : QStringLiteral("More"));
+        QCOMPARE(p.engineering, i >= 9);
         QCOMPARE(p.name, QString::fromLatin1(expected[i].name));
         QCOMPARE(p.purpose, QString::fromLatin1(expected[i].purpose));
         QCOMPARE(p.type, QString::fromLatin1(expected[i].type));
         QCOMPARE(p.poles, QString::fromLatin1(expected[i].poles));
         QCOMPARE(p.parameters, expected[i].parameters);
         QCOMPARE(p.wireSection, expected[i].wireSection);
+        QCOMPARE(p.busbar, QString::fromLatin1(expected[i].busbar));
     }
 }
 
@@ -1560,6 +1570,8 @@ void TestCatalog::everyPresetHasAProduct()
     for (const Preset &preset : catalog.presets) {
         const bool found = std::any_of(catalog.products.cbegin(), catalog.products.cend(),
                                        [&](const Product &p) {
+                                           if (!preset.busbar.isEmpty())
+                                               return p.type == preset.busbar;
                                            return p.type == preset.type && p.poles == preset.poles
                                                    && p.parameters == preset.parameters;
                                        });

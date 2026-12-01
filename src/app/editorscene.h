@@ -9,6 +9,7 @@
 #include <optional>
 
 class ActionGate;
+class BusbarItem;
 class DeviceItem;
 class LoadItem;
 class PictureItem;
@@ -23,10 +24,13 @@ class Simulation;
 class TextItem;
 class TripMarkItem;
 class WireItem;
+enum class BusbarPlacement : std::uint8_t;
 enum class LoadPlacement : std::uint8_t;
+struct Busbar;
 struct LoadType;
 struct PlacedDevice;
 struct PlacedLoad;
+struct Preset;
 struct RouteEnd;
 struct UserAction;
 
@@ -47,11 +51,12 @@ struct RailSlot
 enum class SceneLook : std::uint8_t { Screen, Print };
 
 // The panel: the supply block, the enclosure with its N and PE bars, one item per placed device,
-// one per load and one per wire, kept in sync with the project. Scene units are enclosure picture
-// units; the enclosure sits at (0, 0). One item is selected at a time: a device, a load, a wire or
-// the enclosure.
-// Presets and loads dropped from the palette are placed, devices and loads are moved with the
-// mouse, and wires are drawn with the wire tool, through the undo stack.
+// one per comb busbar, one per load and one per wire, kept in sync with the project. Scene units
+// are enclosure picture units; the enclosure sits at (0, 0). One item is selected at a time: a
+// device, a busbar, a load, a wire or the enclosure.
+// Presets and loads dropped from the palette are placed, devices, busbars and loads are moved with
+// the mouse, busbars are stretched by their ends, and wires are drawn with the wire tool, through
+// the undo stack.
 class EditorScene : public QGraphicsScene
 {
     Q_OBJECT
@@ -71,11 +76,13 @@ public:
     [[nodiscard]] QPointF terminalPos(const QString &terminalId) const;
     // A device's handle, both positions, or a load's on/off button; empty if none.
     [[nodiscard]] QRectF switchSceneRect(const QString &id) const;
-    // A device with its designation band, a load's picture with its caption band, or a wire's
-    // route; empty if none.
+    // A device with its designation band, a busbar's rail and teeth, a load's picture with its
+    // caption band, or a wire's route; empty if none.
     [[nodiscard]] QRectF itemSceneRect(const QString &id) const;
     // "" if none
     [[nodiscard]] QString selectedDeviceId() const;
+    // "" if none
+    [[nodiscard]] QString selectedBusbarId() const;
     // "" if none
     [[nodiscard]] QString selectedWireId() const;
     // "" if none
@@ -84,8 +91,8 @@ public:
     [[nodiscard]] bool isSupplySelected() const;
     // Off also deselects the supply.
     void setSupplySelectable(bool selectable);
-    // Selects the device, wire, load or (while selectable) the supply with this id, alone; any
-    // other id leaves the selection as it is.
+    // Selects the device, busbar, wire, load or (while selectable) the supply with this id, alone;
+    // any other id leaves the selection as it is.
     void select(const QString &id);
     // nearest terminal within 4 units, "" if none
     [[nodiscard]] QString terminalAt(QPointF scenePos) const;
@@ -98,7 +105,7 @@ public:
     [[nodiscard]] QString wireStart() const;
     // Esc with the tool on: cancels the wire in progress, or with none turns the tool off.
     void escapeWireTool();
-    // Actions of the menu shown by a right-click on a device, a load or a wire.
+    // Actions of the menu shown by a right-click on a device, a busbar, a load or a wire.
     void setDeviceContextActions(const QList<QAction *> &actions);
     // the "Supply" text, the load captions and the current labels
     void retranslate();
@@ -131,6 +138,7 @@ private:
     [[nodiscard]] QPointF railCentre(int row) const;
     void syncEnclosure();
     void syncDevices();
+    void syncBusbars();
     // Captions are translated here, so retranslate() re-syncs too.
     void syncLoads();
     // Re-routes every wire, with a device being moved still at its slot in the model. Their
@@ -160,6 +168,21 @@ private:
     bool placeAt(PlacedDevice &device, QPointF centre);
     // Shows the item on the slot, tinted if the device doesn't fit there.
     void snapItem(DeviceItem *item, PlacedDevice device, RailSlot slot);
+    // Where a dropped busbar starts: the module under the cursor, kept to the rail with room for
+    // its two modules; nullopt outside the enclosure interior.
+    [[nodiscard]] std::optional<RailSlot> busbarSlot(QPointF cursor) const;
+    // Puts the busbar on the slot; false, with a hint, if there is none or it doesn't fit there.
+    bool placeBusbar(Busbar &busbar, std::optional<RailSlot> slot);
+    // True if it fits; false, with a hint saying why not, otherwise.
+    bool busbarFits(BusbarPlacement placement);
+    // The busbar with the grabbed end at the module boundary nearest the cursor, kept to two
+    // modules or more, to the rail and short of its neighbours on the row.
+    [[nodiscard]] Busbar stretched(const Busbar &busbar, QPointF cursor) const;
+    // Shows the busbar where a drop at cursor would put it, tinted if it can't go there.
+    void previewBusbar(const Preset &preset, QPointF cursor);
+    // Shows the busbar being moved or stretched where a release at cursor would put it, tinted if
+    // it can't go there.
+    void moveBusbarItem(const Busbar &busbar, QPointF cursor);
     // Where the load goes for a drop with the cursor at cursor: an appliance over a socket into its
     // free place nearest the cursor (socket and place), any other load with its picture centred on
     // the cursor and snapped to the grid (position). A plugged appliance over its own socket stays
@@ -174,8 +197,8 @@ private:
     std::optional<LoadPlacement> dropTarget(PlacedLoad &load, QPointF cursor, bool silently);
     // Shows the load where a drop at cursor would put it, tinted if it can't go there.
     void previewLoad(const LoadType &type, QPointF cursor);
-    // A left press on a device or a load may become a move; on a device's handle, if it doesn't,
-    // the release switches the device.
+    // A left press on a device, a busbar or a load may become a move, or on a busbar's end a
+    // stretch; on a device's handle, if it doesn't, the release switches the device.
     void pressItem(QGraphicsSceneMouseEvent *event);
     // A left press on the supply picture resets the stairwell breaker if it is tripped; true if it
     // did, and the press is taken.
@@ -183,7 +206,7 @@ private:
     // Shows the load being moved where a release with its picture centred on centre would put it,
     // tinted if it can't go there; a socket carries its appliances.
     void moveLoadItem(const PlacedLoad &load, QPointF centre);
-    // Ends a move with the device body or the load picture centred on centre.
+    // Ends a move with the device body, the load picture or the busbar's slot centred on centre.
     void finishMove(QPointF centre);
     // Ends a move without changing the model: the item goes back to where the model has it, and
     // the mouse grab of a move whose release never arrived is dropped. A switch press is forgotten.
@@ -216,18 +239,24 @@ private:
     QList<TextItem *> m_supplyLetters; // in the order of the supply's terminals
     QList<PictureItem *> m_barCells;
     QHash<QString, DeviceItem *> m_devices;
+    QHash<QString, BusbarItem *> m_busbars;
     QHash<QString, LoadItem *> m_loads;
     QHash<QString, WireItem *> m_wires;
     Simulation *m_simulation = nullptr;
     SceneLook m_look = SceneLook::Screen;
     bool m_currentsShown = true;
     ActionGate *m_gate = nullptr;
-    DeviceItem *m_preview = nullptr;   // while a preset is dragged over the scene
-    LoadItem *m_loadPreview = nullptr; // while a load is dragged over the scene
-    QString m_movingId;                // the device or load under a left press, "" if none
-    QString m_switchId;                // m_movingId when the press is on its handle, else ""
-    QString m_testId;                  // m_movingId when the press is on its test button, else ""
-    QPointF m_grabOffset; // press point minus the device body centre or the load picture centre
+    DeviceItem *m_preview = nullptr;       // while a preset is dragged over the scene
+    LoadItem *m_loadPreview = nullptr;     // while a load is dragged over the scene
+    BusbarItem *m_busbarPreview = nullptr; // while a busbar preset is dragged over the scene
+    QString m_movingId; // the device, busbar or load under a left press, "" if none
+    QString m_switchId; // m_movingId when the press is on its handle, else ""
+    QString m_testId;   // m_movingId when the press is on its test button, else ""
+    // What of the busbar under the press is dragged: the body moves it, an end stretches it.
+    enum class BusbarGrab : std::uint8_t { Body, LeftEnd, RightEnd };
+    BusbarGrab m_busbarGrab = BusbarGrab::Body;
+    // press point minus the device body centre, the load picture centre or the busbar's slot centre
+    QPointF m_grabOffset;
     QList<QAction *> m_contextActions;
     QAction *m_shortCircuitAction;
     QAction *m_leakageAction;

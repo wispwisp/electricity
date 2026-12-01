@@ -161,6 +161,22 @@ UserAction attemptPlaceDevice(const QString &preset, int module, int row = 0)
     return a;
 }
 
+UserAction attemptPlaceBusbar(const QString &preset, int module)
+{
+    UserAction a = attempt(UKind::PlaceBusbar);
+    a.preset = preset;
+    a.module = module;
+    return a;
+}
+
+UserAction attemptBusbar(UKind kind, int module = 0)
+{
+    UserAction a = attempt(kind);
+    a.id = u"b1"_s;
+    a.module = module;
+    return a;
+}
+
 UserAction attemptPlaceLoad(const QString &type, QPointF position, const QString &socket = {})
 {
     UserAction a = attempt(UKind::PlaceLoad);
@@ -224,6 +240,7 @@ private slots:
     void otherKindsAreNotNow_data();
     void otherKindsAreNotNow();
     void refusesEngineeringEdits();
+    void refusesBusbarActions();
     void waitAndDoneRefuseEverything();
     void embeddedScriptLoads();
     void everyTextIsRegistered();
@@ -757,6 +774,20 @@ void TstTutorial::refusesEngineeringEdits()
     QCOMPARE(t->check(a).reason, Reason::NotNow);
     a = attempt(UKind::EditDevice);
     QCOMPARE(t->check(a).reason, Reason::NotNow);
+}
+
+// No tutorial step expects a comb busbar: the tutorial panel keeps its jumper wires.
+void TstTutorial::refusesBusbarActions()
+{
+    const auto t = tutorial(embeddedTutorial());
+    for (int n = 0; n < 19; ++n) {
+        QVERIFY2(t->goTo(n), qPrintable(u"step %1"_s.arg(n + 1)));
+        for (UserAction a :
+             { attemptPlaceBusbar(u"comb-busbar-1p"_s, 4), attemptBusbar(UKind::MoveBusbar, 5),
+               attemptBusbar(UKind::EditBusbar), attemptBusbar(UKind::DeleteBusbar) })
+            QVERIFY2(t->check(a).reason == Reason::NotNow,
+                     qPrintable(u"step %1, kind %2"_s.arg(n + 1).arg(int(a.kind))));
+    }
 }
 
 void TstTutorial::waitAndDoneRefuseEverything()

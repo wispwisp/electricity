@@ -155,6 +155,13 @@
       ]
     },
     {
+      "brand": "IEK", "series": "Шины соединительные PIN", "type": "comb-1p",
+      "source": {"url": "https://www.iek.ru/products/catalog/shchitovoe_oborudovanie/prinadlezhnosti_dlya_vnutrishchitovogo_montazha/shiny_soedinitelnye/shiny_soedinitelnye_pin", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Шина соединительная типа PIN (12 штырей) 1Р 63А (22см)", "article": "YNS21-1-063-22-12", "poles": "", "parameters": {"modules": 12}}
+      ]
+    },
+    {
       "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
       "source": {"url": "https://ekfgroup.com/uploads/products/E9BE16356512ECCEAE0C031C1C4D1B61.pdf", "accessed": "2026-11-20"},
       "products": [
@@ -847,6 +854,27 @@
       ]
     },
     {
+      "brand": "EKF", "series": "PIN 1P", "type": "comb-1p",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/shina-soedinitelnaya-tipa-pin-dlya-1-f-nagr-63a-12-mod-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Шина соединительная типа PIN для 1-п нагр. 63А 12 мод. EKF PROxima", "article": "pin-01-63-12", "poles": "", "parameters": {"modules": 12}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "PIN 1P", "type": "comb-1p",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/shina-soedinitelnaya-tipa-pin-dlya-1-f-nagr-100a-54-mod-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Шина соединительная типа PIN для 1-п нагр. 100А 54 мод. EKF PROxima", "article": "pin-01-100", "poles": "", "parameters": {"modules": 54}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "PIN 1P", "type": "comb-1p",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/shina-soedinitelnaya-tipa-pin-dlya-1-f-nagr-63a-54-mod-ekf-proxima", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Шина соединительная типа PIN для 1-п нагр. 63А 54 мод. EKF PROxima", "article": "pin-01-63", "poles": "", "parameters": {"modules": 54}}
+      ]
+    },
+    {
       "brand": "Chint", "series": "NXB-63", "type": "breaker",
       "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/final-power-distribution/mcb/nxb-63/catalog/NXB-63-MCB-Catalog.pdf", "accessed": "2026-11-20"},
       "products": [
@@ -999,6 +1027,20 @@
       ]
     },
     {
+      "brand": "Chint", "series": "CBB-2", "type": "comb-1p",
+      "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/final-power-distribution/comb-bus-bar/cbb-2/catalog/CBB-2-COMB-BUS-BAR-Catalog.pdf", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "CBB-210110-12 1P Pin 10mm2", "article": "394666", "poles": "", "parameters": {"modules": 12}},
+        {"model": "CBB-210116-12 1P Pin 16mm2", "article": "390532", "poles": "", "parameters": {"modules": 12}},
+        {"model": "CBB-210110-16 1P Pin 10mm2", "article": "513412", "poles": "", "parameters": {"modules": 16}},
+        {"model": "CBB-210116-16 1P Pin 16mm2", "article": "513413", "poles": "", "parameters": {"modules": 16}},
+        {"model": "CBB-210110-18 1P Pin 10mm2", "article": "394686", "poles": "", "parameters": {"modules": 18}},
+        {"model": "CBB-210116-18 1P Pin 16mm2", "article": "390537", "poles": "", "parameters": {"modules": 18}},
+        {"model": "CBB-210110 1P Pin 10mm2", "article": "811000", "poles": "", "parameters": {"modules": 54}},
+        {"model": "CBB-210116 1P Pin 16mm2", "article": "811004", "poles": "", "parameters": {"modules": 54}}
+      ]
+    },
+    {
       "brand": "Schneider Electric", "series": "Easy9", "type": "breaker",
       "source": {"url": "https://download.se.com/files?p_enDocType=Catalog&p_File_Name=Easy9_cat_2021_web.pdf&p_Doc_Ref=MKP-CAT-EASY9", "accessed": "2026-11-20"},
       "products": [
@@ -1101,6 +1143,14 @@
         {"model": "Easy9 2P 63A", "article": "EZ9S16263", "poles": "2P", "parameters": {"ratedCurrent": 63}},
         {"model": "Easy9 2P 100A", "article": "EZ9S16291", "poles": "2P", "parameters": {"ratedCurrent": 100}},
         {"model": "Easy9 2P 125A", "article": "EZ9S16292", "poles": "2P", "parameters": {"ratedCurrent": 125}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Easy9", "type": "comb-1p",
+      "source": {"url": "https://download.se.com/files?p_enDocType=Catalog&p_File_Name=Easy9_cat_2021_web.pdf&p_Doc_Ref=MKP-CAT-EASY9#page=37", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "Easy9 гребенчатая шинка 1P 12 модулей", "article": "EZ9XPH112", "poles": "", "parameters": {"modules": 12}},
+        {"model": "Easy9 гребенчатая шинка 1P 57 модулей", "article": "EZ9XPH157", "poles": "", "parameters": {"modules": 57}}
       ]
     },
     {
@@ -1263,6 +1313,19 @@
         {"model": "SD202/40", "article": "2CDD282101R0040", "poles": "2P", "parameters": {"ratedCurrent": 40}},
         {"model": "SD201/63", "article": "2CDD281101R0063", "poles": "1P", "parameters": {"ratedCurrent": 63}},
         {"model": "SD202/63", "article": "2CDD282101R0063", "poles": "2P", "parameters": {"ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "ABB", "series": "PS1", "type": "comb-1p",
+      "source": {"url": "https://library.e.abb.com/public/c6120cb13fc34f55a73f9b47dc07e6dd/A_ELSB_Cat_2021_04_Accessories%20for%20MCBs%20and%20RCDs.pdf#page=39", "accessed": "2026-12-01"},
+      "products": [
+        {"model": "PS1/2", "article": "2CDL210001R1002", "poles": "", "parameters": {"modules": 2}},
+        {"model": "PS1/3", "article": "2CDL210001R1003", "poles": "", "parameters": {"modules": 3}},
+        {"model": "PS1/4", "article": "2CDL210001R1004", "poles": "", "parameters": {"modules": 4}},
+        {"model": "PS1/6", "article": "2CDL210001R1006", "poles": "", "parameters": {"modules": 6}},
+        {"model": "PS1/9", "article": "2CDL210001R1009", "poles": "", "parameters": {"modules": 9}},
+        {"model": "PS1/12", "article": "2CDL210001R1012", "poles": "", "parameters": {"modules": 12}},
+        {"model": "PS1/60", "article": "2CDL210001R1060", "poles": "", "parameters": {"modules": 60}}
       ]
     },
     {

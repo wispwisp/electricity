@@ -9,6 +9,7 @@
     {"id": "breaker-1p-c16", "group": "Protection", "name": "Breaker 1P C16", "purpose": "sockets", "type": "breaker", "poles": "1P", "parameters": {"curve": "C", "ratedCurrent": 16}, "wireSection": 2.5},
     {"id": "breaker-1p-c32", "group": "Protection", "name": "Breaker 1P C32", "purpose": "cooktop", "type": "breaker", "poles": "1P", "parameters": {"curve": "C", "ratedCurrent": 32}, "wireSection": 6},
     {"id": "rcbo-c16-30", "group": "Protection", "name": "RCBO C16 30 mA", "purpose": "sockets, breaker and RCD in one", "type": "rcbo", "poles": "1P+N", "parameters": {"curve": "C", "ratedCurrent": 16, "residualCurrent": 30, "rcdType": "A"}, "wireSection": 2.5},
+    {"id": "comb-busbar-1p", "group": "Protection", "name": "Comb busbar", "purpose": "joins breaker tops", "busbar": "comb-1p"},
     {"id": "breaker-1p-b16", "group": "More", "engineering": true, "name": "Breaker 1P B16", "purpose": "long or weak supply line", "type": "breaker", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 16}, "wireSection": 2.5},
     {"id": "breaker-1p-d16", "group": "More", "engineering": true, "name": "Breaker 1P D16", "purpose": "motors and pumps", "type": "breaker", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 16}, "wireSection": 2.5},
     {"id": "rcd-2p-63-100-ac", "group": "More", "engineering": true, "name": "RCD 63 A 100 mA", "purpose": "fire protection at the entry", "type": "rcd", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "AC"}},

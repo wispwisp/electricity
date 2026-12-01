@@ -54,6 +54,19 @@ QSvgRenderer &svgRenderer(const QString &path)
     return *renderer;
 }
 
+QRectF busbarBand(const QString &path)
+{
+    QSvgRenderer &renderer = svgRenderer(path);
+    QRectF band;
+    for (const QString &id : { QStringLiteral("rail"), QStringLiteral("tooth") }) {
+        if (renderer.elementExists(id))
+            band |= renderer.transformForElement(id).mapRect(renderer.boundsOnElement(id));
+    }
+    band.setLeft(0);
+    band.setRight(renderer.viewBoxF().width());
+    return band;
+}
+
 QSvgRenderer &switchedOffRenderer(const QString &path)
 {
     static std::map<QString, std::unique_ptr<QSvgRenderer>> renderers;

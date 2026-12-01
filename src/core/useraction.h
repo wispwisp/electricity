@@ -18,6 +18,10 @@ struct UserAction
         MoveDevice,   // id, row, module
         EditDevice,   // id
         DeleteDevice, // id
+        PlaceBusbar,  // preset, row, module
+        MoveBusbar,   // id, row, module
+        EditBusbar,   // id
+        DeleteBusbar, // id
         PlaceLoad,    // loadType, position (picture top-left); socket and place for a plug-in
         MoveLoad,     // id, position; socket and place
         EditLoad,     // id

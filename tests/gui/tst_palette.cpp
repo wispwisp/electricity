@@ -102,7 +102,8 @@ void TestPalette::showsProtectionPresetsWithTooltips()
         { "breaker-1p-c10", "Breaker 1P C10\nlighting" },
         { "breaker-1p-c16", "Breaker 1P C16\nsockets" },
         { "breaker-1p-c32", "Breaker 1P C32\ncooktop" },
-        { "rcbo-c16-30", "RCBO C16 30 mA\nsockets, breaker and RCD in one" }
+        { "rcbo-c16-30", "RCBO C16 30 mA\nsockets, breaker and RCD in one" },
+        { "comb-busbar-1p", "Comb busbar\njoins breaker tops" }
     };
     QCOMPARE(group->childCount(), int(expected.size()));
     for (int i = 0; i < expected.size(); ++i) {
@@ -120,6 +121,9 @@ void TestPalette::showsProtectionPresetsWithTooltips()
     QVERIFY(presetItem(tree, "rcd-2p-40-30")->toolTip(0).contains("Residual current device (RCD)"));
     QVERIFY(!presetItem(tree, "rcd-2p-40-30")->toolTip(0).contains("Usual wire"));
     QVERIFY(presetItem(tree, "rcbo-c16-30")->toolTip(0).contains("Usual wire: 2.5 mm²"));
+    const QString busbarTip = presetItem(tree, "comb-busbar-1p")->toolTip(0);
+    QVERIFY(busbarTip.contains("Comb busbar"));
+    QVERIFY(busbarTip.contains("Joins the top terminal of every module it covers."));
     hover(tree, c10);
     QTRY_VERIFY(QToolTip::isVisible());
     QCOMPARE(QToolTip::text(), c10->toolTip(0));

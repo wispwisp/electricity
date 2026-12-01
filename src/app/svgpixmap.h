@@ -3,6 +3,7 @@
 
 #include <QIcon>
 #include <QPixmap>
+#include <QRectF>
 #include <QString>
 
 class QSvgRenderer;
@@ -18,6 +19,9 @@ QPixmap svgPixmap(const QString &path, int height, qreal devicePixelRatio = 1.0)
 QIcon svgIcon(const QString &path, int size);
 // One renderer per path, created on first use and kept for the process.
 QSvgRenderer &svgRenderer(const QString &path);
+// The drawn part of a comb busbar's cell picture: as wide as the cell, from the top of its "rail"
+// to the tip of its "tooth".
+QRectF busbarBand(const QString &path);
 
 // The picture with its fill="#34373c" (an enclosure's interior) replaced by #f0f1f3, for paper;
 // one renderer per path.

@@ -51,6 +51,45 @@ private:
     PlacedDevice m_after;
 };
 
+class AddBusbarCommand : public QUndoCommand
+{
+public:
+    AddBusbarCommand(Project &project, Busbar busbar);
+    [[nodiscard]] QString busbarId() const; // set by the first redo
+    void undo() override;
+    void redo() override;
+
+private:
+    Project &m_project;
+    Busbar m_busbar;
+};
+
+class RemoveBusbarCommand : public QUndoCommand
+{
+public:
+    RemoveBusbarCommand(Project &project, const QString &id); // undo restores the id and index
+    void undo() override;
+    void redo() override;
+
+private:
+    Project &m_project;
+    Busbar m_busbar;
+    qsizetype m_index = 0; // position in busbars() when removed
+};
+
+class UpdateBusbarCommand : public QUndoCommand // move, stretch
+{
+public:
+    UpdateBusbarCommand(Project &project, Busbar after);
+    void undo() override;
+    void redo() override;
+
+private:
+    Project &m_project;
+    Busbar m_before;
+    Busbar m_after;
+};
+
 class AddWireCommand : public QUndoCommand
 {
 public:

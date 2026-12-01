@@ -85,6 +85,72 @@ void UpdateDeviceCommand::redo()
     Q_ASSERT(updated);
 }
 
+AddBusbarCommand::AddBusbarCommand(Project &project, Busbar busbar)
+    : m_project(project)
+    , m_busbar(std::move(busbar))
+{
+}
+
+QString AddBusbarCommand::busbarId() const
+{
+    return m_busbar.id;
+}
+
+void AddBusbarCommand::undo()
+{
+    [[maybe_unused]] const bool removed = m_project.removeBusbar(m_busbar.id);
+    Q_ASSERT(removed);
+}
+
+void AddBusbarCommand::redo()
+{
+    m_busbar.id = m_project.addBusbar(m_busbar);
+    Q_ASSERT(!m_busbar.id.isEmpty());
+}
+
+RemoveBusbarCommand::RemoveBusbarCommand(Project &project, const QString &id)
+    : m_project(project)
+{
+    const Busbar *busbar = project.busbar(id);
+    Q_ASSERT(busbar);
+    m_busbar = *busbar;
+}
+
+void RemoveBusbarCommand::undo()
+{
+    [[maybe_unused]] const QString id = m_project.addBusbar(m_busbar, m_index);
+    Q_ASSERT(id == m_busbar.id);
+}
+
+void RemoveBusbarCommand::redo()
+{
+    m_index = std::ranges::find(m_project.busbars(), m_busbar.id, &Busbar::id)
+            - m_project.busbars().begin();
+    [[maybe_unused]] const bool removed = m_project.removeBusbar(m_busbar.id);
+    Q_ASSERT(removed);
+}
+
+UpdateBusbarCommand::UpdateBusbarCommand(Project &project, Busbar after)
+    : m_project(project)
+    , m_after(std::move(after))
+{
+    const Busbar *busbar = project.busbar(m_after.id);
+    Q_ASSERT(busbar);
+    m_before = *busbar;
+}
+
+void UpdateBusbarCommand::undo()
+{
+    [[maybe_unused]] const bool updated = m_project.updateBusbar(m_before);
+    Q_ASSERT(updated);
+}
+
+void UpdateBusbarCommand::redo()
+{
+    [[maybe_unused]] const bool updated = m_project.updateBusbar(m_after);
+    Q_ASSERT(updated);
+}
+
 AddWireCommand::AddWireCommand(Project &project, Wire wire)
     : m_project(project)
     , m_wire(std::move(wire))

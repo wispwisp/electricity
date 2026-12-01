@@ -135,6 +135,7 @@ EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *paren
     addOverlay(m_terminalHighlight, QStringLiteral("terminalHighlight"));
     addOverlay(m_wirePreview, QStringLiteral("wirePreview"));
     connect(&m_project, &Project::changed, this, &EditorScene::syncDevices);
+    connect(&m_project, &Project::changed, this, &EditorScene::syncBusbars);
     connect(&m_project, &Project::changed, this, &EditorScene::syncLoads);
     connect(&m_project, &Project::changed, this, &EditorScene::syncWires);
     connect(&m_project, &Project::changed, this, &EditorScene::syncWireTool);
@@ -175,6 +176,7 @@ EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *paren
     });
     syncEnclosure();
     syncDevices();
+    syncBusbars();
     retranslate();
     syncLive();
 }
@@ -250,6 +252,8 @@ QRectF EditorScene::itemSceneRect(const QString &id) const
 {
     const QGraphicsItem *item = m_devices.value(id);
     if (!item)
+        item = m_busbars.value(id);
+    if (!item)
         item = m_loads.value(id);
     if (!item)
         item = m_wires.value(id);
@@ -260,6 +264,15 @@ QString EditorScene::selectedDeviceId() const
 {
     for (const QGraphicsItem *item : selectedItems()) {
         if (dynamic_cast<const DeviceItem *>(item))
+            return item->data(IdKey).toString();
+    }
+    return {};
+}
+
+QString EditorScene::selectedBusbarId() const
+{
+    for (const QGraphicsItem *item : selectedItems()) {
+        if (dynamic_cast<const BusbarItem *>(item))
             return item->data(IdKey).toString();
     }
     return {};
@@ -426,7 +439,8 @@ void EditorScene::mousePressEvent(QGraphicsSceneMouseEvent *event)
         const QList<QGraphicsItem *> hits = items(event->scenePos());
         for (QGraphicsItem *hit : hits) {
             const QString id = hit->data(IdKey).toString();
-            if (!m_devices.contains(id) && !m_loads.contains(id) && !m_wires.contains(id))
+            if (!m_devices.contains(id) && !m_busbars.contains(id) && !m_loads.contains(id)
+                && !m_wires.contains(id))
                 continue;
             clearSelection();
             hit->setSelected(true);
@@ -497,6 +511,11 @@ void EditorScene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
     if (const PlacedLoad *load = m_project.load(m_movingId)) {
         m_moving = true;
         moveLoadItem(*load, centre);
+        return;
+    }
+    if (const Busbar *busbar = m_project.busbar(m_movingId)) {
+        m_moving = true;
+        moveBusbarItem(*busbar, event->scenePos());
         return;
     }
     const PlacedDevice *device = m_project.device(m_movingId);
@@ -586,6 +605,8 @@ void EditorScene::pressItem(QGraphicsSceneMouseEvent *event)
     const PlacedDevice *device
             = dynamic_cast<const DeviceItem *>(item) ? m_project.device(id) : nullptr;
     const PlacedLoad *load = dynamic_cast<const LoadItem *>(item) ? m_project.load(id) : nullptr;
+    const auto *busbarItem = dynamic_cast<const BusbarItem *>(item);
+    const Busbar *busbar = busbarItem ? m_project.busbar(id) : nullptr;
     if (device) {
         m_grabOffset = event->scenePos()
                 - slotRect(device->row, device->module, m_project.moduleWidth(*device)).center();
@@ -603,6 +624,16 @@ void EditorScene::pressItem(QGraphicsSceneMouseEvent *event)
         if (static_cast<const LoadItem *>(item)->buttonRect().contains(
                     item->mapFromScene(event->scenePos())))
             m_switchId = id;
+    } else if (busbar) {
+        m_grabOffset = event->scenePos()
+                - slotRect(busbar->row, busbar->module, busbar->modules).center();
+        const QPointF pos = item->mapFromScene(event->scenePos());
+        if (busbarItem->endRect(false).contains(pos))
+            m_busbarGrab = BusbarGrab::LeftEnd;
+        else if (busbarItem->endRect(true).contains(pos))
+            m_busbarGrab = BusbarGrab::RightEnd;
+        else
+            m_busbarGrab = BusbarGrab::Body;
     } else {
         return;
     }
@@ -625,10 +656,34 @@ void EditorScene::moveLoadItem(const PlacedLoad &load, QPointF centre)
     }
 }
 
+void EditorScene::moveBusbarItem(const Busbar &busbar, QPointF cursor)
+{
+    BusbarItem *item = m_busbars.value(busbar.id);
+    if (!item)
+        return;
+    item->setZValue(BusbarItem::LiftedZ);
+    Busbar moved = busbar;
+    if (m_busbarGrab != BusbarGrab::Body) {
+        moved = stretched(busbar, cursor);
+        item->setBusbar(moved);
+    } else if (const std::optional<RailSlot> slot = slotAt(cursor - m_grabOffset, busbar.modules)) {
+        moved.row = slot->row;
+        moved.module = slot->module;
+    } else {
+        item->setPos(cursor - m_grabOffset
+                     - QPointF(kModuleWidth * busbar.modules, kModuleHeight) / 2);
+        item->setRefused(true);
+        return;
+    }
+    item->setPos(slotRect(moved.row, moved.module, moved.modules).topLeft());
+    item->setRefused(m_project.busbarPlacement(moved) != BusbarPlacement::Fits);
+}
+
 void EditorScene::finishMove(QPointF centre)
 {
     const PlacedDevice *device = m_project.device(m_movingId);
     const PlacedLoad *load = m_project.load(m_movingId);
+    const Busbar *busbar = m_project.busbar(m_movingId);
     // Back where the model has it; a move that fits then syncs it to the new place.
     cancelMove();
     if (device) {
@@ -648,6 +703,19 @@ void EditorScene::finishMove(QPointF centre)
                         .place = moved.place,
                         .position = moved.position }))
             m_undoStack.push(new UpdateLoadCommand(m_project, moved));
+    } else if (busbar && m_busbarGrab == BusbarGrab::Body) {
+        Busbar moved = *busbar;
+        if (placeBusbar(moved, slotAt(centre, moved.modules)) && moved != *busbar
+            && allows({ .kind = UserAction::Kind::MoveBusbar,
+                        .id = moved.id,
+                        .row = moved.row,
+                        .module = moved.module }))
+            m_undoStack.push(new UpdateBusbarCommand(m_project, moved));
+    } else if (busbar) {
+        const Busbar moved = stretched(*busbar, centre + m_grabOffset);
+        if (busbarFits(m_project.busbarPlacement(moved)) && moved != *busbar
+            && allows({ .kind = UserAction::Kind::EditBusbar, .id = moved.id }))
+            m_undoStack.push(new UpdateBusbarCommand(m_project, moved));
     }
 }
 
@@ -666,6 +734,13 @@ void EditorScene::cancelMove()
         item->setPos(
                 slotRect(device->row, device->module, m_project.moduleWidth(*device)).topLeft());
     }
+    const Busbar *busbar = m_project.busbar(id);
+    if (BusbarItem *item = m_busbars.value(id); busbar && item) {
+        item->setZValue(BusbarItem::PlacedZ);
+        item->setRefused(false);
+        item->setBusbar(*busbar);
+        item->setPos(slotRect(busbar->row, busbar->module, busbar->modules).topLeft());
+    }
     // Every load, not only the moved one: a socket's appliances move with it, and an undo during
     // the move may have unplugged one.
     for (const PlacedLoad &load : m_project.loads()) {
@@ -677,7 +752,9 @@ void EditorScene::cancelMove()
         item->setPos(m_project.loadPosition(load));
     }
     QGraphicsItem *grabber = mouseGrabberItem();
-    if (grabber && (grabber == m_devices.value(id) || grabber == m_loads.value(id)))
+    if (grabber
+        && (grabber == m_devices.value(id) || grabber == m_busbars.value(id)
+            || grabber == m_loads.value(id)))
         grabber->ungrabMouse();
 }
 
@@ -782,13 +859,16 @@ void EditorScene::updateWireOverlays()
 
 bool EditorScene::isTerminalFull(const QString &terminalId) const
 {
-    return m_project.wireCount(terminalId) >= m_project.wireCapacity(terminalId);
+    return m_project.placesUsed(terminalId) >= m_project.wireCapacity(terminalId);
 }
 
 QString EditorScene::fullTerminalHint(const QString &terminalId) const
 {
-    return m_project.wireCapacity(terminalId) == 1 ? tr("This bar hole already has a wire.")
-                                                   : tr("This terminal already has two wires.");
+    if (m_project.wireCapacity(terminalId) == 1)
+        return tr("This bar hole already has a wire.");
+    return m_project.busbarAt(terminalId)
+            ? tr("This terminal already holds the comb busbar and a wire.")
+            : tr("This terminal already has two wires.");
 }
 
 QString EditorScene::refusal(UserAction &action) const
@@ -813,7 +893,12 @@ bool EditorScene::placeAt(PlacedDevice &device, QPointF centre)
     }
     device.row = slot->row;
     device.module = slot->module;
-    if (m_project.placement(device) != Placement::Fits) {
+    const Placement placement = m_project.placement(device);
+    if (placement == Placement::UnderBusbar) {
+        emit hint(tr("A terminal with two wires would be under a comb busbar."));
+        return false;
+    }
+    if (placement != Placement::Fits) {
         emit hint(tr("No room here: another device is in the way."));
         return false;
     }
@@ -826,6 +911,97 @@ void EditorScene::snapItem(DeviceItem *item, PlacedDevice device, RailSlot slot)
     device.module = slot.module;
     item->setPos(slotRect(slot.row, slot.module, m_project.moduleWidth(device)).topLeft());
     item->setRefused(m_project.placement(device) != Placement::Fits);
+}
+
+std::optional<RailSlot> EditorScene::busbarSlot(QPointF cursor) const
+{
+    std::optional<RailSlot> slot = slotAt(cursor, 1);
+    if (slot)
+        slot->module = std::min(slot->module, m_project.modulesPerRow() - MinBusbarModules);
+    return slot;
+}
+
+bool EditorScene::placeBusbar(Busbar &busbar, std::optional<RailSlot> slot)
+{
+    if (!slot)
+        return busbarFits(BusbarPlacement::NoRail);
+    busbar.row = slot->row;
+    busbar.module = slot->module;
+    return busbarFits(m_project.busbarPlacement(busbar));
+}
+
+bool EditorScene::busbarFits(BusbarPlacement placement)
+{
+    switch (placement) {
+    case BusbarPlacement::Fits:
+        return true;
+    case BusbarPlacement::NoRail:
+    case BusbarPlacement::PastRailEnd:
+        emit hint(tr("The comb busbar goes on a DIN rail inside the enclosure."));
+        break;
+    case BusbarPlacement::Overlaps:
+        emit hint(tr("Another comb busbar is already there."));
+        break;
+    case BusbarPlacement::TerminalFull:
+        emit hint(tr("A terminal under the busbar already holds two wires. Remove the jumpers "
+                     "first."));
+        break;
+    case BusbarPlacement::Invalid:
+        break;
+    }
+    return false;
+}
+
+Busbar EditorScene::stretched(const Busbar &busbar, QPointF cursor) const
+{
+    const int boundary = qRound((cursor.x() - slotRect(busbar.row, 0, 0).left()) / kModuleWidth);
+    const int end = busbar.module + busbar.modules;
+    // The boundaries it may reach: the rail's ends, or a neighbour's on its row.
+    int low = 0;
+    int high = m_project.modulesPerRow();
+    for (const Busbar &other : m_project.busbars()) {
+        if (other.id == busbar.id || other.row != busbar.row)
+            continue;
+        if (other.module >= end)
+            high = std::min(high, other.module);
+        else if (other.module + other.modules <= busbar.module)
+            low = std::max(low, other.module + other.modules);
+    }
+    Busbar result = busbar;
+    if (m_busbarGrab == BusbarGrab::RightEnd) {
+        result.modules
+                = std::clamp(boundary, busbar.module + MinBusbarModules, high) - busbar.module;
+    } else {
+        result.module = std::clamp(boundary, low, end - MinBusbarModules);
+        result.modules = end - result.module;
+    }
+    return result;
+}
+
+void EditorScene::previewBusbar(const Preset &preset, QPointF cursor)
+{
+    Busbar busbar{ {}, preset.busbar };
+    if (!m_busbarPreview) {
+        m_busbarPreview = new BusbarItem(m_project.catalog(), QStringLiteral("busbarPreview"));
+        m_busbarPreview->setFlag(QGraphicsItem::ItemIsSelectable, false);
+        m_busbarPreview->setOpacity(kPreviewOpacity);
+        m_busbarPreview->setZValue(BusbarItem::LiftedZ);
+        m_busbarPreview->setBusbar(busbar);
+        addItem(m_busbarPreview);
+    }
+    const std::optional<RailSlot> slot = busbarSlot(cursor);
+    m_busbarPreview->setVisible(slot.has_value());
+    if (!slot)
+        return;
+    busbar.row = slot->row;
+    busbar.module = slot->module;
+    m_busbarPreview->setPos(slotRect(busbar.row, busbar.module, busbar.modules).topLeft());
+    UserAction action{ .kind = UserAction::Kind::PlaceBusbar,
+                       .preset = preset.id,
+                       .row = busbar.row,
+                       .module = busbar.module };
+    m_busbarPreview->setRefused(m_project.busbarPlacement(busbar) != BusbarPlacement::Fits
+                                || !refusal(action).isEmpty());
 }
 
 LoadPlacement EditorScene::loadTarget(PlacedLoad &load, QPointF cursor) const
@@ -969,6 +1145,10 @@ void EditorScene::dragMoveEvent(QGraphicsSceneDragDropEvent *event)
         previewLoad(*loadType, event->scenePos());
         return;
     }
+    if (!preset->busbar.isEmpty()) {
+        previewBusbar(*preset, event->scenePos());
+        return;
+    }
     const PlacedDevice device = deviceFromPreset(*preset, 0, 0);
     if (!m_preview) {
         m_preview = new DeviceItem(m_project.catalog(), QStringLiteral("preview"));
@@ -1019,6 +1199,24 @@ void EditorScene::dropEvent(QGraphicsSceneDragDropEvent *event)
         event->ignore();
         return;
     }
+    if (!preset->busbar.isEmpty()) {
+        Busbar busbar{ {}, preset->busbar };
+        if (!placeBusbar(busbar, busbarSlot(event->scenePos()))
+            || !allows({ .kind = UserAction::Kind::PlaceBusbar,
+                         .preset = preset->id,
+                         .row = busbar.row,
+                         .module = busbar.module })) {
+            event->ignore();
+            return;
+        }
+        event->setDropAction(Qt::CopyAction);
+        event->accept();
+        auto *command = new AddBusbarCommand(m_project, busbar);
+        m_undoStack.push(command);
+        clearSelection();
+        m_busbars.value(command->busbarId())->setSelected(true);
+        return;
+    }
     PlacedDevice device = deviceFromPreset(*preset, 0, 0);
     if (!placeAt(device, event->scenePos())
         || !allows({ .kind = UserAction::Kind::PlaceDevice,
@@ -1040,6 +1238,7 @@ void EditorScene::removePreview()
 {
     delete std::exchange(m_preview, nullptr);
     delete std::exchange(m_loadPreview, nullptr);
+    delete std::exchange(m_busbarPreview, nullptr);
 }
 
 // Swaps the picture and bars of the existing enclosure item, so a selected enclosure stays
@@ -1094,6 +1293,22 @@ void EditorScene::syncDevices()
         item->setDevice(device, m_project.designation(device.id));
         item->setPos(slotRect(device.row, device.module, m_project.moduleWidth(device)).topLeft());
         m_devices.insert(device.id, item);
+    }
+    qDeleteAll(previous);
+}
+
+void EditorScene::syncBusbars()
+{
+    QHash<QString, BusbarItem *> previous = std::exchange(m_busbars, {});
+    for (const Busbar &busbar : m_project.busbars()) {
+        BusbarItem *item = previous.take(busbar.id);
+        if (!item) {
+            item = new BusbarItem(m_project.catalog(), busbar.id);
+            addItem(item);
+        }
+        item->setBusbar(busbar);
+        item->setPos(slotRect(busbar.row, busbar.module, busbar.modules).topLeft());
+        m_busbars.insert(busbar.id, item);
     }
     qDeleteAll(previous);
 }

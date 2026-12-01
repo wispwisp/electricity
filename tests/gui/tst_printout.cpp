@@ -184,6 +184,7 @@ private slots:
     void printSceneLabelsAluminium();
     void printSceneTextIsDark();
     void printSceneEnclosureIsLight();
+    void printoutDrawsBusbar();
     void layoutFitsPictureAboveTitleBlock();
     void orientationByShape();
     void titleBlockTexts();
@@ -520,6 +521,44 @@ void TestPrintout::printSceneEnclosureIsLight()
         for (int x = 0; x < image.width(); ++x)
             sum += qGray(image.pixel(x, y));
     QVERIFY(double(sum) / (image.width() * image.height()) >= 230);
+}
+
+// The tutorial panel with comb busbars instead of its jumpers, drawn as on screen (ADR 0037).
+void TestPrintout::printoutDrawsBusbar()
+{
+    Project project(embeddedCatalog());
+    addTutorialDevices(project);
+    addTutorialWires(project);
+    addTutorialLoads(project);
+    for (const Wire &wire : QList<Wire>(project.wires()))
+        if ((wire.from == u"d3:1"_s && wire.to == u"d4:1"_s)
+            || (wire.from == u"d4:1"_s && wire.to == u"d5:1"_s))
+            QVERIFY(project.removeWire(wire.id));
+    QCOMPARE(project.wires().size(), 25);
+    QVERIFY(!project.addBusbar(Busbar{ {}, u"comb-1p"_s, 0, 4, 3 }).isEmpty());
+    QVERIFY(!project.addBusbar(Busbar{ {}, u"comb-1p"_s, 0, 8, 2 }).isEmpty());
+
+    QUndoStack undo;
+    EditorScene print(project, undo, nullptr, SceneLook::Print);
+    for (const Busbar &busbar : project.busbars()) {
+        const auto *item = dynamic_cast<BusbarItem *>(sceneItem(&print, busbar.id));
+        QVERIFY2(item, qPrintable(busbar.id));
+        QCOMPARE(item->pos(), print.slotRect(busbar.row, busbar.module, busbar.modules).topLeft());
+        // brass on paper: red well above blue
+        const QImage image = renderRegion(print, item->sceneBoundingRect(), 8);
+        int brass = 0;
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x)
+                brass += qRed(image.pixel(x, y)) - qBlue(image.pixel(x, y)) > 80;
+        QVERIFY2(brass > image.width() * image.height() / 4, qPrintable(busbar.id));
+    }
+
+    PanelPrint page(project, u"Flat 12"_s, QDate(2026, 12, 1));
+    const QString path = folder.filePath(u"busbar.png"_s);
+    QCOMPARE(page.writePng(path), QString());
+    const QImage image(path);
+    QVERIFY(!image.isNull());
+    QVERIFY(saveScreenshot(QPixmap::fromImage(image), "f16-printout", "busbar"));
 }
 
 void TestPrintout::layoutFitsPictureAboveTitleBlock()
