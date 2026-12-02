@@ -844,66 +844,66 @@
       ]
     },
     {
-      "brand": "EKF", "series": "ВН-125", "type": "switch-disconnector",
-      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-1p-125a-vn-125-ekf-proxima", "accessed": "2026-12-01"},
+      "brand": "EKF", "series": "ВН-125N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-vn-125n-1r-125a-proxima-ekf", "accessed": "2026-12-02"},
       "products": [
-        {"model": "ВН-125 1P 125A", "article": "SL125-1-125-pro", "poles": "1P", "parameters": {"ratedCurrent": 125}}
+        {"model": "ВН-125N 1P 125A", "article": "S1251125", "poles": "1P", "parameters": {"ratedCurrent": 125}}
       ]
     },
     {
-      "brand": "EKF", "series": "ВН-63", "type": "switch-disconnector",
-      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-1p-32a-vn-63-ekf-proxima", "accessed": "2026-12-01"},
+      "brand": "EKF", "series": "ВН-63N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-1p-32a-vn-63n-ekf-proxima", "accessed": "2026-12-02"},
       "products": [
-        {"model": "ВН-63 1P 32A", "article": "SL63-1-32-pro", "poles": "1P", "parameters": {"ratedCurrent": 32}}
+        {"model": "ВН-63N 1P 32A", "article": "S63132", "poles": "1P", "parameters": {"ratedCurrent": 32}}
       ]
     },
     {
-      "brand": "EKF", "series": "ВН-63", "type": "switch-disconnector",
-      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-1p-40a-vn-63-ekf-proxima", "accessed": "2026-12-01"},
+      "brand": "EKF", "series": "ВН-63N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-1p-40a-vn-63n-ekf-proxima", "accessed": "2026-12-02"},
       "products": [
-        {"model": "ВН-63 1P 40A", "article": "SL63-1-40-pro", "poles": "1P", "parameters": {"ratedCurrent": 40}}
+        {"model": "ВН-63N 1P 40A", "article": "S63140", "poles": "1P", "parameters": {"ratedCurrent": 40}}
       ]
     },
     {
-      "brand": "EKF", "series": "ВН-63", "type": "switch-disconnector",
-      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-1p-63a-vn-63-ekf-proxima", "accessed": "2026-12-01"},
+      "brand": "EKF", "series": "ВН-63N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-1p-63a-vn-63n-ekf-proxima", "accessed": "2026-12-02"},
       "products": [
-        {"model": "ВН-63 1P 63A", "article": "SL63-1-63-pro", "poles": "1P", "parameters": {"ratedCurrent": 63}}
+        {"model": "ВН-63N 1P 63A", "article": "S63163", "poles": "1P", "parameters": {"ratedCurrent": 63}}
       ]
     },
     {
-      "brand": "EKF", "series": "ВН-125", "type": "switch-disconnector",
-      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-2p-100a-vn-125-ekf-proxima", "accessed": "2026-12-01"},
+      "brand": "EKF", "series": "ВН-125N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-2p-100a-vn-125-ekf-proxima-2", "accessed": "2026-12-02"},
       "products": [
-        {"model": "ВН-125 2P 100A", "article": "SL125-2-100-pro", "poles": "2P", "parameters": {"ratedCurrent": 100}}
+        {"model": "ВН-125N 2P 100A", "article": "S1252100", "poles": "2P", "parameters": {"ratedCurrent": 100}}
       ]
     },
     {
-      "brand": "EKF", "series": "ВН-125", "type": "switch-disconnector",
-      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-2p-125a-vn-125-ekf-proxima", "accessed": "2026-12-01"},
+      "brand": "EKF", "series": "ВН-125N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-vn-125n-2r-125a-proxima-ekf", "accessed": "2026-12-02"},
       "products": [
-        {"model": "ВН-125 2P 125A", "article": "SL125-2-125-pro", "poles": "2P", "parameters": {"ratedCurrent": 125}}
+        {"model": "ВН-125N 2P 125A", "article": "S1252125", "poles": "2P", "parameters": {"ratedCurrent": 125}}
       ]
     },
     {
-      "brand": "EKF", "series": "ВН-63", "type": "switch-disconnector",
-      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-2p-32a-vn-63-ekf-proxima", "accessed": "2026-12-01"},
+      "brand": "EKF", "series": "ВН-63N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-2p-32a-vn-63n-ekf-proxima", "accessed": "2026-12-02"},
       "products": [
-        {"model": "ВН-63 2P 32A", "article": "SL63-2-32-pro", "poles": "2P", "parameters": {"ratedCurrent": 32}}
+        {"model": "ВН-63N 2P 32A", "article": "S63232", "poles": "2P", "parameters": {"ratedCurrent": 32}}
       ]
     },
     {
-      "brand": "EKF", "series": "ВН-63", "type": "switch-disconnector",
-      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-2p-40a-vn-63-ekf-proxima", "accessed": "2026-12-01"},
+      "brand": "EKF", "series": "ВН-63N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-2p-40a-vn-63n-ekf-proxima", "accessed": "2026-12-02"},
       "products": [
-        {"model": "ВН-63 2P 40A", "article": "SL63-2-40-pro", "poles": "2P", "parameters": {"ratedCurrent": 40}}
+        {"model": "ВН-63N 2P 40A", "article": "S63240", "poles": "2P", "parameters": {"ratedCurrent": 40}}
       ]
     },
     {
-      "brand": "EKF", "series": "ВН-63", "type": "switch-disconnector",
-      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-2p-63a-vn-63-ekf-proxima", "accessed": "2026-12-01"},
+      "brand": "EKF", "series": "ВН-63N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-2p-63a-vn-63n-ekf-proxima", "accessed": "2026-12-02"},
       "products": [
-        {"model": "ВН-63 2P 63A", "article": "SL63-2-63-pro", "poles": "2P", "parameters": {"ratedCurrent": 63}}
+        {"model": "ВН-63N 2P 63A", "article": "S63263", "poles": "2P", "parameters": {"ratedCurrent": 63}}
       ]
     },
     {
