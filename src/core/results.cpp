@@ -25,6 +25,24 @@ ResultRow supplyRow(const Project &project, const Simulation &simulation)
     return row;
 }
 
+QList<ResultRow> supplyRows(const Project &project, const Simulation &simulation)
+{
+    ResultRow row = supplyRow(project, simulation);
+    if (!project.threePhase())
+        return { row };
+    QList<ResultRow> rows;
+    for (Conductor phase : Phases) {
+        row.id = terminalId(SupplyBreakerId.toString(), phaseName(phase));
+        row.current = simulation.supplyCurrent(phase);
+        row.voltage = simulation.supplyPhaseVoltage(phase);
+        rows.append(row);
+    }
+    rows.append({ .group = ResultRow::Group::Supply,
+                  .id = u"supply:N"_s,
+                  .current = simulation.supplyCurrent(Conductor::N) });
+    return rows;
+}
+
 ResultRow::State deviceState(const Project &project, const Simulation &simulation,
                              const PlacedDevice &device)
 {
@@ -101,7 +119,7 @@ std::optional<double> ResultRow::load() const
 
 QList<ResultRow> resultRows(const Project &project, const Simulation &simulation)
 {
-    QList<ResultRow> rows{ supplyRow(project, simulation) };
+    QList<ResultRow> rows = supplyRows(project, simulation);
 
     QList<PlacedDevice> devices = project.devices();
     std::ranges::stable_sort(devices, {},

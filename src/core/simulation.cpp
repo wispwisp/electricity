@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <numbers>
 #include <optional>
 #include <utility>
 
@@ -30,6 +31,18 @@ double resistance(const Wire &wire)
     return resistivity * wire.length / wire.section;
 }
 
+// The supply's source at a phase terminal, of this voltage: L and L1 at 0°, L2 at −120°, L3 at
+// 120°.
+Complex sourceVoltage(Conductor phase, double volts)
+{
+    constexpr double Third = 2 * std::numbers::pi / 3;
+    if (phase == Conductor::L2)
+        return std::polar(volts, -Third);
+    if (phase == Conductor::L3)
+        return std::polar(volts, Third);
+    return volts;
+}
+
 // A load is a fixed resistance U²/P.
 Complex admittance(const PlacedLoad &load)
 {
@@ -50,14 +63,49 @@ std::optional<QString> terminalSource(const Project &project, const PlacedLoad &
     return source;
 }
 
-// The terminals a load's power is drawn from: its own L and N, or its socket's while plugged in.
-// A socket and an unplugged appliance draw from none.
-std::optional<std::pair<QString, QString>> drawsFrom(const Project &project, const PlacedLoad &load)
+using Branch = std::pair<QString, QString>; // the terminals it joins
+
+// The branches power is drawn through at the terminals of this object, a terminalSource(), each
+// starting at a phase: L–N, each phase to N, or each pair of phases. The first is also where a
+// short circuit is, and its start where leakage and an earth fault are.
+QList<Branch> branchesAt(const Project &project, const QString &source)
+{
+    const auto branch = [&](QStringView a, QStringView b) {
+        return Branch(terminalId(source, a.toString()), terminalId(source, b.toString()));
+    };
+    switch (project.catalog().loadType(project.load(source)->type)->connection()) {
+    case LoadConnection::Star:
+        return { branch(u"L1", u"N"), branch(u"L2", u"N"), branch(u"L3", u"N") };
+    case LoadConnection::Delta:
+        return { branch(u"L1", u"L2"), branch(u"L2", u"L3"), branch(u"L3", u"L1") };
+    case LoadConnection::Single:
+        break;
+    }
+    return { branch(u"L", u"N") };
+}
+
+// The branches a load draws its power through, at its own terminals or its socket's while plugged
+// in. A socket and an unplugged appliance draw through none.
+QList<Branch> drawsFrom(const Project &project, const PlacedLoad &load)
 {
     const std::optional<QString> source = terminalSource(project, load);
     if (!source || !project.catalog().loadType(load.type)->places.isEmpty())
-        return std::nullopt;
-    return std::pair(terminalId(*source, u"L"_s), terminalId(*source, u"N"_s));
+        return {};
+    return branchesAt(project, *source);
+}
+
+// Of each of its branches: three of them share the power, and in a delta they are at √3 · 230 V.
+Complex branchAdmittance(const Project &project, const PlacedLoad &load)
+{
+    switch (project.catalog().loadType(load.type)->connection()) {
+    case LoadConnection::Star:
+        return admittance(load) / 3.0;
+    case LoadConnection::Delta:
+        return admittance(load) / 9.0;
+    case LoadConnection::Single:
+        break;
+    }
+    return admittance(load);
 }
 
 // IΔn in A of an RCD or RCBO; none for other devices
@@ -438,13 +486,13 @@ void Simulation::solveNetwork()
     QList<Complex> injected(m_nodes.size());
     for (const TerminalSpec &t : m_project.supply().terminals) {
         const int n = node(terminalId(u"supply"_s, t.name));
-        if (t.role == Conductor::L) {
+        if (t.role && isPhase(*t.role)) {
             // a Norton source: E/Zs injected, with 1/Zs to the reference; the stairwell breaker
             // disconnects it
             if (!m_trips.contains(SupplyBreakerId)) {
                 const double impedance = m_project.supplySettings().impedance;
                 branches.append({ n, ReferenceNode, 1 / impedance });
-                injected[n] = supplyVoltage() / impedance;
+                injected[n] = sourceVoltage(*t.role, supplyVoltage()) / impedance;
             }
         } else {
             // N and PE are bonded to the reference at the source (TN-C-S)
@@ -470,20 +518,22 @@ void Simulation::solveNetwork()
                     { node(inputs->first), node(inputs->second), 1 / RelayInputResistance });
     }
     for (const PlacedLoad &l : m_project.loads()) {
-        const auto terminals = drawsFrom(m_project, l);
-        if (terminals && runs(l.id))
-            branches.append({ node(terminals->first), node(terminals->second), admittance(l) });
+        if (!runs(l.id))
+            continue;
+        for (const auto &[a, b] : drawsFrom(m_project, l))
+            branches.append({ node(a), node(b), branchAdmittance(m_project, l) });
     }
     for (const PlacedLoad &l : m_project.loads()) {
         const std::optional<QString> source = terminalSource(m_project, l);
         if (!source)
             continue;
-        const int line = node(terminalId(*source, u"L"_s));
+        const Branch first = branchesAt(m_project, *source).first();
+        const int line = node(first.first);
         switch (fault(l.id)) {
         case Fault::None:
             break;
         case Fault::ShortCircuit:
-            branches.append({ line, node(terminalId(*source, u"N"_s)), 1 / faultResistance(l.id) });
+            branches.append({ line, node(first.second), 1 / faultResistance(l.id) });
             break;
         case Fault::Leakage:
             branches.append({ line, ReferenceNode, 1 / faultResistance(l.id) });
@@ -590,10 +640,11 @@ bool Simulation::burnLoads()
 {
     bool burned = false;
     for (const PlacedLoad &l : m_project.loads()) {
-        const auto terminals = drawsFrom(m_project, l);
-        if (!terminals || !runs(l.id) || !m_project.catalog().loadType(l.type)->burnsOnSurge)
+        if (!runs(l.id) || !m_project.catalog().loadType(l.type)->burnsOnSurge)
             continue;
-        const double volts = std::abs(voltage(terminals->first) - voltage(terminals->second));
+        double volts = 0;
+        for (const auto &[a, b] : drawsFrom(m_project, l))
+            volts = std::max(volts, voltageBetween(a, b));
         if (volts <= BurnVoltage)
             continue;
         m_burned.insert(l.id);
@@ -729,14 +780,33 @@ void Simulation::storeResults()
     }
     m_loads.clear();
     for (const PlacedLoad &l : m_project.loads()) {
-        const auto terminals = drawsFrom(m_project, l);
-        if (!terminals)
+        const QList<Branch> branches = drawsFrom(m_project, l);
+        if (branches.isEmpty())
             continue;
         LoadResult result;
-        result.voltage = across(terminals->first, terminals->second);
+        double lowest = std::numeric_limits<double>::infinity();
+        for (const auto &[a, b] : branches) {
+            result.voltage = std::max(result.voltage, across(a, b));
+            lowest = std::min(lowest, across(a, b));
+        }
         if (runs(l.id)) {
-            result.current = result.voltage * std::abs(admittance(l));
-            result.energized = result.voltage > 0.5 * SupplyVoltage;
+            // a line's current is the phasor sum over the branches that meet at its phase
+            for (const Branch &line : branches) {
+                Complex volts;
+                for (const auto &[a, b] : branches) {
+                    if (a == line.first)
+                        volts += voltage(a) - voltage(b);
+                    else if (b == line.first)
+                        volts -= voltage(a) - voltage(b);
+                }
+                result.current = std::max(
+                        result.current, std::abs(volts) * std::abs(branchAdmittance(m_project, l)));
+            }
+            // a motor stops if a phase is missing, anything else runs on one
+            const bool motor
+                    = m_project.catalog().loadType(l.type)->connection() == LoadConnection::Delta;
+            result.energized = motor ? lowest > 0.7 * std::numbers::sqrt3 * SupplyVoltage
+                                     : result.voltage > 0.5 * SupplyVoltage;
         }
         m_loads.insert(l.id, result);
     }
@@ -749,8 +819,9 @@ void Simulation::storeResults()
         const Fault f = fault(l.id);
         if (!source || (f != Fault::Leakage && f != Fault::EarthFault))
             continue;
-        // a person touches L for leakage, the case (PE) for an earth fault
-        const QString touched = terminalId(*source, f == Fault::Leakage ? u"L"_s : u"PE"_s);
+        // a person touches L (L1) for leakage, the case (PE) for an earth fault
+        const QString touched = f == Fault::Leakage ? branchesAt(m_project, *source).first().first
+                                                    : terminalId(*source, u"PE"_s);
         const double touch = std::abs(voltage(touched));
         m_touchVoltages.insert(l.id, touch);
         if (touch <= TouchVoltageLimit)
@@ -937,10 +1008,31 @@ double Simulation::supplyBreakerCurrent() const
         return 0;
     double largest = 0;
     for (const TerminalSpec &t : m_project.supply().terminals) {
-        if (t.role == Conductor::L)
+        if (t.role && isPhase(*t.role))
             largest = std::max(largest,
-                               std::abs(supplyVoltage() - voltage(terminalId(u"supply"_s, t.name)))
+                               std::abs(sourceVoltage(*t.role, supplyVoltage())
+                                        - voltage(terminalId(u"supply"_s, t.name)))
                                        / m_project.supplySettings().impedance);
     }
     return largest;
+}
+
+double Simulation::supplyCurrent(Conductor terminal) const
+{
+    Complex sum;
+    for (const TerminalSpec &t : m_project.supply().terminals) {
+        if (t.role != terminal)
+            continue;
+        const QString id = terminalId(u"supply"_s, t.name);
+        for (const Wire &w : m_project.wires()) {
+            if (w.from == id || w.to == id)
+                sum += (voltage(id) - voltage(w.from == id ? w.to : w.from)) / resistance(w);
+        }
+    }
+    return std::abs(sum);
+}
+
+double Simulation::supplyPhaseVoltage(Conductor phase) const
+{
+    return voltageBetween(terminalId(u"supply"_s, phaseName(phase)), u"supply:N"_s);
 }

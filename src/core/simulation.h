@@ -16,6 +16,7 @@
 #include <optional>
 
 class Project;
+enum class Conductor : std::uint8_t;
 struct ContactSpec;
 struct PlacedDevice;
 struct ProtectionSpec;
@@ -101,9 +102,12 @@ public:
     bool setOn(const QString &id, bool on);
     [[nodiscard]] double wireCurrent(QStringView wireId) const;     // A; 0 if unknown
     [[nodiscard]] double deviceCurrent(QStringView deviceId) const; // A, largest contact or link
-    [[nodiscard]] double loadCurrent(QStringView loadId) const;     // A
-    // V across the terminals it draws from; 0 if it draws from none
+    [[nodiscard]] double loadCurrent(QStringView loadId) const;     // A, its largest line's
+    // V across the terminals it draws from, the largest of a three-phase load's; 0 if it draws from
+    // none
     [[nodiscard]] double loadVoltage(QStringView loadId) const;
+    // it is on with more than half its voltage, a star on any phase; a delta (a motor) needs more
+    // than 70 % between every two phases
     [[nodiscard]] bool isEnergized(QStringView loadId) const;
     // the cause while tripped, else None; a device id or SupplyBreakerId
     [[nodiscard]] TripCause tripCause(QStringView id) const;
@@ -146,7 +150,13 @@ public:
     // it draws nothing until replaced, though loadVoltage still reads and its fault still acts
     [[nodiscard]] bool isBurned(QStringView loadId) const;
     bool replace(const QString &loadId); // repairs a burned load and solves; false if not burned
-    [[nodiscard]] double supplyBreakerCurrent() const; // A, |E − V(supply L)| / Zs; 0 if tripped
+    // A, |E − V(supply L)| / Zs, the largest phase's; 0 if tripped
+    [[nodiscard]] double supplyBreakerCurrent() const;
+    // A, |the phasor sum of its wires' currents| at the supply's L, L1, L2, L3 or N; 0 if it has no
+    // such terminal
+    [[nodiscard]] double supplyCurrent(Conductor terminal) const;
+    // V, |V(supply phase) − V(supply N)|; a phase the supply doesn't have reads 0 V
+    [[nodiscard]] double supplyPhaseVoltage(Conductor phase) const;
     // V, |V(a) − V(b)| at the latest solve; an unknown terminal reads 0 V
     [[nodiscard]] double voltageBetween(const QString &a, const QString &b) const;
 

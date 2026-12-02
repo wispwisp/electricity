@@ -4,6 +4,7 @@
 #include "core/project.h"
 #include "core/results.h"
 #include "core/simulation.h"
+#include "housepanel.h"
 
 #include <QElapsedTimer>
 #include <QSignalSpy>
@@ -37,6 +38,31 @@ double baseResistance(double length = 15, double section = 1.5)
     return 2 * wireResistance(1, 2.5) + 2 * wireResistance(length, section) + 2 * Contact;
 }
 
+// Within 1 %: what the loop impedance, the wires and the contacts take off a value worked out by
+// hand without them. An expected 0 allows 1 mA.
+bool within(double actual, double expected)
+{
+    if (std::abs(actual - expected) <= std::max(0.01 * expected, 0.001))
+        return true;
+    qWarning("%.12g, expected %.12g", actual, expected);
+    return false;
+}
+
+// The least loop impedance and 0.3 m of every wire, for within().
+void shortenWires(Project &project)
+{
+    SupplySettings supply = project.supplySettings();
+    supply.impedance = MinLoopImpedance;
+    if (!project.setSupplySettings(supply))
+        qFatal("supply settings refused");
+    const QList<Wire> wires = project.wires();
+    for (Wire wire : wires) {
+        wire.length = 0.3;
+        if (!project.updateWire(wire))
+            qFatal("length of %s refused", qPrintable(wire.id));
+    }
+}
+
 } // namespace
 
 class TestSimulation : public QObject
@@ -66,6 +92,15 @@ private slots:
     void solvesOncePerChange();
     void largePanelSolvesQuickly();
     void switchDisconnectorSwitchesAndNeverTrips();
+    void balancedStarHasNoNeutralCurrent();
+    void starWorksOnOnePhase();
+    void unbalancedNeutralIsPhasorSum();
+    void lineVoltage();
+    void pumpRunsAndStops();
+    void surgeRaisesAllPhases();
+    void faultsOnThreePhaseLoads_data();
+    void faultsOnThreePhaseLoads();
+    void singlePhaseLoadBetweenPhasesBurns();
 
 private:
     QString addDevice(const char *presetId, int row, int module);
@@ -77,6 +112,10 @@ private:
     // d1:2 → l1:L and l1:N → nbar:1 (the load wires), nbar:2 → supply:N (1 m, 2.5 mm²).
     void addBaseCircuit(const char *loadType = "ceiling-lamp", int power = 0, double length = 15,
                         double section = 1.5);
+    // d1, a 3P C16 at (0, 0) on a three-phase supply, feeding this load l1 at (0, 270): L1 to L3
+    // from d1, N and PE, where it has them, from the supply; shortenWires(). Everything stays off.
+    void addThreePhaseCircuit(const QString &loadType);
+    void turnOn(const QStringList &ids);
     [[nodiscard]] QString wireBetween(QStringView from, QStringView to) const;
     [[nodiscard]] bool near(double actual, double expected) const;
     [[nodiscard]] bool allResultsFinite() const;
@@ -141,6 +180,29 @@ void TestSimulation::addBaseCircuit(const char *loadType, int power, double leng
     addWire(u"d1:2"_s, u"l1:L"_s, length, section);
     addWire(u"l1:N"_s, u"nbar:1"_s, length, section);
     addWire(u"nbar:2"_s, u"supply:N"_s, 1, 2.5);
+}
+
+void TestSimulation::addThreePhaseCircuit(const QString &loadType)
+{
+    QVERIFY(m_project->setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    addDevice("breaker-3p-c16", 0, 0);
+    addLoad(qPrintable(loadType), QPointF(0, 270));
+    addWire(u"supply:L1"_s, u"d1:1"_s, 0.3, 2.5);
+    addWire(u"supply:L2"_s, u"d1:3"_s, 0.3, 2.5);
+    addWire(u"supply:L3"_s, u"d1:5"_s, 0.3, 2.5);
+    addWire(u"d1:2"_s, u"l1:L1"_s, 0.3, 2.5);
+    addWire(u"d1:4"_s, u"l1:L2"_s, 0.3, 2.5);
+    addWire(u"d1:6"_s, u"l1:L3"_s, 0.3, 2.5);
+    if (m_project->hasTerminal(u"l1:N"_s))
+        addWire(u"supply:N"_s, u"l1:N"_s, 0.3, 2.5);
+    addWire(u"supply:PE"_s, u"l1:PE"_s, 0.3, 2.5);
+    shortenWires(*m_project);
+}
+
+void TestSimulation::turnOn(const QStringList &ids)
+{
+    for (const QString &id : ids)
+        QVERIFY2(m_simulation->setOn(id, true), qPrintable(id));
 }
 
 QString TestSimulation::wireBetween(QStringView from, QStringView to) const
@@ -625,6 +687,156 @@ void TestSimulation::switchDisconnectorSwitchesAndNeverTrips()
     QCOMPARE(m_simulation->tripCause(u"d2"), TripCause::ShortCircuit);
     QCOMPARE(m_simulation->tripCause(u"d1"), TripCause::None);
     QVERIFY(m_simulation->isOn(u"d1"));
+}
+
+void TestSimulation::balancedStarHasNoNeutralCurrent()
+{
+    addHousePanel(*m_project, false);
+    shortenWires(*m_project);
+    turnOn({ u"d1"_s, u"d5"_s, u"d6"_s, u"l11"_s });
+
+    // 7000 W / 3 at 230 V
+    for (Conductor phase : Phases)
+        QVERIFY(within(m_simulation->supplyCurrent(phase), 10.1));
+    QVERIFY(m_simulation->supplyCurrent(Conductor::N) < 0.05);
+    QVERIFY(within(m_simulation->loadCurrent(u"l11"), 10.1));
+    QVERIFY(within(m_simulation->loadVoltage(u"l11"), 230));
+    QVERIFY(m_simulation->isEnergized(u"l11"));
+}
+
+void TestSimulation::starWorksOnOnePhase()
+{
+    addThreePhaseCircuit(u"cooktop-3p"_s);
+    turnOn({ u"d1"_s, u"l1"_s });
+    QVERIFY(m_project->removeWire(wireBetween(u"d1:2", u"l1:L1")));
+    QVERIFY(m_project->removeWire(wireBetween(u"d1:4", u"l1:L2")));
+
+    QVERIFY(m_simulation->isEnergized(u"l1"));
+    QVERIFY(within(m_simulation->loadCurrent(u"l1"), 10.1));
+    QVERIFY(within(m_simulation->loadVoltage(u"l1"), 230));
+    QVERIFY(within(m_simulation->supplyCurrent(Conductor::L3), 10.1));
+    QVERIFY(within(m_simulation->supplyCurrent(Conductor::N), 10.1));
+
+    QVERIFY(m_project->removeWire(wireBetween(u"d1:6", u"l1:L3")));
+    QVERIFY(!m_simulation->isEnergized(u"l1"));
+}
+
+void TestSimulation::unbalancedNeutralIsPhasorSum()
+{
+    addHousePanel(*m_project, false);
+    shortenWires(*m_project);
+    turnOn(housePanelOn());
+
+    QVERIFY(within(m_simulation->supplyCurrent(Conductor::L1), 8.70));
+    QVERIFY(within(m_simulation->supplyCurrent(Conductor::L2), 0.52));
+    QVERIFY(within(m_simulation->supplyCurrent(Conductor::L3), 17.39));
+    QVERIFY(within(m_simulation->supplyCurrent(Conductor::N), 14.6));
+    QVERIFY(within(m_simulation->supplyBreakerCurrent(), 17.39));
+    QVERIFY(within(m_simulation->deviceCurrent(u"d1"), 17.39));
+}
+
+void TestSimulation::lineVoltage()
+{
+    QVERIFY(m_project->setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    QVERIFY(within(m_simulation->voltageBetween(u"supply:L1"_s, u"supply:L2"_s), 398));
+    QVERIFY(within(m_simulation->voltageBetween(u"supply:L2"_s, u"supply:L3"_s), 398));
+    QVERIFY(within(m_simulation->voltageBetween(u"supply:L3"_s, u"supply:L1"_s), 398));
+    for (Conductor phase : Phases)
+        QVERIFY(within(m_simulation->supplyPhaseVoltage(phase), 230));
+}
+
+void TestSimulation::pumpRunsAndStops()
+{
+    addThreePhaseCircuit(u"pump"_s);
+    turnOn({ u"d1"_s, u"l1"_s });
+    QVERIFY(within(m_simulation->loadCurrent(u"l1"), 5.4));
+    QVERIFY(within(m_simulation->loadVoltage(u"l1"), 398));
+    QVERIFY(m_simulation->isEnergized(u"l1"));
+    for (Conductor phase : Phases)
+        QVERIFY(within(m_simulation->supplyCurrent(phase), 5.4));
+
+    // The branch between L1 and L2 (398 V, 3.14 A) and, beside it, the other two in series
+    QVERIFY(m_project->removeWire(wireBetween(u"d1:6", u"l1:L3")));
+    QVERIFY(!m_simulation->isEnergized(u"l1"));
+    QVERIFY(m_simulation->loadCurrent(u"l1") > 0);
+    QVERIFY(within(m_simulation->loadCurrent(u"l1"), 1.5 * 3.14));
+    QVERIFY(within(m_simulation->supplyCurrent(Conductor::L1), 1.5 * 3.14));
+    QVERIFY(within(m_simulation->supplyCurrent(Conductor::L3), 0));
+}
+
+void TestSimulation::surgeRaisesAllPhases()
+{
+    addHousePanel(*m_project, false);
+    QVERIFY(m_simulation->startSurge());
+    for (Conductor phase : Phases)
+        QVERIFY(within(m_simulation->supplyPhaseVoltage(phase), 350));
+
+    m_simulation->step(SurgeDuration);
+    for (Conductor phase : Phases)
+        QVERIFY(within(m_simulation->supplyPhaseVoltage(phase), 230));
+}
+
+void TestSimulation::faultsOnThreePhaseLoads_data()
+{
+    QTest::addColumn<QString>("load");
+    QTest::addColumn<Fault>("fault");
+    QTest::addColumn<double>("ohms");
+    QTest::addColumn<QList<double>>("currents"); // A in L1, L2, L3, N
+    QTest::addColumn<double>("touch");           // V
+    QTest::newRow("cooktop short") << u"cooktop-3p"_s << Fault::ShortCircuit << 100.0
+                                   << QList<double>{ 2.3, 0, 0, 2.3 } << 0.0;
+    QTest::newRow("pump short") << u"pump"_s << Fault::ShortCircuit << 100.0
+                                << QList<double>{ 3.98, 3.98, 0, 0 } << 0.0;
+    QTest::newRow("cooktop leakage") << u"cooktop-3p"_s << Fault::Leakage << 1000.0
+                                     << QList<double>{ 0.23, 0, 0, 0 } << 230.0;
+    QTest::newRow("pump leakage") << u"pump"_s << Fault::Leakage << 1000.0
+                                  << QList<double>{ 0.23, 0, 0, 0 } << 230.0;
+    // the case stays at the PE's potential
+    QTest::newRow("cooktop earth fault") << u"cooktop-3p"_s << Fault::EarthFault << 100.0
+                                         << QList<double>{ 2.3, 0, 0, 0 } << 0.0;
+    QTest::newRow("pump earth fault")
+            << u"pump"_s << Fault::EarthFault << 100.0 << QList<double>{ 2.3, 0, 0, 0 } << 0.0;
+}
+
+void TestSimulation::faultsOnThreePhaseLoads()
+{
+    QFETCH(QString, load);
+    QFETCH(Fault, fault);
+    QFETCH(double, ohms);
+    QFETCH(QList<double>, currents);
+    QFETCH(double, touch);
+
+    // behind an open breaker the fault draws nothing, so it is on no terminal of the supply
+    addThreePhaseCircuit(load);
+    QVERIFY(m_simulation->setFault(u"l1"_s, fault));
+    QVERIFY(m_simulation->setFaultResistance(u"l1"_s, ohms));
+    QVERIFY(m_simulation->supplyBreakerCurrent() < 0.001);
+    QVERIFY(m_simulation->touchVoltage(u"l1") < 1);
+
+    turnOn({ u"d1"_s });
+    QVERIFY(within(m_simulation->supplyCurrent(Conductor::L1), currents.at(0)));
+    QVERIFY(within(m_simulation->supplyCurrent(Conductor::L2), currents.at(1)));
+    QVERIFY(within(m_simulation->supplyCurrent(Conductor::L3), currents.at(2)));
+    QVERIFY(within(m_simulation->supplyCurrent(Conductor::N), currents.at(3)));
+    QVERIFY(std::abs(m_simulation->touchVoltage(u"l1") - touch) < 2.3);
+}
+
+void TestSimulation::singlePhaseLoadBetweenPhasesBurns()
+{
+    QVERIFY(m_project->setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    addLoad("socket", QPointF(0, 270));
+    addWire(u"supply:L1"_s, u"l1:L"_s, 0.3, 2.5);
+    addWire(u"supply:L2"_s, u"l1:N"_s, 0.3, 2.5);
+    const QString tv = plugIn("tv", u"l1"_s, 1);
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+    turnOn({ tv });
+
+    QVERIFY(m_simulation->isBurned(tv));
+    QCOMPARE(occurred.size(), 1);
+    const auto event = occurred.at(0).at(0).value<SimulationEvent>();
+    QCOMPARE(event.kind, SimulationEvent::Kind::BurnedOut);
+    QCOMPARE(event.id, tv);
+    QVERIFY(within(event.voltage, 398));
 }
 
 QTEST_APPLESS_MAIN(TestSimulation)

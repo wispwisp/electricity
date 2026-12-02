@@ -5,10 +5,12 @@
 #include "core/results.h"
 #include "core/simulation.h"
 #include "core/voltagerelay.h"
+#include "housepanel.h"
 
 #include <QSignalSpy>
 #include <QtTest>
 
+#include <algorithm>
 #include <cmath>
 
 using namespace Qt::StringLiterals;
@@ -188,6 +190,31 @@ bool isLogOnly(Kind kind)
             || kind == Kind::RelayLostPower;
 }
 
+// Within 1 %: what the loop impedance, the wires and the contacts take off a value worked out by
+// hand without them. An expected 0 allows 1 mA.
+bool within(double actual, double expected)
+{
+    if (std::abs(actual - expected) <= std::max(0.01 * expected, 0.001))
+        return true;
+    qWarning("%.12g, expected %.12g", actual, expected);
+    return false;
+}
+
+// The least loop impedance and 0.3 m of every wire, for within().
+void shortenWires(Project &project)
+{
+    SupplySettings supply = project.supplySettings();
+    supply.impedance = MinLoopImpedance;
+    if (!project.setSupplySettings(supply))
+        qFatal("supply settings refused");
+    const QList<Wire> wires = project.wires();
+    for (Wire wire : wires) {
+        wire.length = 0.3;
+        if (!project.updateWire(wire))
+            qFatal("length of %s refused", qPrintable(wire.id));
+    }
+}
+
 } // namespace
 
 class TestResults : public QObject
@@ -213,6 +240,7 @@ private slots:
     void loadRowStates();
     void burnedLoadRow();
     void socketRow();
+    void threePhaseSupplyRows();
 
 private:
     [[nodiscard]] bool near(double actual, double expected) const;
@@ -600,6 +628,49 @@ void TestResults::socketRow()
     QCOMPARE(socket.voltage, std::optional(m_simulation->voltageBetween(u"l3:L"_s, u"l3:N"_s)));
     QCOMPARE(socket.voltage.value_or(-1), m_simulation->loadVoltage(u"l4"));
     QCOMPARE(socket.state, ResultRow::State::None);
+}
+
+void TestResults::threePhaseSupplyRows()
+{
+    addHousePanel(*m_project, false);
+    shortenWires(*m_project);
+    for (const QString &id : housePanelOn())
+        QVERIFY2(m_simulation->setOn(id, true), qPrintable(id));
+
+    const QStringList ids{ u"supply:L1"_s, u"supply:L2"_s, u"supply:L3"_s, u"supply:N"_s };
+    const QList<double> currents{ 8.70, 0.52, 17.39, 14.6 };
+    QList<ResultRow> list = rows();
+    for (qsizetype i = 0; i < ids.size(); ++i) {
+        QCOMPARE(list[i].group, ResultRow::Group::Supply);
+        QCOMPARE(list[i].id, ids[i]);
+        QVERIFY(within(list[i].current, currents[i]));
+    }
+    QCOMPARE(list[4].group, ResultRow::Group::Device);
+    for (const ResultRow &phase : list.first(3)) {
+        QCOMPARE(phase.limit, 32.0);
+        QVERIFY(within(phase.voltage.value_or(-1), 230));
+        QCOMPARE(phase.state, ResultRow::State::On);
+        QCOMPARE(phase.cause, TripCause::None);
+    }
+    QCOMPARE(list[3].limit, 0.0);
+    QVERIFY(!list[3].voltage.has_value());
+    QCOMPARE(list[3].state, ResultRow::State::None);
+
+    QVERIFY(m_simulation->startSurge());
+    list = rows();
+    for (const ResultRow &phase : list.first(3))
+        QCOMPARE(phase.state, ResultRow::State::Surge);
+    QCOMPARE(list[3].state, ResultRow::State::None);
+
+    addWire(*m_project, u"supply:L2"_s, u"supply:N"_s, 0.3, 2.5);
+    list = rows();
+    for (const ResultRow &phase : list.first(3)) {
+        QCOMPARE(phase.state, ResultRow::State::Tripped);
+        QCOMPARE(phase.cause, TripCause::ShortCircuit);
+        QVERIFY(phase.current < 0.001);
+    }
+    QCOMPARE(list[3].state, ResultRow::State::None);
+    QCOMPARE(list[3].cause, TripCause::None);
 }
 
 QTEST_APPLESS_MAIN(TestResults)

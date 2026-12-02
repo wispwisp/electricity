@@ -33,9 +33,9 @@ struct ResultRow
         Dangerous
     };
     Group group = Group::Supply;
-    QString id{};                    // SupplyBreakerId, a device, wire or load
-    double current = 0;              // A
-    double limit = 0;                // A: the stairwell breaker's rating, In or Iz; 0 for a load
+    QString id{};       // SupplyBreakerId, a three-phase supply's terminal, a device, wire or load
+    double current = 0; // A
+    double limit = 0;   // A: the stairwell breaker's rating, In or Iz; 0 for a load and supply:N
     std::optional<double> voltage{}; // V: supply L–N at the panel input, or across a load
     State state = State::None;
     TripCause cause = TripCause::None;                // Tripped
@@ -43,5 +43,6 @@ struct ResultRow
     [[nodiscard]] std::optional<double> load() const; // current / limit; none when limit is 0
 };
 
-// The supply, the devices by (row, module), the wires and the loads in project order.
+// The supply, the devices by (row, module), the wires and the loads in project order. A three-phase
+// supply has four rows, supply:L1 to supply:L3 and supply:N, which has only its current.
 [[nodiscard]] QList<ResultRow> resultRows(const Project &project, const Simulation &simulation);

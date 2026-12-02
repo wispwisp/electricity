@@ -3,6 +3,7 @@
 #include "core/nodalsolver.h"
 #include "core/project.h"
 #include "core/simulation.h"
+#include "housepanel.h"
 
 #include <QSignalSpy>
 #include <QtTest>
@@ -134,6 +135,10 @@ private slots:
     void heatSurvivesRemoveAndRestore();
     void heatedOncePerQuietStep();
     void threePoleBreakerTripsWhole();
+    void threePhaseTripOpensAllPoles();
+    void phaseToPhaseShortTrips();
+    void fourPoleRcd();
+    void upstreamTripKillsAllPhases();
 
 private:
     // ratedCurrent 0 keeps the preset's
@@ -156,6 +161,8 @@ private:
     // d1, an RCD of In 25 A at (0, 0), feeding a 7 kW cooktop l1 at (0, 270) through four 1 m
     // wires of 6 mm²: about 28.9 A once both are on. Everything stays off.
     void addRcdCooktopCircuit();
+    // the house panel without relays, with everything housePanelOn() names on
+    void addLiveHousePanel();
     [[nodiscard]] bool near(double actual, double expected) const;
     // A thermal trip time worked out by hand: with the solved current off by up to near()'s
     // Gmin bound, it lies between the times for the bound's two ends, besides 1e-6 s of rounding.
@@ -254,6 +261,13 @@ void TestProtection::addRcdCooktopCircuit()
     addWire(u"supply:N"_s, u"d1:N1"_s, 1, 6);
     addWire(u"d1:2"_s, u"l1:L"_s, 1, 6);
     addWire(u"l1:N"_s, u"d1:N2"_s, 1, 6);
+}
+
+void TestProtection::addLiveHousePanel()
+{
+    addHousePanel(*m_project, false);
+    for (const QString &id : housePanelOn())
+        QVERIFY2(m_simulation->setOn(id, true), qPrintable(id));
 }
 
 // Gmin draws at most Gmin · 230 V from each terminal, so a solved current can be off the hand
@@ -1379,6 +1393,106 @@ void TestProtection::heatedOncePerQuietStep()
     QCOMPARE(solved.count(), 1);
     QCOMPARE(order[0], u"solved"_s);
     QVERIFY(order.contains(u"d1"_s));
+}
+
+void TestProtection::threePhaseTripOpensAllPoles()
+{
+    // 8 kW on L3 straight from QF1, N from the supply, beside the kettle on L1 and the TV on L2
+    addLiveHousePanel();
+    SupplySettings supply = m_project->supplySettings();
+    supply.impedance = 0.01;
+    QVERIFY(m_project->setSupplySettings(supply));
+    const QString socket = addLoad("socket", QPointF(522, 394));
+    addWire(u"d1:6"_s, socket + u":L"_s, 0.3, 6);
+    addWire(u"supply:N"_s, socket + u":N"_s, 0.3, 6);
+    for (int place : { 1, 2 }) {
+        PlacedLoad heater = loadFromType(*embeddedCatalog().loadType(u"heater"), {});
+        heater.power = 4000;
+        heater.socket = socket;
+        heater.place = place;
+        const QString id = m_project->addLoad(heater);
+        QVERIFY(m_simulation->setOn(id, true));
+    }
+    QVERIFY(m_simulation->setOn(u"d10"_s, false));
+    QVERIFY(m_simulation->isEnergized(u"l4"));
+    QVERIFY(m_simulation->isEnergized(u"l6"));
+
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+    m_simulation->step(600);
+    const QList<SimulationEvent> list = events(occurred, u"d1");
+    QCOMPARE(list.size(), 1);
+    QCOMPARE(list[0].kind, SimulationEvent::Kind::Tripped);
+    QCOMPARE(list[0].cause, TripCause::Overload);
+    QCOMPARE(list[0].limit, 25.0);
+    // 8000 W / 230 V
+    QVERIFY(std::abs(list[0].current - 34.8) < 0.348);
+    QCOMPARE(m_simulation->tripCause(SupplyBreakerId), TripCause::None);
+    for (const QString &bottom : { u"d1:2"_s, u"d1:4"_s, u"d1:6"_s })
+        QVERIFY(m_simulation->voltageBetween(bottom, u"supply:N"_s) < 1);
+    QVERIFY(everyCurrentGone());
+}
+
+void TestProtection::phaseToPhaseShortTrips()
+{
+    addLiveHousePanel();
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+    QSignalSpy solved(m_simulation.get(), &Simulation::solved);
+    addWire(u"d8:2"_s, u"d9:2"_s, 0.3, 2.5);
+
+    QCOMPARE(solved.size(), 1);
+    const QList<SimulationEvent> list = events(occurred);
+    QCOMPARE(list.size(), 1);
+    QCOMPARE(list[0].kind, SimulationEvent::Kind::Tripped);
+    QCOMPARE(list[0].cause, TripCause::ShortCircuit);
+    QVERIFY(list[0].id == u"d8" || list[0].id == u"d9");
+    QVERIFY(list[0].current > 160);
+    QVERIFY(m_simulation->isOn(u"d1"));
+    QVERIFY(m_simulation->isOn(u"d5"));
+    QVERIFY(m_simulation->supplyBreakerCurrent() < 32);
+}
+
+void TestProtection::fourPoleRcd()
+{
+    addLiveHousePanel();
+    QVERIFY(m_simulation->supplyCurrent(Conductor::L3) > 15);
+    QVERIFY(m_simulation->supplyCurrent(Conductor::N) > 12);
+    QVERIFY(m_simulation->isOn(u"d5"));
+
+    // 230 V / 23 kΩ = 10 mA on L2 through the RCD's 30 mA, then 230 V / 4600 Ω = 50 mA
+    QVERIFY(m_simulation->setOn(u"d9"_s, false));
+    QVERIFY(m_simulation->setFault(u"l6"_s, Fault::Leakage));
+    QVERIFY(m_simulation->setFaultResistance(u"l6"_s, 23000));
+    QVERIFY(m_simulation->setOn(u"d9"_s, true));
+    QVERIFY(m_simulation->isOn(u"d5"));
+
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+    QVERIFY(m_simulation->setFaultResistance(u"l6"_s, 4600));
+    const QList<SimulationEvent> list = events(occurred, u"d5");
+    QCOMPARE(list.size(), 1);
+    QCOMPARE(list[0].cause, TripCause::Leakage);
+    QVERIFY(std::abs(list[0].current - 0.05) < 0.0005);
+    QCOMPARE(m_simulation->tripCause(u"d5"), TripCause::Leakage);
+    QVERIFY(m_simulation->isOn(u"d1"));
+    QVERIFY(everyCurrentGone());
+}
+
+void TestProtection::upstreamTripKillsAllPhases()
+{
+    addLiveHousePanel();
+    for (Conductor phase : Phases)
+        QVERIFY(m_simulation->supplyPhaseVoltage(phase) > 200);
+
+    const QString wire = addWire(u"supply:L2"_s, u"supply:N"_s, 0.3, 2.5);
+    QCOMPARE(m_simulation->tripCause(SupplyBreakerId), TripCause::ShortCircuit);
+    QCOMPARE(m_simulation->supplyBreakerCurrent(), 0.0);
+    for (Conductor phase : Phases)
+        QVERIFY(m_simulation->supplyPhaseVoltage(phase) < 1);
+    QVERIFY(everyCurrentGone());
+
+    QVERIFY(m_project->removeWire(wire));
+    QVERIFY(m_simulation->resetSupplyBreaker());
+    for (Conductor phase : Phases)
+        QVERIFY(m_simulation->supplyPhaseVoltage(phase) > 200);
 }
 
 QTEST_APPLESS_MAIN(TestProtection)
