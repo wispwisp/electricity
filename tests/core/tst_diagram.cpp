@@ -329,6 +329,10 @@ private slots:
     void relaySkippedAtLoad();
     void relaysOfEveryPlaceAreNamed();
     void bypassedRelayElsewhereIsNotPassed();
+    void missingPhaseBehindFourPoleSymbol();
+    void missingPhaseBehindThreePoleSymbol();
+    void missingPhaseUnderOnePole();
+    void relayOfASkippingPhaseIsNotNamed();
 };
 
 void TestDiagram::tutorialTree()
@@ -1900,6 +1904,83 @@ void TestDiagram::bypassedRelayElsewhereIsNotPassed()
              warningList({ W(Kind::Bypassed, { relay }),
                            P(Kind::RelaySkipped, { u"d2"_s, u"d3"_s }, { L3 }),
                            W(Kind::NoFeed, { u"d4"_s }) }));
+}
+
+// Three 4P breakers on one phase each are a symbol; its third wire to a 3P breaker is missing.
+void TestDiagram::missingPhaseBehindFourPoleSymbol()
+{
+    Project project(embeddedCatalog());
+    threePhaseMain(project);
+    for (const int module : { 0, 4, 8 })
+        addDevice(project, "breaker-4p-c25", 1, module);
+    const QString breaker = addDevice(project, "breaker-3p-c16", 0, 3);
+    addWires(project,
+             { { "d1:2", "d2:1" },
+               { "d1:4", "d3:1" },
+               { "d1:6", "d4:1" },
+               { "d2:2", "d5:1" },
+               { "d3:2", "d5:3" } });
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings,
+             warningList({ P(Kind::MissingPhase, { breaker }, { L1, L2 }),
+                           P(Kind::MissingPhase, { u"d2"_s }, { L1 }),
+                           P(Kind::MissingPhase, { u"d3"_s }, { L2 }),
+                           P(Kind::MissingPhase, { u"d4"_s }, { L3 }) }));
+    QCOMPARE(parentOf(d, breaker).others, QStringList({ u"d3"_s }));
+    QVERIFY(d.nodes[nodeOf(d, breaker)].marked);
+}
+
+// The same with three 3P breakers and a pump.
+void TestDiagram::missingPhaseBehindThreePoleSymbol()
+{
+    Project project(embeddedCatalog());
+    threePhaseMain(project);
+    for (const int module : { 0, 3, 6 })
+        addDevice(project, "breaker-3p-c16", 1, module);
+    const QString pump = addLoad(project, "pump", QPointF(0, 500));
+    addWires(project, { { "d1:2", "d2:1" }, { "d1:4", "d3:1" }, { "d1:6", "d4:1" } });
+    addWire(project, u"d2:2"_s, pump + u":L1"_s, 15, 2.5);
+    addWire(project, u"d3:2"_s, pump + u":L2"_s, 15, 2.5);
+    const Diagram d = traceDiagram(project);
+    const int line = d.nodes[nodeOf(d, u"d2"_s)].line;
+    QVERIFY(line >= 0);
+    QCOMPARE(d.warnings,
+             warningList({ P(Kind::MissingPhase, { u"d2"_s }, { L1 }),
+                           P(Kind::MissingPhase, { u"d3"_s }, { L2 }),
+                           P(Kind::MissingPhase, { u"d4"_s }, { L3 }),
+                           P(Kind::MissingPhase, { pump }, { L1, L2 }, line) }));
+    QCOMPARE(d.lines[line].loads, QStringList({ pump }));
+    QVERIFY(d.lines[line].marked);
+}
+
+// A 3P breaker fed by a 1P one.
+void TestDiagram::missingPhaseUnderOnePole()
+{
+    Project project(embeddedCatalog());
+    threePhaseMain(project);
+    addDevice(project, "breaker-1p-c16", 0, 3);
+    const QString breaker = addDevice(project, "breaker-3p-c16", 1, 0);
+    addWires(project, { { "d1:2", "d2:1" }, { "d2:2", "d3:1" } });
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings, warningList({ P(Kind::MissingPhase, { breaker }, { L1 }) }));
+    QVERIFY(d.nodes[nodeOf(d, breaker)].marked);
+}
+
+// A pump gets L1 through KV1 and also from before it, and L3 through KV3.
+void TestDiagram::relayOfASkippingPhaseIsNotNamed()
+{
+    Project project(embeddedCatalog());
+    threePhaseMain(project);
+    threeRelays(project);
+    const QString pump = addLoad(project, "pump", QPointF(0, 500));
+    addWire(project, u"d2:2"_s, pump + u":L1"_s, 15, 2.5);
+    addWire(project, u"d1:2"_s, pump + u":L2"_s, 15, 2.5);
+    addWire(project, u"d4:2"_s, pump + u":L3"_s, 15, 2.5);
+    const Diagram d = traceDiagram(project);
+    const int line = d.nodes[nodeOf(d, u"d2"_s)].line;
+    QCOMPARE(d.warnings,
+             warningList({ P(Kind::RelaySkipped, { u"d4"_s }, { L1 }, line),
+                           P(Kind::MissingPhase, { pump }, { L1, L3 }, line) }));
 }
 
 QTEST_APPLESS_MAIN(TestDiagram)

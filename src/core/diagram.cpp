@@ -332,11 +332,13 @@ private:
         compare(passed);
         for (const auto &[phases, ids] : skipped.asKeyValueRange()) {
             QStringList relays;
+            QStringList own; // of the phases that skip, where one also comes in through its relay
             for (const PlacedDevice &d : m_wiring.devices) {
                 if (ids.contains(d.id))
-                    relays << d.id;
+                    (phases.contains(phasesThrough({ d.id }).value(0)) ? own : relays) << d.id;
             }
-            m_findings.warn(DiagramWarning::Kind::RelaySkipped, relays, phases);
+            m_findings.warn(DiagramWarning::Kind::RelaySkipped, relays.isEmpty() ? own : relays,
+                            phases);
             const int warning = static_cast<int>(m_findings.warnings.size()) - 1;
             // Marks the first on each branch, not what comes after it.
             for (const Fed &fed : std::as_const(m_fed)) {
@@ -370,7 +372,7 @@ private:
         return relays;
     }
 
-    // Merge rule 7. A 1P device or a symbol isn't warned about itself, so it is looked through.
+    // Merge rule 7. 1P devices and symbols are looked through: no one of them has all the phases.
     void checkMissingPhases()
     {
         for (const Fed &fed : std::as_const(m_fed)) {
@@ -384,7 +386,8 @@ private:
             }
             const QString parent = m_under.value(fed.id);
             QString above = parent;
-            while (!above.isEmpty() && !isThreePhase(*m_project.device(above)))
+            while (!above.isEmpty()
+                   && (m_symbol.contains(above) || !isThreePhase(*m_project.device(above))))
                 above = m_under.value(above);
             const QList<Conductor> fromAbove = above.isEmpty()
                     ? QList<Conductor>(Phases.begin(), Phases.end())
