@@ -84,7 +84,7 @@ PaletteWidget::PaletteWidget(const Catalog &catalog, QWidget *parent)
 
     QHash<QString, QTreeWidgetItem *> groups;
     for (const Preset &preset : m_catalog.presets) {
-        if (preset.engineering)
+        if (preset.engineering || preset.threePhase)
             continue;
         QTreeWidgetItem *&group = groups[preset.group];
         if (!group) {
@@ -137,7 +137,7 @@ void PaletteWidget::addPresetItem(QTreeWidgetItem *group, const Preset &preset)
                 QIcon(busbarCell(picturePath(busbar->picture), devicePixelRatioF(), iconSize())));
 }
 
-// The engineering presets form one group right after the first one, Protection.
+// The engineering presets form one group right after Protection, or after Three-phase if shown.
 void PaletteWidget::setEngineeringDetails(bool shown)
 {
     if (shown == (m_engineeringGroup != nullptr))
@@ -156,8 +156,33 @@ void PaletteWidget::setEngineeringDetails(bool shown)
     }
     if (!m_engineeringGroup)
         return;
-    insertTopLevelItem(1, m_engineeringGroup);
+    insertTopLevelItem(m_threePhaseGroup ? indexOfTopLevelItem(m_threePhaseGroup) + 1 : 1,
+                       m_engineeringGroup);
     m_engineeringGroup->setExpanded(true);
+    retranslate();
+}
+
+// The three-phase presets form one group right after Protection, before More.
+void PaletteWidget::setThreePhase(bool shown)
+{
+    if (shown == (m_threePhaseGroup != nullptr))
+        return;
+    if (!shown) {
+        delete m_threePhaseGroup;
+        m_threePhaseGroup = nullptr;
+        return;
+    }
+    for (const Preset &preset : m_catalog.presets) {
+        if (!preset.threePhase)
+            continue;
+        if (!m_threePhaseGroup)
+            m_threePhaseGroup = newGroup(preset.group);
+        addPresetItem(m_threePhaseGroup, preset);
+    }
+    if (!m_threePhaseGroup)
+        return;
+    insertTopLevelItem(1, m_threePhaseGroup);
+    m_threePhaseGroup->setExpanded(true);
     retranslate();
 }
 

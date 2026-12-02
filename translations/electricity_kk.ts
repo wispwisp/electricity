@@ -186,176 +186,236 @@
     </message>
     <message>
         <location filename="../src/core/catalogstrings.cpp" line="45"/>
+        <source>Three-phase</source>
+        <translation>Үш фазалы</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="45"/>
+        <source>Breaker 3P C25</source>
+        <translation>Автомат 3P C25</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="46"/>
+        <source>house main</source>
+        <translation>үйге кіріс</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="46"/>
+        <source>Breaker 3P C16</source>
+        <translation>Автомат 3P C16</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="47"/>
+        <source>three-phase cooktop</source>
+        <translation>үш фазалы плита</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="48"/>
+        <source>Breaker 4P C25</source>
+        <translation>Автомат 4P C25</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="49"/>
+        <source>house main, switches N too</source>
+        <translation>үйге кіріс, N-ді де ажыратады</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="50"/>
+        <source>RCD 4P 40 A 30 mA</source>
+        <translation>УЗО 4P 40 A 30 mA</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="51"/>
+        <source>leakage on all three phases</source>
+        <translation>үш фазадағы ток ағуы</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="52"/>
+        <source>Switch-disconnector 3P 63 A</source>
+        <translation>Жүктеме ажыратқышы 3P 63 A</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="53"/>
+        <source>Switch-disconnector 4P 63 A</source>
+        <translation>Жүктеме ажыратқышы 4P 63 A</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="54"/>
         <source>Loads</source>
         <translation>Жүктемелер</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="45"/>
+        <location filename="../src/core/catalogstrings.cpp" line="54"/>
+        <source>main switch</source>
+        <translation>кіріс ажыратқышы</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="55"/>
         <source>Ceiling lamp</source>
         <translation>Төбе шамы</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="46"/>
+        <location filename="../src/core/catalogstrings.cpp" line="55"/>
         <source>Lamp</source>
         <translation>Шам</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="46"/>
+        <location filename="../src/core/catalogstrings.cpp" line="56"/>
         <source>Double socket</source>
         <translation>Қос розетка</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="47"/>
+        <location filename="../src/core/catalogstrings.cpp" line="56"/>
         <source>Socket</source>
         <translation>Розетка</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="47"/>
+        <location filename="../src/core/catalogstrings.cpp" line="57"/>
         <source>Kettle</source>
         <translation>Шәйнек</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="48"/>
+        <location filename="../src/core/catalogstrings.cpp" line="57"/>
         <source>Washing machine</source>
         <translation>Кір жуғыш машина</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="49"/>
+        <location filename="../src/core/catalogstrings.cpp" line="58"/>
         <source>Refrigerator</source>
         <translation>Тоңазытқыш</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="49"/>
+        <location filename="../src/core/catalogstrings.cpp" line="58"/>
         <source>TV</source>
         <translation>Теледидар</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="50"/>
+        <location filename="../src/core/catalogstrings.cpp" line="59"/>
         <source>Microwave</source>
         <translation>Микротолқынды пеш</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="50"/>
+        <location filename="../src/core/catalogstrings.cpp" line="59"/>
         <source>Air conditioner</source>
         <translation>Кондиционер</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="51"/>
+        <location filename="../src/core/catalogstrings.cpp" line="60"/>
         <source>Water heater</source>
         <translation>Су жылытқыш</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="52"/>
+        <location filename="../src/core/catalogstrings.cpp" line="61"/>
         <source>Electric cooktop</source>
         <translation>Электр плитасы</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="52"/>
+        <location filename="../src/core/catalogstrings.cpp" line="61"/>
         <source>Cooktop</source>
         <translation>Плита</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="53"/>
+        <location filename="../src/core/catalogstrings.cpp" line="62"/>
         <source>Comb busbar</source>
         <translation>Тарақ шина</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="54"/>
+        <location filename="../src/core/catalogstrings.cpp" line="63"/>
         <source>joins breaker tops</source>
         <translation>автоматтардың үстін қосады</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="55"/>
+        <location filename="../src/core/catalogstrings.cpp" line="64"/>
         <source>Single socket</source>
         <translation>Бір орынды розетка</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="56"/>
+        <location filename="../src/core/catalogstrings.cpp" line="65"/>
         <source>Electric heater</source>
         <translation>Электр жылытқыш</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="56"/>
+        <location filename="../src/core/catalogstrings.cpp" line="65"/>
         <source>Iron</source>
         <translation>Үтік</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="57"/>
+        <location filename="../src/core/catalogstrings.cpp" line="66"/>
         <source>Hair dryer</source>
         <translation>Шаш кептіргіш</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="57"/>
+        <location filename="../src/core/catalogstrings.cpp" line="66"/>
         <source>Vacuum cleaner</source>
         <translation>Шаңсорғыш</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="58"/>
+        <location filename="../src/core/catalogstrings.cpp" line="67"/>
         <source>Oven</source>
         <translation>Духовка</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="58"/>
+        <location filename="../src/core/catalogstrings.cpp" line="67"/>
         <source>Dishwasher</source>
         <translation>Ыдыс жуғыш машина</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="59"/>
+        <location filename="../src/core/catalogstrings.cpp" line="68"/>
         <source>Computer</source>
         <translation>Компьютер</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="60"/>
+        <location filename="../src/core/catalogstrings.cpp" line="69"/>
         <source>Underfloor heating</source>
         <translation>Жылы еден</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="61"/>
+        <location filename="../src/core/catalogstrings.cpp" line="70"/>
         <source>Floor heating</source>
         <translation>Жылы еден</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="63"/>
+        <location filename="../src/core/catalogstrings.cpp" line="72"/>
         <source>Joins the top terminal of every module it covers. Drop it on the first breaker of a row and stretch it over the others.</source>
         <translation>Астындағы әр модульдің жоғарғы клеммасын қосады. Оны қатардағы бірінші автоматқа апарып, қалғандарына дейін созыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="66"/>
+        <location filename="../src/core/catalogstrings.cpp" line="75"/>
         <source>An LED ceiling lamp. Wire it to a lighting line: L, N and PE.</source>
         <translation>Жарықдиодты төбе шамы. Жарықтандыру желісіне қосылады: L, N және PE.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="68"/>
+        <location filename="../src/core/catalogstrings.cpp" line="77"/>
         <source>A double wall socket for up to two appliances. Wire it to a socket line: L, N and PE.</source>
         <translation>Екі құрылғыға дейінгі қос қабырға розеткасы. Розетка желісіне қосылады: L, N және PE.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="71"/>
+        <location filename="../src/core/catalogstrings.cpp" line="80"/>
         <source>A 7 kW electric cooktop. It needs its own line: a C32 breaker and 6 mm² wire.</source>
         <translation>7 кВт электр плитасы. Оған жеке желі қажет: C32 автоматы және 6 mm² сым.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="74"/>
+        <location filename="../src/core/catalogstrings.cpp" line="83"/>
         <source>A single wall socket for one appliance. Wire it to a socket line: L, N and PE.</source>
         <translation>Бір құрылғыға арналған бір орынды қабырға розеткасы. Розетка желісіне қосылады: L, N және PE.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="77"/>
+        <location filename="../src/core/catalogstrings.cpp" line="86"/>
         <source>Electric underfloor heating, 1.5 kW. Wire it to its own line behind an RCD: L, N and PE.</source>
         <translation>Электр жылы еден, 1,5 кВт. УЗО-дан кейінгі жеке желіге қосылады: L, N және PE.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="80"/>
+        <location filename="../src/core/catalogstrings.cpp" line="89"/>
         <source>An appliance. Drop it onto a socket to plug it in.</source>
         <translation>Тұрмыстық құрылғы. Қосу үшін оны розеткаға сүйреңіз.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="81"/>
+        <location filename="../src/core/catalogstrings.cpp" line="90"/>
         <source>Turns the power off when current leaks to earth, for example through a person. Does not protect against overload. Type A also catches leaks from washing machines and other electronics; type AC is the simpler kind.</source>
         <translation>Ток жерге ағып кеткенде, мысалы адам арқылы, қуатты ажыратады. Асқын жүктемеден қорғамайды. A түрі кір жуғыш машиналар мен басқа электроникадан болатын ағуды да сезеді; AC түрі — қарапайымырақ.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="86"/>
+        <location filename="../src/core/catalogstrings.cpp" line="95"/>
         <source>Breaker and RCD in one device: turns off on overload, short circuit and current leakage. Type A also catches leaks from washing machines and other electronics; type AC is the simpler kind.</source>
         <translation>Бір корпустағы автомат пен УЗО: асқын жүктемеде, қысқа тұйықталуда және ток ағуында ажыратылады. A түрі кір жуғыш машиналар мен басқа электроникадан болатын ағуды да сезеді; AC түрі — қарапайымырақ.</translation>
     </message>
@@ -368,7 +428,7 @@
         <translation type="vanished">Бір корпустағы автомат пен УЗО: асқын жүктемеде, қысқа тұйықталуда және ток ағуында ажыратылады.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="90"/>
+        <location filename="../src/core/catalogstrings.cpp" line="99"/>
         <source>Turns the power off when the voltage is too high or too low, and back on by itself when it is normal again. Protects appliances from surges.</source>
         <translation>Кернеу тым жоғары немесе тым төмен болғанда қуатты ажыратады, ал кернеу қалыпқа келгенде өзі қайта қосады. Техниканы секірістерден қорғайды.</translation>
     </message>
@@ -1143,12 +1203,12 @@
 <context>
     <name>PaletteWidget</name>
     <message>
-        <location filename="../src/app/palettewidget.cpp" line="196"/>
+        <location filename="../src/app/palettewidget.cpp" line="221"/>
         <source>Usual wire: %1 mm²</source>
         <translation>Әдеттегі сым: %1 mm²</translation>
     </message>
     <message>
-        <location filename="../src/app/palettewidget.cpp" line="213"/>
+        <location filename="../src/app/palettewidget.cpp" line="238"/>
         <location filename="../src/app/partslisttext.cpp" line="119"/>
         <location filename="../src/app/diagramtext.cpp" line="37"/>
         <source>%1 W</source>
@@ -1554,88 +1614,88 @@
         <translation>Өлшемі, модуль</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="586"/>
+        <location filename="../src/app/propertiespanel.cpp" line="589"/>
         <source>Off above %1 V and below %2 V; back on %3 s after the voltage is normal</source>
         <translation>%1 В-тан жоғары және %2 В-тан төмен болса ажыратады; кернеу қалыпқа келгеннен кейін %3 с өткен соң қосады</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="606"/>
+        <location filename="../src/app/propertiespanel.cpp" line="609"/>
         <source>Plugged into %1</source>
         <translation>Қосылған жері: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="607"/>
+        <location filename="../src/app/propertiespanel.cpp" line="610"/>
         <source>Not plugged in</source>
         <translation>Розеткаға қосылмаған</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="614"/>
+        <location filename="../src/app/propertiespanel.cpp" line="617"/>
         <source>%1, %2 W</source>
         <translation>%1, %2 Вт</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="616"/>
+        <location filename="../src/app/propertiespanel.cpp" line="619"/>
         <source>Nothing plugged in</source>
         <translation>Ештеңе қосылмаған</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="801"/>
+        <location filename="../src/app/propertiespanel.cpp" line="804"/>
         <source>Move or delete the devices and comb busbars on the rows that would be removed first.</source>
         <translation>Алдымен жойылатын қатарлардағы аппараттар мен тарақ шиналарды жылжытыңыз немесе жойыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="922"/>
+        <location filename="../src/app/propertiespanel.cpp" line="925"/>
         <source>Aluminium wire starts at 2.5 mm².</source>
         <translation>Алюминий сым 2,5 мм²-ден басталады.</translation>
     </message>
     <message>
         <location filename="../src/app/propertiespanel.cpp" line="448"/>
-        <location filename="../src/app/propertiespanel.cpp" line="705"/>
+        <location filename="../src/app/propertiespanel.cpp" line="708"/>
         <source>Supply</source>
         <translation>Кіріс</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="648"/>
+        <location filename="../src/app/propertiespanel.cpp" line="651"/>
         <source>Copper</source>
         <translation>Мыс</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="649"/>
+        <location filename="../src/app/propertiespanel.cpp" line="652"/>
         <source>Aluminium</source>
         <translation>Алюминий</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="657"/>
+        <location filename="../src/app/propertiespanel.cpp" line="660"/>
         <source>Shorter than a breaker&apos;s (%1 s): this wire can overheat before an overload trips the breaker.</source>
         <translation>Автоматтікінен қысқа (%1 с): асқын жүктемеден автомат ажырағанша сым қызып кетуі мүмкін.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="707"/>
+        <location filename="../src/app/propertiespanel.cpp" line="710"/>
         <source>N bar</source>
         <translation>N шинасы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="709"/>
+        <location filename="../src/app/propertiespanel.cpp" line="712"/>
         <source>PE bar</source>
         <translation>PE шинасы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="738"/>
+        <location filename="../src/app/propertiespanel.cpp" line="741"/>
         <source>Remove the wires from terminals %1 first.</source>
         <translation>Алдымен %1 клеммаларынан сымдарды ажыратыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="742"/>
+        <location filename="../src/app/propertiespanel.cpp" line="745"/>
         <source>Not enough room next to the device for more poles.</source>
         <translation>Аппараттың жанында қосымша полюстерге орын жетпейді.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="797"/>
+        <location filename="../src/app/propertiespanel.cpp" line="800"/>
         <source>Remove the wires from the bar holes that would be removed first.</source>
         <translation>Алдымен алынып тасталатын шина ұяларынан сымдарды ажыратыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="799"/>
+        <location filename="../src/app/propertiespanel.cpp" line="802"/>
         <source>Move the loads below the enclosure first: they would run into other loads.</source>
         <translation>Алдымен қалқан астындағы жүктемелерді жылжытыңыз: олар басқа жүктемелерге соғылады.</translation>
     </message>

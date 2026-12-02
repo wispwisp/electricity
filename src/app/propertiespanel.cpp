@@ -521,11 +521,14 @@ void PropertiesPanel::refresh()
             m_rating->addItem(QStringLiteral("%1 A").arg(value.toInt()), value.toInt());
         m_rating->setCurrentIndex(m_rating->findData(device->parameters["ratedCurrent"].toInt()));
 
-        const bool severalPoles = type->variants.size() > 1;
         const QSignalBlocker polesBlocker(m_poles);
         m_poles->clear();
-        for (const DeviceVariant &variant : type->variants)
-            m_poles->addItem(variant.poles);
+        for (const DeviceVariant &variant : type->variants) {
+            const bool wide = variant.poles == u"3P" || variant.poles == u"4P";
+            if (!wide || m_project.threePhase() || variant.poles == device->poles)
+                m_poles->addItem(variant.poles);
+        }
+        const bool severalPoles = m_poles->count() > 1;
         m_poles->setCurrentText(device->poles);
         m_poles->setVisible(severalPoles);
         m_polesValue->setText(device->poles);

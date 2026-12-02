@@ -144,6 +144,7 @@ struct Preset
     std::optional<double> wireSection;
     QString busbar;           // a busbar type id; empty for a device preset
     bool engineering = false; // shown only with engineering details on
+    bool threePhase = false;  // shown only for a three-phase project
 };
 
 struct Product

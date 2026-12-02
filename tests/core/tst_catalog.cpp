@@ -916,6 +916,17 @@ void TestCatalog::deviceTypesMatchSpec()
                                        { "3", { 27, 8 }, std::nullopt },
                                        { "2", { 9, 82 }, std::nullopt },
                                        { "4", { 27, 82 }, std::nullopt } };
+    const QList<TerminalSpec> threePole{
+        { "1", { 9, 8 }, std::nullopt },   { "3", { 27, 8 }, std::nullopt },
+        { "5", { 45, 8 }, std::nullopt },  { "2", { 9, 82 }, std::nullopt },
+        { "4", { 27, 82 }, std::nullopt }, { "6", { 45, 82 }, std::nullopt }
+    };
+    const QList<TerminalSpec> fourPole{
+        { "1", { 9, 8 }, std::nullopt },   { "3", { 27, 8 }, std::nullopt },
+        { "5", { 45, 8 }, std::nullopt },  { "7", { 63, 8 }, std::nullopt },
+        { "2", { 9, 82 }, std::nullopt },  { "4", { 27, 82 }, std::nullopt },
+        { "6", { 45, 82 }, std::nullopt }, { "8", { 63, 82 }, std::nullopt }
+    };
     const QList<TerminalSpec> withNeutral{ { "1", { 9, 8 }, Conductor::L },
                                            { "N1", { 27, 8 }, Conductor::N },
                                            { "2", { 9, 82 }, Conductor::L },
@@ -932,7 +943,7 @@ void TestCatalog::deviceTypesMatchSpec()
     QCOMPARE(breaker->allowedValues,
              (QJsonObject{ { "curve", QJsonArray{ "B", "C", "D" } },
                            { "ratedCurrent", numbers({ 6, 10, 16, 20, 25, 32, 40, 50, 63 }) } }));
-    QCOMPARE(breaker->variants.size(), 2);
+    QCOMPARE(breaker->variants.size(), 4);
     const DeviceVariant *b1 = breaker->variant(u"1P");
     QCOMPARE(b1->modules, 1);
     QCOMPARE(b1->picture, QStringLiteral("breaker-1p.svg"));
@@ -943,6 +954,14 @@ void TestCatalog::deviceTypesMatchSpec()
     QCOMPARE(b2->modules, 2);
     QCOMPARE(b2->picture, QStringLiteral("breaker-2p.svg"));
     QCOMPARE(b2->terminals, twoPole);
+    const DeviceVariant *b3 = breaker->variant(u"3P");
+    QCOMPARE(b3->modules, 3);
+    QCOMPARE(b3->picture, QStringLiteral("breaker-3p.svg"));
+    QCOMPARE(b3->terminals, threePole);
+    const DeviceVariant *b4 = breaker->variant(u"4P");
+    QCOMPARE(b4->modules, 4);
+    QCOMPARE(b4->picture, QStringLiteral("breaker-4p.svg"));
+    QCOMPARE(b4->terminals, fourPole);
 
     const DeviceType *rcd = catalog.deviceType(u"rcd");
     QCOMPARE(rcd->name, QStringLiteral("Residual current device (RCD)"));
@@ -950,11 +969,23 @@ void TestCatalog::deviceTypesMatchSpec()
              (QJsonObject{ { "ratedCurrent", numbers({ 25, 32, 40, 63 }) },
                            { "residualCurrent", numbers({ 30, 100 }) },
                            { "rcdType", QJsonArray{ "A", "AC" } } }));
-    QCOMPARE(rcd->variants.size(), 1);
+    QCOMPARE(rcd->variants.size(), 2);
     const DeviceVariant *r2 = rcd->variant(u"2P");
     QCOMPARE(r2->modules, 2);
     QCOMPARE(r2->picture, QStringLiteral("rcd-2p.svg"));
     QCOMPARE(r2->terminals, withNeutral);
+    const DeviceVariant *r4 = rcd->variant(u"4P");
+    QCOMPARE(r4->modules, 4);
+    QCOMPARE(r4->picture, QStringLiteral("rcd-4p.svg"));
+    QCOMPARE(r4->terminals,
+             (QList<TerminalSpec>{ { "1", { 9, 8 }, std::nullopt },
+                                   { "3", { 27, 8 }, std::nullopt },
+                                   { "5", { 45, 8 }, std::nullopt },
+                                   { "N1", { 63, 8 }, Conductor::N },
+                                   { "2", { 9, 82 }, std::nullopt },
+                                   { "4", { 27, 82 }, std::nullopt },
+                                   { "6", { 45, 82 }, std::nullopt },
+                                   { "N2", { 63, 82 }, Conductor::N } }));
 
     const DeviceType *rcbo = catalog.deviceType(u"rcbo");
     QCOMPARE(rcbo->name, QStringLiteral("Residual current circuit breaker (RCBO)"));
@@ -984,7 +1015,7 @@ void TestCatalog::deviceTypesMatchSpec()
     QVERIFY(!qs->protection && !qs->voltageRelay);
     QCOMPARE(qs->allowedValues,
              (QJsonObject{ { "ratedCurrent", numbers({ 32, 40, 63, 100, 125 }) } }));
-    QCOMPARE(qs->variants.size(), 2);
+    QCOMPARE(qs->variants.size(), 4);
     const DeviceVariant *q1 = qs->variant(u"1P");
     QCOMPARE(q1->modules, 1);
     QCOMPARE(q1->picture, QStringLiteral("switch-disconnector-1p.svg"));
@@ -997,6 +1028,14 @@ void TestCatalog::deviceTypesMatchSpec()
     QCOMPARE(q2->picture, QStringLiteral("switch-disconnector-2p.svg"));
     QCOMPARE(q2->terminals, twoPole);
     QCOMPARE(q2->contacts, (QList<ContactSpec>{ { "1", "2" }, { "3", "4" } }));
+    const DeviceVariant *q3 = qs->variant(u"3P");
+    QCOMPARE(q3->modules, 3);
+    QCOMPARE(q3->picture, QStringLiteral("switch-disconnector-3p.svg"));
+    QCOMPARE(q3->terminals, threePole);
+    const DeviceVariant *q4 = qs->variant(u"4P");
+    QCOMPARE(q4->modules, 4);
+    QCOMPARE(q4->picture, QStringLiteral("switch-disconnector-4p.svg"));
+    QCOMPARE(q4->terminals, fourPole);
 
     QCOMPARE(catalog.bars.size(), 2);
     QCOMPARE(catalog.bars.at(0).id, QStringLiteral("nbar"));
@@ -1023,6 +1062,14 @@ void TestCatalog::terminalRolesMatchSpec()
     QCOMPARE(roles(catalog.deviceType(u"breaker")->variant(u"1P")), (Roles{ L, L }));
     QCOMPARE(roles(catalog.deviceType(u"breaker")->variant(u"2P")),
              (Roles{ std::nullopt, std::nullopt, std::nullopt, std::nullopt }));
+    const std::optional<Conductor> none;
+    QCOMPARE(roles(catalog.deviceType(u"breaker")->variant(u"3P")), (Roles(6, none)));
+    QCOMPARE(roles(catalog.deviceType(u"breaker")->variant(u"4P")), (Roles(8, none)));
+    QCOMPARE(roles(catalog.deviceType(u"switch-disconnector")->variant(u"3P")), (Roles(6, none)));
+    QCOMPARE(roles(catalog.deviceType(u"switch-disconnector")->variant(u"4P")), (Roles(8, none)));
+    // Terminal order of the RCD 4P is 1, 3, 5, N1, 2, 4, 6, N2.
+    QCOMPARE(roles(catalog.deviceType(u"rcd")->variant(u"4P")),
+             (Roles{ none, none, none, N, none, none, none, N }));
     // Terminal order is 1, N1, 2, N2.
     QCOMPARE(roles(catalog.deviceType(u"rcd")->variant(u"2P")), (Roles{ L, N, L, N }));
     QCOMPARE(roles(catalog.deviceType(u"rcbo")->variant(u"1P+N")), (Roles{ L, N, L, N }));
@@ -1309,6 +1356,14 @@ void TestCatalog::deviceContactsMatchSpec()
     };
     QCOMPARE(contacts(u"breaker", u"1P"), (QList<ContactSpec>{ { "1", "2" } }));
     QCOMPARE(contacts(u"breaker", u"2P"), (QList<ContactSpec>{ { "1", "2" }, { "3", "4" } }));
+    QCOMPARE(contacts(u"breaker", u"3P"),
+             (QList<ContactSpec>{ { "1", "2" }, { "3", "4" }, { "5", "6" } }));
+    QCOMPARE(contacts(u"breaker", u"4P"),
+             (QList<ContactSpec>{ { "1", "2" }, { "3", "4" }, { "5", "6" }, { "7", "8" } }));
+    QCOMPARE(contacts(u"switch-disconnector", u"3P"), contacts(u"breaker", u"3P"));
+    QCOMPARE(contacts(u"switch-disconnector", u"4P"), contacts(u"breaker", u"4P"));
+    QCOMPARE(contacts(u"rcd", u"4P"),
+             (QList<ContactSpec>{ { "1", "2" }, { "3", "4" }, { "5", "6" }, { "N1", "N2" } }));
     QCOMPARE(contacts(u"rcd", u"2P"), (QList<ContactSpec>{ { "1", "2" }, { "N1", "N2" } }));
     QCOMPARE(contacts(u"rcbo", u"1P+N"), (QList<ContactSpec>{ { "1", "2" }, { "N1", "N2" } }));
     QVERIFY(catalog.deviceType(u"voltage-relay"));
@@ -1468,7 +1523,7 @@ void TestCatalog::presetsMatchSpec()
         std::optional<double> wireSection;
         const char *busbar = "";
     };
-    const std::array<Expected, 13> expected = { {
+    const std::array<Expected, 19> expected = { {
             { "breaker-2p-c40", "Breaker 2P C40", "apartment main", "breaker", "2P",
               params("C", 40), 10 },
             { "switch-disconnector-2p-63", "Switch-disconnector 2P 63 A",
@@ -1501,13 +1556,29 @@ void TestCatalog::presetsMatchSpec()
               params({}, 63, 100, "AC"), std::nullopt },
             { "rcd-2p-40-30-ac", "RCD 40 A 30 mA type AC", "leakage protection, plain loads", "rcd",
               "2P", params({}, 40, 30, "AC"), std::nullopt },
+            { "breaker-3p-c25", "Breaker 3P C25", "house main", "breaker", "3P", params("C", 25),
+              6 },
+            { "rcd-4p-40-30", "RCD 4P 40 A 30 mA", "leakage on all three phases", "rcd", "4P",
+              params({}, 40, 30, "A"), std::nullopt },
+            { "breaker-3p-c16", "Breaker 3P C16", "three-phase cooktop", "breaker", "3P",
+              params("C", 16), 2.5 },
+            { "breaker-4p-c25", "Breaker 4P C25", "house main, switches N too", "breaker", "4P",
+              params("C", 25), 6 },
+            { "switch-disconnector-3p-63", "Switch-disconnector 3P 63 A", "main switch",
+              "switch-disconnector", "3P", params({}, 63), std::nullopt },
+            { "switch-disconnector-4p-63", "Switch-disconnector 4P 63 A", "main switch",
+              "switch-disconnector", "4P", params({}, 63), std::nullopt },
     } };
-    QCOMPARE(catalog.presets.size(), 13);
-    for (int i = 0; i < 13; ++i) {
+    QCOMPARE(catalog.presets.size(), 19);
+    for (int i = 0; i < 19; ++i) {
         const Preset &p = catalog.presets.at(i);
         QCOMPARE(p.id, QString::fromLatin1(expected[i].id));
-        QCOMPARE(p.group, i < 9 ? QStringLiteral("Protection") : QStringLiteral("More"));
-        QCOMPARE(p.engineering, i >= 9);
+        QCOMPARE(p.group,
+                 i < 9            ? QStringLiteral("Protection")
+                         : i < 13 ? QStringLiteral("More")
+                                  : QStringLiteral("Three-phase"));
+        QCOMPARE(p.engineering, i >= 9 && i < 13);
+        QCOMPARE(p.threePhase, i >= 13);
         QCOMPARE(p.name, QString::fromLatin1(expected[i].name));
         QCOMPARE(p.purpose, QString::fromLatin1(expected[i].purpose));
         QCOMPARE(p.type, QString::fromLatin1(expected[i].type));

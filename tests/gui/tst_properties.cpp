@@ -40,6 +40,7 @@ private slots:
     void cleanup();
     void showsHintWhenNothingSelected();
     void editsBreakerRating();
+    void polesListFollowsTheProject();
     void refusesPoleChangeWithoutRoom();
     void showsRcdAndRcbo();
     void rcdTripCurrentAndTypeRows();
@@ -214,6 +215,17 @@ void TestProperties::editsBreakerRating()
     QCOMPARE(window->project().device(QStringLiteral("d1"))->parameters["ratedCurrent"].toInt(),
              16);
     QCOMPARE(rating->currentText(), QStringLiteral("16 A"));
+}
+
+void TestProperties::polesListFollowsTheProject()
+{
+    drop("breaker-1p-c16", 0, 4);
+    QCOMPARE(items(named<QComboBox>("polesCombo")), (QStringList{ "1P", "2P" }));
+    window->project().removeDevice(QStringLiteral("d1"));
+
+    QVERIFY(window->project().setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    drop("breaker-1p-c16", 0, 4);
+    QCOMPARE(items(named<QComboBox>("polesCombo")), (QStringList{ "1P", "2P", "3P", "4P" }));
 }
 
 void TestProperties::refusesPoleChangeWithoutRoom()

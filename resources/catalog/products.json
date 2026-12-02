@@ -96,6 +96,77 @@
       ]
     },
     {
+      "brand": "IEK", "series": "ВА47-29", "type": "breaker",
+      "source": {"url": "https://www.iek.ru/products/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/modulnye_avtomaticheskie_vyklyuchateli_karat/modulnye_avtomaticheskie_vyklyuchateli_va47_29/modulnye_avtomaticheskie_vyklyuchateli_va47_29_khar_ka_b", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА47-29 3P B6", "article": "MVA20-3-006-B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 6}},
+        {"model": "ВА47-29 3P B10", "article": "MVA20-3-010-B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 10}},
+        {"model": "ВА47-29 3P B16", "article": "MVA20-3-016-B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 16}},
+        {"model": "ВА47-29 3P B20", "article": "MVA20-3-020-B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 20}},
+        {"model": "ВА47-29 3P B25", "article": "MVA20-3-025-B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 25}},
+        {"model": "ВА47-29 3P B32", "article": "MVA20-3-032-B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 32}},
+        {"model": "ВА47-29 3P B40", "article": "MVA20-3-040-B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 40}},
+        {"model": "ВА47-29 3P B50", "article": "MVA20-3-050-B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 50}},
+        {"model": "ВА47-29 3P B63", "article": "MVA20-3-063-B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 63}},
+        {"model": "ВА47-29 4P B6", "article": "MVA20-4-006-B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 6}},
+        {"model": "ВА47-29 4P B10", "article": "MVA20-4-010-B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 10}},
+        {"model": "ВА47-29 4P B16", "article": "MVA20-4-016-B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 16}},
+        {"model": "ВА47-29 4P B20", "article": "MVA20-4-020-B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 20}},
+        {"model": "ВА47-29 4P B25", "article": "MVA20-4-025-B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 25}},
+        {"model": "ВА47-29 4P B32", "article": "MVA20-4-032-B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 32}},
+        {"model": "ВА47-29 4P B40", "article": "MVA20-4-040-B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 40}},
+        {"model": "ВА47-29 4P B50", "article": "MVA20-4-050-B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 50}},
+        {"model": "ВА47-29 4P B63", "article": "MVA20-4-063-B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "IEK", "series": "ВА47-29", "type": "breaker",
+      "source": {"url": "https://www.iek.ru/products/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/modulnye_avtomaticheskie_vyklyuchateli_karat/modulnye_avtomaticheskie_vyklyuchateli_va47_29/modulnye_avtomaticheskie_vyklyuchateli_va47_29_khar_ka_c", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА47-29 3P C6", "article": "MVA20-3-006-C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 6}},
+        {"model": "ВА47-29 3P C10", "article": "MVA20-3-010-C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 10}},
+        {"model": "ВА47-29 3P C16", "article": "MVA20-3-016-C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 16}},
+        {"model": "ВА47-29 3P C20", "article": "MVA20-3-020-C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 20}},
+        {"model": "ВА47-29 3P C25", "article": "MVA20-3-025-C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 25}},
+        {"model": "ВА47-29 3P C32", "article": "MVA20-3-032-C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 32}},
+        {"model": "ВА47-29 3P C40", "article": "MVA20-3-040-C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 40}},
+        {"model": "ВА47-29 3P C50", "article": "MVA20-3-050-C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 50}},
+        {"model": "ВА47-29 3P C63", "article": "MVA20-3-063-C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 63}},
+        {"model": "ВА47-29 4P C6", "article": "MVA20-4-006-C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 6}},
+        {"model": "ВА47-29 4P C10", "article": "MVA20-4-010-C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 10}},
+        {"model": "ВА47-29 4P C16", "article": "MVA20-4-016-C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 16}},
+        {"model": "ВА47-29 4P C20", "article": "MVA20-4-020-C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 20}},
+        {"model": "ВА47-29 4P C25", "article": "MVA20-4-025-C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 25}},
+        {"model": "ВА47-29 4P C32", "article": "MVA20-4-032-C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 32}},
+        {"model": "ВА47-29 4P C40", "article": "MVA20-4-040-C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 40}},
+        {"model": "ВА47-29 4P C50", "article": "MVA20-4-050-C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 50}},
+        {"model": "ВА47-29 4P C63", "article": "MVA20-4-063-C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "IEK", "series": "ВА47-29", "type": "breaker",
+      "source": {"url": "https://www.iek.ru/products/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/modulnye_avtomaticheskie_vyklyuchateli_karat/modulnye_avtomaticheskie_vyklyuchateli_va47_29/modulnye_avtomaticheskie_vyklyuchateli_va47_29_khar_ka_d", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА47-29 3P D6", "article": "MVA20-3-006-D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 6}},
+        {"model": "ВА47-29 3P D10", "article": "MVA20-3-010-D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 10}},
+        {"model": "ВА47-29 3P D16", "article": "MVA20-3-016-D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 16}},
+        {"model": "ВА47-29 3P D20", "article": "MVA20-3-020-D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 20}},
+        {"model": "ВА47-29 3P D25", "article": "MVA20-3-025-D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 25}},
+        {"model": "ВА47-29 3P D32", "article": "MVA20-3-032-D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 32}},
+        {"model": "ВА47-29 3P D40", "article": "MVA20-3-040-D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 40}},
+        {"model": "ВА47-29 3P D50", "article": "MVA20-3-050-D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 50}},
+        {"model": "ВА47-29 3P D63", "article": "MVA20-3-063-D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 63}},
+        {"model": "ВА47-29 4P D6", "article": "MVA20-4-006-D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 6}},
+        {"model": "ВА47-29 4P D16", "article": "MVA20-4-016-D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 16}},
+        {"model": "ВА47-29 4P D20", "article": "MVA20-4-020-D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 20}},
+        {"model": "ВА47-29 4P D25", "article": "MVA20-4-025-D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 25}},
+        {"model": "ВА47-29 4P D32", "article": "MVA20-4-032-D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 32}},
+        {"model": "ВА47-29 4P D40", "article": "MVA20-4-040-D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 40}},
+        {"model": "ВА47-29 4P D50", "article": "MVA20-4-050-D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 50}},
+        {"model": "ВА47-29 4P D63", "article": "MVA20-4-063-D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 63}}
+      ]
+    },
+    {
       "brand": "IEK", "series": "АВДТ32", "type": "rcbo",
       "source": {"url": "https://www.iek.ru/products/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/ustroystva_differentsialnoy_zashchity_karat/avtomaticheskie_vyklyuchateli_differentsialnogo_toka_avdt/avtomaticheskie_vyklyuchateli_differentsialnogo_toka_avdt32_34_4_5ka", "accessed": "2026-12-01"},
       "products": [
@@ -139,6 +210,31 @@
       ]
     },
     {
+      "brand": "IEK", "series": "ВД1-63", "type": "rcd",
+      "source": {"url": "https://www.iek.ru/products/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/ustroystva_differentsialnoy_zashchity_karat/vyklyuchateli_differentsialnye_vd_uzo/vyklyuchateli_differentsialnye_vd1_63_uzo_tip_a", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД1-63 4P 25A 30mA тип A", "article": "MDV11-4-025-030", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "ВД1-63 4P 32A 30mA тип A", "article": "MDV11-4-032-030", "poles": "4P", "parameters": {"ratedCurrent": 32, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "ВД1-63 4P 40A 30mA тип A", "article": "MDV11-4-040-030", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "ВД1-63 4P 63A 30mA тип A", "article": "MDV11-4-063-030", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "ВД1-63 4P 63A 100mA тип A", "article": "MDV11-4-063-100", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "IEK", "series": "ВД1-63", "type": "rcd",
+      "source": {"url": "https://www.iek.ru/products/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/ustroystva_differentsialnoy_zashchity_karat/vyklyuchateli_differentsialnye_vd_uzo/vyklyuchateli_differentsialnye_vd1_63_uzo_tip_ac", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД1-63 4P 25A 30mA тип AC", "article": "MDV10-4-025-030", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "ВД1-63 4P 25A 100mA тип AC", "article": "MDV10-4-025-100", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "ВД1-63 4P 32A 30mA тип AC", "article": "MDV10-4-032-030", "poles": "4P", "parameters": {"ratedCurrent": 32, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "ВД1-63 4P 32A 100mA тип AC", "article": "MDV10-4-032-100", "poles": "4P", "parameters": {"ratedCurrent": 32, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "ВД1-63 4P 40A 30mA тип AC", "article": "MDV10-4-040-030", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "ВД1-63 4P 40A 100mA тип AC", "article": "MDV10-4-040-100", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "ВД1-63 4P 63A 30mA тип AC", "article": "MDV10-4-063-030", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "ВД1-63 4P 63A 100mA тип AC", "article": "MDV10-4-063-100", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "AC"}}
+      ]
+    },
+    {
       "brand": "IEK", "series": "ВН-32", "type": "switch-disconnector",
       "source": {"url": "https://www.iek.ru/products/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/dopolnitelnye_ustroystva_karat/vyklyuchateli_razediniteli", "accessed": "2026-12-01"},
       "products": [
@@ -152,6 +248,22 @@
         {"model": "ВН-32 2P 63A", "article": "MNV10-2-063", "poles": "2P", "parameters": {"ratedCurrent": 63}},
         {"model": "ВН-32 2P 100A", "article": "MNV10-2-100", "poles": "2P", "parameters": {"ratedCurrent": 100}},
         {"model": "ВН-32 2P 125A", "article": "MNV10-2-125", "poles": "2P", "parameters": {"ratedCurrent": 125}}
+      ]
+    },
+    {
+      "brand": "IEK", "series": "ВН-32", "type": "switch-disconnector",
+      "source": {"url": "https://www.iek.ru/products/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/dopolnitelnye_ustroystva_karat/vyklyuchateli_razediniteli", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВН-32 3P 32A", "article": "MNV10-3-032", "poles": "3P", "parameters": {"ratedCurrent": 32}},
+        {"model": "ВН-32 3P 40A", "article": "MNV10-3-040", "poles": "3P", "parameters": {"ratedCurrent": 40}},
+        {"model": "ВН-32 3P 63A", "article": "MNV10-3-063", "poles": "3P", "parameters": {"ratedCurrent": 63}},
+        {"model": "ВН-32 3P 100A", "article": "MNV10-3-100", "poles": "3P", "parameters": {"ratedCurrent": 100}},
+        {"model": "ВН-32 3P 125A", "article": "MNV10-3-125", "poles": "3P", "parameters": {"ratedCurrent": 125}},
+        {"model": "ВН-32 4P 32A", "article": "MNV10-4-032", "poles": "4P", "parameters": {"ratedCurrent": 32}},
+        {"model": "ВН-32 4P 40A", "article": "MNV10-4-040", "poles": "4P", "parameters": {"ratedCurrent": 40}},
+        {"model": "ВН-32 4P 63A", "article": "MNV10-4-063", "poles": "4P", "parameters": {"ratedCurrent": 63}},
+        {"model": "ВН-32 4P 100A", "article": "MNV10-4-100", "poles": "4P", "parameters": {"ratedCurrent": 100}},
+        {"model": "ВН-32 4P 125A", "article": "MNV10-4-125", "poles": "4P", "parameters": {"ratedCurrent": 125}}
       ]
     },
     {
@@ -543,6 +655,384 @@
       ]
     },
     {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-6a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P B6", "article": "M636306B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 6}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-10a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P B10", "article": "M636310B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 10}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-16a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P B16", "article": "M636316B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 16}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-20a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P B20", "article": "M636320B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 20}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-25a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P B25", "article": "M636325B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 25}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-32a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P B32", "article": "M636332B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 32}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-40a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P B40", "article": "M636340B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 40}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-50a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P B50", "article": "M636350B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 50}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-63a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P B63", "article": "M636363B", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-6a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P C6", "article": "M636306C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 6}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-10a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P C10", "article": "M636310C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 10}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-16a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P C16", "article": "M636316C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 16}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-20a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P C20", "article": "M636320C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 20}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-25a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P C25", "article": "M636325C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 25}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-32a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P C32", "article": "M636332C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 32}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-40a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P C40", "article": "M636340C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 40}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-50a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P C50", "article": "M636350C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 50}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-63a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P C63", "article": "M636363C", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-6a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P D6", "article": "M636306D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 6}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-10a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P D10", "article": "M636310D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 10}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-16a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P D16", "article": "M636316D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 16}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-20a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P D20", "article": "M636320D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 20}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-25a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P D25", "article": "M636325D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 25}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-32a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P D32", "article": "M636332D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 32}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-40a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P D40", "article": "M636340D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 40}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-50a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P D50", "article": "M636350D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 50}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-3p-63a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 3P D63", "article": "M636363D", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-6a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P B6", "article": "M636406B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 6}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-10a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P B10", "article": "M636410B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 10}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-16a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P B16", "article": "M636416B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 16}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-20a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P B20", "article": "M636420B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 20}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-25a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P B25", "article": "M636425B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 25}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-32a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P B32", "article": "M636432B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 32}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-40a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P B40", "article": "M636440B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 40}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-50a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P B50", "article": "M636450B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 50}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-63a-b-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P B63", "article": "M636463B", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-6a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P C6", "article": "M636406C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 6}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-10a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P C10", "article": "M636410C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 10}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-16a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P C16", "article": "M636416C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 16}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-20a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P C20", "article": "M636420C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 20}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-25a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P C25", "article": "M636425C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 25}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-32a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P C32", "article": "M636432C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 32}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-40a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P C40", "article": "M636440C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 40}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-50a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P C50", "article": "M636450C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 50}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-63a-c-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P C63", "article": "M636463C", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-6a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P D6", "article": "M636406D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 6}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-10a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P D10", "article": "M636410D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 10}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-16a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P D16", "article": "M636416D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 16}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-20a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P D20", "article": "M636420D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 20}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-25a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P D25", "article": "M636425D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 25}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-32a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P D32", "article": "M636432D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 32}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-40a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P D40", "article": "M636440D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 40}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-50a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P D50", "article": "M636450D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 50}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВА 47-63N", "type": "breaker",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/avtomaticheskij-vyklyuchatel-4p-63a-d-6ka-va-47-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВА 47-63N 4P D63", "article": "M636463D", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 63}}
+      ]
+    },
+    {
       "brand": "EKF", "series": "DVA-6", "type": "rcbo",
       "source": {"url": "https://ekfgroup.com/ru/catalog/products/differencialnyj-avtomat-dva-6-1p-n-6a-b-30ma-a-6ka-ekf-averes", "accessed": "2026-12-01"},
       "products": [
@@ -837,6 +1327,118 @@
       ]
     },
     {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-4p-25a-100ma-tip-as-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД-100N 4P 25A 100mA тип AC", "article": "E1046M25100", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 100, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-4p-25a-30ma-tip-a-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД-100N 4P 25A 30mA тип A", "article": "E1046MA2530", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-4p-25a-30ma-tip-as-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД-100N 4P 25A 30mA тип AC", "article": "E1046M2530", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-4p-32a-100ma-tip-as-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД-100N 4P 32A 100mA тип AC", "article": "E1046M32100", "poles": "4P", "parameters": {"ratedCurrent": 32, "residualCurrent": 100, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-4p-32a-30ma-tip-a-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД-100N 4P 32A 30mA тип A", "article": "E1046MA3230", "poles": "4P", "parameters": {"ratedCurrent": 32, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-4p-32a-30ma-tip-as-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД-100N 4P 32A 30mA тип AC", "article": "E1046M3230", "poles": "4P", "parameters": {"ratedCurrent": 32, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-4p-40a-100ma-tip-as-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД-100N 4P 40A 100mA тип AC", "article": "E1046M40100", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-4p-40a-30ma-tip-a-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД-100N 4P 40A 30mA тип A", "article": "E1046MA4030", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-4p-40a-30ma-tip-as-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД-100N 4P 40A 30mA тип AC", "article": "E1046M4030", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-4p-63a-100ma-tip-a-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД-100N 4P 63A 100mA тип A", "article": "E1046MA63100", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-4p-63a-100ma-tip-as-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД-100N 4P 63A 100mA тип AC", "article": "E1046M63100", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-4p-63a-30ma-tip-a-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД-100N 4P 63A 30mA тип A", "article": "E1046MA6330", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 30, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/ustrojstvo-zashhitnogo-otklyucheniya-vd-100-4p-63a-30ma-tip-as-elektrome-anicheskoe-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД-100N 4P 63A 30mA тип AC", "article": "E1046M6330", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 30, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-differencialnogo-toka-vd-100n-4p-25a-100ma-a-el-me-6ka-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД-100N 4P 25A 100mA тип A", "article": "E1046MA25100", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 100, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-differencialnogo-toka-vd-100n-4p-32a-100ma-a-el-me-6ka-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД-100N 4P 32A 100mA тип A", "article": "E1046MA32100", "poles": "4P", "parameters": {"ratedCurrent": 32, "residualCurrent": 100, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВД-100N", "type": "rcd",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-differencialnogo-toka-vd-100n-4p-40a-100ma-a-el-me-6ka-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВД-100N 4P 40A 100mA тип A", "article": "E1046MA40100", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "A"}}
+      ]
+    },
+    {
       "brand": "EKF", "series": "ВН-125", "type": "switch-disconnector",
       "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-1p-100a-vn-125-ekf-proxima", "accessed": "2026-12-01"},
       "products": [
@@ -904,6 +1506,76 @@
       "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-2p-63a-vn-63n-ekf-proxima", "accessed": "2026-12-02"},
       "products": [
         {"model": "ВН-63N 2P 63A", "article": "S63263", "poles": "2P", "parameters": {"ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-63N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-3p-32a-vn-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВН-63N 3P 32A", "article": "S63332", "poles": "3P", "parameters": {"ratedCurrent": 32}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-63N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-3p-40a-vn-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВН-63N 3P 40A", "article": "S63340", "poles": "3P", "parameters": {"ratedCurrent": 40}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-63N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-3p-63a-vn-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВН-63N 3P 63A", "article": "S63363", "poles": "3P", "parameters": {"ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-63N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-4p-32a-vn-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВН-63N 4P 32A", "article": "S63432", "poles": "4P", "parameters": {"ratedCurrent": 32}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-63N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-4p-40a-vn-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВН-63N 4P 40A", "article": "S63440", "poles": "4P", "parameters": {"ratedCurrent": 40}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-63N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-4p-63a-vn-63n-ekf-proxima", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВН-63N 4P 63A", "article": "S63463", "poles": "4P", "parameters": {"ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-125N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-3p-100a-vn-125-ekf-proxima-2", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВН-125N 3P 100A", "article": "S1253100", "poles": "3P", "parameters": {"ratedCurrent": 100}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-125N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-3p-125a-vn-125-ekf-proxima-2", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВН-125N 3P 125A", "article": "S1253125", "poles": "3P", "parameters": {"ratedCurrent": 125}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-125N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-vn-125n-4r-100a-proxima-ekf", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВН-125N 4P 100A", "article": "S1254100", "poles": "4P", "parameters": {"ratedCurrent": 100}}
+      ]
+    },
+    {
+      "brand": "EKF", "series": "ВН-125N", "type": "switch-disconnector",
+      "source": {"url": "https://ekfgroup.com/ru/catalog/products/vyklyuchatel-nagruzki-vn-125n-4r-125a-proxima-ekf", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "ВН-125N 4P 125A", "article": "S1254125", "poles": "4P", "parameters": {"ratedCurrent": 125}}
       ]
     },
     {
@@ -1074,6 +1746,66 @@
       ]
     },
     {
+      "brand": "Chint", "series": "NXB-63", "type": "breaker",
+      "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/final-power-distribution/mcb/nxb-63/catalog/NXB-63-MCB-Catalog.pdf", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "NXB-63 3P B6 6kA", "article": "814194", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 6}},
+        {"model": "NXB-63 3P B10 6kA", "article": "814195", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 10}},
+        {"model": "NXB-63 3P B16 6kA", "article": "814196", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 16}},
+        {"model": "NXB-63 3P B20 6kA", "article": "814197", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 20}},
+        {"model": "NXB-63 3P B25 6kA", "article": "814198", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 25}},
+        {"model": "NXB-63 3P B32 6kA", "article": "814199", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 32}},
+        {"model": "NXB-63 3P B40 6kA", "article": "814200", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 40}},
+        {"model": "NXB-63 3P B50 6kA", "article": "814201", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 50}},
+        {"model": "NXB-63 3P B63 6kA", "article": "814202", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 63}},
+        {"model": "NXB-63 3P C6 6kA", "article": "814168", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 6}},
+        {"model": "NXB-63 3P C10 6kA", "article": "814169", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 10}},
+        {"model": "NXB-63 3P C16 6kA", "article": "814170", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 16}},
+        {"model": "NXB-63 3P C20 6kA", "article": "814171", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 20}},
+        {"model": "NXB-63 3P C25 6kA", "article": "814172", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 25}},
+        {"model": "NXB-63 3P C32 6kA", "article": "814173", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 32}},
+        {"model": "NXB-63 3P C40 6kA", "article": "814174", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 40}},
+        {"model": "NXB-63 3P C50 6kA", "article": "814175", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 50}},
+        {"model": "NXB-63 3P C63 6kA", "article": "814176", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 63}},
+        {"model": "NXB-63 3P D6 6kA", "article": "814181", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 6}},
+        {"model": "NXB-63 3P D10 6kA", "article": "814182", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 10}},
+        {"model": "NXB-63 3P D16 6kA", "article": "814183", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 16}},
+        {"model": "NXB-63 3P D20 6kA", "article": "814184", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 20}},
+        {"model": "NXB-63 3P D25 6kA", "article": "814185", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 25}},
+        {"model": "NXB-63 3P D32 6kA", "article": "814186", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 32}},
+        {"model": "NXB-63 3P D40 6kA", "article": "814187", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 40}},
+        {"model": "NXB-63 3P D50 6kA", "article": "814188", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 50}},
+        {"model": "NXB-63 3P D63 6kA", "article": "814189", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 63}},
+        {"model": "NXB-63 4P B6 6kA", "article": "814272", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 6}},
+        {"model": "NXB-63 4P B10 6kA", "article": "814273", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 10}},
+        {"model": "NXB-63 4P B16 6kA", "article": "814274", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 16}},
+        {"model": "NXB-63 4P B20 6kA", "article": "814275", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 20}},
+        {"model": "NXB-63 4P B25 6kA", "article": "814276", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 25}},
+        {"model": "NXB-63 4P B32 6kA", "article": "814277", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 32}},
+        {"model": "NXB-63 4P B40 6kA", "article": "814278", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 40}},
+        {"model": "NXB-63 4P B50 6kA", "article": "814279", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 50}},
+        {"model": "NXB-63 4P B63 6kA", "article": "814280", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 63}},
+        {"model": "NXB-63 4P C6 6kA", "article": "814246", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 6}},
+        {"model": "NXB-63 4P C10 6kA", "article": "814247", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 10}},
+        {"model": "NXB-63 4P C16 6kA", "article": "814248", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 16}},
+        {"model": "NXB-63 4P C20 6kA", "article": "814249", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 20}},
+        {"model": "NXB-63 4P C25 6kA", "article": "814250", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 25}},
+        {"model": "NXB-63 4P C32 6kA", "article": "814251", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 32}},
+        {"model": "NXB-63 4P C40 6kA", "article": "814252", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 40}},
+        {"model": "NXB-63 4P C50 6kA", "article": "814253", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 50}},
+        {"model": "NXB-63 4P C63 6kA", "article": "814254", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 63}},
+        {"model": "NXB-63 4P D6 6kA", "article": "814259", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 6}},
+        {"model": "NXB-63 4P D10 6kA", "article": "814260", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 10}},
+        {"model": "NXB-63 4P D16 6kA", "article": "814261", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 16}},
+        {"model": "NXB-63 4P D20 6kA", "article": "814262", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 20}},
+        {"model": "NXB-63 4P D25 6kA", "article": "814263", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 25}},
+        {"model": "NXB-63 4P D32 6kA", "article": "814264", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 32}},
+        {"model": "NXB-63 4P D40 6kA", "article": "814265", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 40}},
+        {"model": "NXB-63 4P D50 6kA", "article": "814266", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 50}},
+        {"model": "NXB-63 4P D63 6kA", "article": "814267", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 63}}
+      ]
+    },
+    {
       "brand": "Chint", "series": "NXBLE-63", "type": "rcbo",
       "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/final-power-distribution/rcbo/nxble-63/catalog/NXBLE-63-RCBO-Catalog.pdf", "accessed": "2026-12-01"},
       "products": [
@@ -1134,6 +1866,28 @@
       ]
     },
     {
+      "brand": "Chint", "series": "NL1-63", "type": "rcd",
+      "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/final-power-distribution/rccb/nl1/catalog/NL1-RCCB-Catalog.pdf", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "NL1-63 4P 25A 30mA A 6kA DBAX", "article": "527339", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NL1-63 4P 32A 30mA A 6kA DBAX", "article": "527340", "poles": "4P", "parameters": {"ratedCurrent": 32, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NL1-63 4P 40A 30mA A 6kA DBAX", "article": "527341", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NL1-63 4P 63A 30mA A 6kA DBAX", "article": "527342", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "NL1-63 4P 25A 100mA A 6kA DBAX", "article": "527349", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 100, "rcdType": "A"}},
+        {"model": "NL1-63 4P 32A 100mA A 6kA DBAX", "article": "527350", "poles": "4P", "parameters": {"ratedCurrent": 32, "residualCurrent": 100, "rcdType": "A"}},
+        {"model": "NL1-63 4P 40A 100mA A 6kA DBAX", "article": "527351", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "A"}},
+        {"model": "NL1-63 4P 63A 100mA A 6kA DBAX", "article": "527352", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "A"}},
+        {"model": "NL1-63 4P 25A 30mA AC 6kA DBAX", "article": "527334", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NL1-63 4P 32A 30mA AC 6kA DBAX", "article": "527335", "poles": "4P", "parameters": {"ratedCurrent": 32, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NL1-63 4P 40A 30mA AC 6kA DBAX", "article": "527336", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NL1-63 4P 63A 30mA AC 6kA DBAX", "article": "527337", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "NL1-63 4P 25A 100mA AC 6kA DBAX", "article": "527344", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "NL1-63 4P 32A 100mA AC 6kA DBAX", "article": "527345", "poles": "4P", "parameters": {"ratedCurrent": 32, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "NL1-63 4P 40A 100mA AC 6kA DBAX", "article": "527346", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "NL1-63 4P 63A 100mA AC 6kA DBAX", "article": "527347", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "AC"}}
+      ]
+    },
+    {
       "brand": "Chint", "series": "NH4-125", "type": "switch-disconnector",
       "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/final-power-distribution/switch-disconnector-(final-power-distribution)/nh4/catalog/NH4-SWITCH-DISCONNECTOR-(FINAL-POWER-DISTRIBUTION)-Catalog.pdf", "accessed": "2026-12-01"},
       "products": [
@@ -1147,6 +1901,22 @@
         {"model": "NH4-125 2P 63A DB", "article": "398041", "poles": "2P", "parameters": {"ratedCurrent": 63}},
         {"model": "NH4-125 2P 100A DB", "article": "398039", "poles": "2P", "parameters": {"ratedCurrent": 100}},
         {"model": "NH4-125 2P 125A DB", "article": "398033", "poles": "2P", "parameters": {"ratedCurrent": 125}}
+      ]
+    },
+    {
+      "brand": "Chint", "series": "NH4-125", "type": "switch-disconnector",
+      "source": {"url": "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/final-power-distribution/switch-disconnector-(final-power-distribution)/nh4/catalog/NH4-SWITCH-DISCONNECTOR-(FINAL-POWER-DISTRIBUTION)-Catalog.pdf", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "NH4-125 3P 32A DB", "article": "398043", "poles": "3P", "parameters": {"ratedCurrent": 32}},
+        {"model": "NH4-125 3P 40A DB", "article": "398107", "poles": "3P", "parameters": {"ratedCurrent": 40}},
+        {"model": "NH4-125 3P 63A DB", "article": "398044", "poles": "3P", "parameters": {"ratedCurrent": 63}},
+        {"model": "NH4-125 3P 100A DB", "article": "398042", "poles": "3P", "parameters": {"ratedCurrent": 100}},
+        {"model": "NH4-125 3P 125A DB", "article": "398034", "poles": "3P", "parameters": {"ratedCurrent": 125}},
+        {"model": "NH4-125 4P 32A DB", "article": "398046", "poles": "4P", "parameters": {"ratedCurrent": 32}},
+        {"model": "NH4-125 4P 40A DB", "article": "398108", "poles": "4P", "parameters": {"ratedCurrent": 40}},
+        {"model": "NH4-125 4P 63A DB", "article": "398047", "poles": "4P", "parameters": {"ratedCurrent": 63}},
+        {"model": "NH4-125 4P 100A DB", "article": "398045", "poles": "4P", "parameters": {"ratedCurrent": 100}},
+        {"model": "NH4-125 4P 125A DB", "article": "398035", "poles": "4P", "parameters": {"ratedCurrent": 125}}
       ]
     },
     {
@@ -1246,6 +2016,77 @@
       ]
     },
     {
+      "brand": "Schneider Electric", "series": "Easy9", "type": "breaker",
+      "source": {"url": "https://www.se.com/kz/ru/product-range/61949-%D0%B0%D0%B2%D1%82%D0%BE%D0%BC%D0%B0%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B5-%D0%B2%D1%8B%D0%BA%D0%BB%D1%8E%D1%87%D0%B0%D1%82%D0%B5%D0%BB%D0%B8-easy9/", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "Easy9 3P B6", "article": "EZ9F14306", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 6}},
+        {"model": "Easy9 3P B10", "article": "EZ9F14310", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 10}},
+        {"model": "Easy9 3P B16", "article": "EZ9F14316", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 16}},
+        {"model": "Easy9 3P B20", "article": "EZ9F14320", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 20}},
+        {"model": "Easy9 3P B25", "article": "EZ9F14325", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 25}},
+        {"model": "Easy9 3P B32", "article": "EZ9F14332", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 32}},
+        {"model": "Easy9 3P B40", "article": "EZ9F14340", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 40}},
+        {"model": "Easy9 3P B50", "article": "EZ9F14350", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 50}},
+        {"model": "Easy9 3P B63", "article": "EZ9F14363", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 63}},
+        {"model": "Easy9 3P C6", "article": "EZ9F34306", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 6}},
+        {"model": "Easy9 3P C10", "article": "EZ9F34310", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 10}},
+        {"model": "Easy9 3P C16", "article": "EZ9F34316", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 16}},
+        {"model": "Easy9 3P C20", "article": "EZ9F34320", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 20}},
+        {"model": "Easy9 3P C25", "article": "EZ9F34325", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 25}},
+        {"model": "Easy9 3P C32", "article": "EZ9F34332", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 32}},
+        {"model": "Easy9 3P C40", "article": "EZ9F34340", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 40}},
+        {"model": "Easy9 3P C50", "article": "EZ9F34350", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 50}},
+        {"model": "Easy9 3P C63", "article": "EZ9F34363", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 63}},
+        {"model": "Easy9 3P D25", "article": "EZ9F86325", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 25}},
+        {"model": "Easy9 3P D32", "article": "EZ9F86332", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 32}},
+        {"model": "Easy9 3P D40", "article": "EZ9F86340", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 40}},
+        {"model": "Easy9 3P D50", "article": "EZ9F86350", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 50}},
+        {"model": "Easy9 3P D63", "article": "EZ9F86363", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 63}},
+        {"model": "Easy9 4P B6", "article": "EZ9F14406", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 6}},
+        {"model": "Easy9 4P B10", "article": "EZ9F14410", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 10}},
+        {"model": "Easy9 4P B16", "article": "EZ9F14416", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 16}},
+        {"model": "Easy9 4P B20", "article": "EZ9F14420", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 20}},
+        {"model": "Easy9 4P B25", "article": "EZ9F14425", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 25}},
+        {"model": "Easy9 4P B32", "article": "EZ9F14432", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 32}},
+        {"model": "Easy9 4P B40", "article": "EZ9F14440", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 40}},
+        {"model": "Easy9 4P B50", "article": "EZ9F14450", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 50}},
+        {"model": "Easy9 4P B63", "article": "EZ9F14463", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 63}},
+        {"model": "Easy9 4P C6", "article": "EZ9F34406", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 6}},
+        {"model": "Easy9 4P C10", "article": "EZ9F34410", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 10}},
+        {"model": "Easy9 4P C16", "article": "EZ9F34416", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 16}},
+        {"model": "Easy9 4P C20", "article": "EZ9F34420", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 20}},
+        {"model": "Easy9 4P C25", "article": "EZ9F34425", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 25}},
+        {"model": "Easy9 4P C32", "article": "EZ9F34432", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 32}},
+        {"model": "Easy9 4P C40", "article": "EZ9F34440", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 40}},
+        {"model": "Easy9 4P C50", "article": "EZ9F34450", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 50}},
+        {"model": "Easy9 4P C63", "article": "EZ9F34463", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "iC60N", "type": "breaker",
+      "source": {"url": "https://www.se.com/kz/ru/product-range/7556-%D0%B0%D0%B2-ic60-acti9/", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "iC60N 3P D6", "article": "A9F75306", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 6}},
+        {"model": "iC60N 3P D10", "article": "A9F75310", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 10}},
+        {"model": "iC60N 3P D16", "article": "A9F75316", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 16}},
+        {"model": "iC60N 3P D20", "article": "A9F75320", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 20}},
+        {"model": "iC60N 3P D25", "article": "A9F75325", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 25}},
+        {"model": "iC60N 3P D32", "article": "A9F75332", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 32}},
+        {"model": "iC60N 3P D40", "article": "A9F75340", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 40}},
+        {"model": "iC60N 3P D50", "article": "A9F75350", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 50}},
+        {"model": "iC60N 3P D63", "article": "A9F75363", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 63}},
+        {"model": "iC60N 4P D6", "article": "A9F75406", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 6}},
+        {"model": "iC60N 4P D10", "article": "A9F75410", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 10}},
+        {"model": "iC60N 4P D16", "article": "A9F75416", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 16}},
+        {"model": "iC60N 4P D20", "article": "A9F75420", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 20}},
+        {"model": "iC60N 4P D25", "article": "A9F75425", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 25}},
+        {"model": "iC60N 4P D32", "article": "A9F75432", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 32}},
+        {"model": "iC60N 4P D40", "article": "A9F75440", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 40}},
+        {"model": "iC60N 4P D50", "article": "A9F75450", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 50}},
+        {"model": "iC60N 4P D63", "article": "A9F75463", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 63}}
+      ]
+    },
+    {
       "brand": "Schneider Electric", "series": "Easy9", "type": "rcd",
       "source": {"url": "https://download.se.com/files?p_enDocType=Catalog&p_File_Name=Easy9_cat_2021_web.pdf&p_Doc_Ref=MKP-CAT-EASY9#page=16", "accessed": "2026-12-01"},
       "products": [
@@ -1256,6 +2097,28 @@
         {"model": "Easy9 RCCB 2P 63A 100mA тип AC", "article": "EZ9R54263", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "AC"}},
         {"model": "Easy9 RCCB-OV 2P 40A 100mA тип A", "article": "EZ9R74240", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "A"}},
         {"model": "Easy9 RCCB-OV 2P 63A 100mA тип A", "article": "EZ9R74263", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "A"}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Easy9", "type": "rcd",
+      "source": {"url": "https://www.se.com/kz/ru/product-range/61950-%D0%B4%D0%B8%D1%84%D1%84%D0%B5%D1%80%D0%B5%D0%BD%D1%86%D0%B8%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D0%B5-%D0%B2%D1%8B%D0%BA%D0%BB%D1%8E%D1%87%D0%B0%D1%82%D0%B5%D0%BB%D0%B8-%D0%BD%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BA%D0%B8-easy9/", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "Easy9 RCCB 4P 25A 30mA тип AC", "article": "EZ9R34425", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "Easy9 RCCB 4P 40A 30mA тип AC", "article": "EZ9R34440", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "Easy9 RCCB 4P 63A 30mA тип AC", "article": "EZ9R34463", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "Easy9 RCCB 4P 40A 100mA тип AC", "article": "EZ9R54440", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "Easy9 RCCB 4P 63A 100mA тип AC", "article": "EZ9R54463", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Acti9 iID", "type": "rcd",
+      "source": {"url": "https://www.se.com/kz/ru/product-range/7559-%D0%B2%D0%B4%D1%82-%D1%83%D0%B7%D0%BE-iid-acti9/", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "iID 4P 25A 30mA тип A", "article": "A9R21425", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "iID 4P 40A 30mA тип A", "article": "A9R21440", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "iID 4P 63A 30mA тип A", "article": "A9R21463", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "iID 4P 40A 100mA тип A", "article": "A9R22440", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "A"}},
+        {"model": "iID 4P 63A 100mA тип A", "article": "A9R22463", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "A"}}
       ]
     },
     {
@@ -1290,6 +2153,28 @@
         {"model": "Easy9 2P 63A", "article": "EZ9S16263", "poles": "2P", "parameters": {"ratedCurrent": 63}},
         {"model": "Easy9 2P 100A", "article": "EZ9S16291", "poles": "2P", "parameters": {"ratedCurrent": 100}},
         {"model": "Easy9 2P 125A", "article": "EZ9S16292", "poles": "2P", "parameters": {"ratedCurrent": 125}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Easy9", "type": "switch-disconnector",
+      "source": {"url": "https://www.se.com/kz/ru/product-range/61952-%D0%B2%D1%8B%D0%BA%D0%BB%D1%8E%D1%87%D0%B0%D1%82%D0%B5%D0%BB%D0%B8-%D0%BD%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BA%D0%B8-easy9/", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "Easy9 3P 40A", "article": "EZ9S16340", "poles": "3P", "parameters": {"ratedCurrent": 40}},
+        {"model": "Easy9 3P 63A", "article": "EZ9S16363", "poles": "3P", "parameters": {"ratedCurrent": 63}},
+        {"model": "Easy9 3P 100A", "article": "EZ9S16391", "poles": "3P", "parameters": {"ratedCurrent": 100}},
+        {"model": "Easy9 3P 125A", "article": "EZ9S16392", "poles": "3P", "parameters": {"ratedCurrent": 125}},
+        {"model": "Easy9 4P 40A", "article": "EZ9S16440", "poles": "4P", "parameters": {"ratedCurrent": 40}},
+        {"model": "Easy9 4P 63A", "article": "EZ9S16463", "poles": "4P", "parameters": {"ratedCurrent": 63}},
+        {"model": "Easy9 4P 100A", "article": "EZ9S16491", "poles": "4P", "parameters": {"ratedCurrent": 100}},
+        {"model": "Easy9 4P 125A", "article": "EZ9S16492", "poles": "4P", "parameters": {"ratedCurrent": 125}}
+      ]
+    },
+    {
+      "brand": "Schneider Electric", "series": "Acti9 iSW", "type": "switch-disconnector",
+      "source": {"url": "https://www.se.com/kz/ru/product-range/7566-%D0%B2%D1%8B%D0%BA%D0%BB%D1%8E%D1%87%D0%B0%D1%82%D0%B5%D0%BB%D0%B8-%D0%BD%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BA%D0%B8-isw/", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "iSW 3P 32A", "article": "A9S60332", "poles": "3P", "parameters": {"ratedCurrent": 32}},
+        {"model": "iSW 4P 32A", "article": "A9S60432", "poles": "4P", "parameters": {"ratedCurrent": 32}}
       ]
     },
     {
@@ -1438,6 +2323,84 @@
       ]
     },
     {
+      "brand": "ABB", "series": "S200", "type": "breaker",
+      "source": {"url": "https://library.e.abb.com/public/87f3ccfacfb342898351308cc2d911f5/A_ELSB_Cat_2021_01_MCBs.pdf#page=26", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "S203-B6", "article": "2CDS253001R0065", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 6}},
+        {"model": "S203-B10", "article": "2CDS253001R0105", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 10}},
+        {"model": "S203-B16", "article": "2CDS253001R0165", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 16}},
+        {"model": "S203-B20", "article": "2CDS253001R0205", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 20}},
+        {"model": "S203-B25", "article": "2CDS253001R0255", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 25}},
+        {"model": "S203-B32", "article": "2CDS253001R0325", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 32}},
+        {"model": "S203-B40", "article": "2CDS253001R0405", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 40}},
+        {"model": "S203-B50", "article": "2CDS253001R0505", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 50}},
+        {"model": "S203-B63", "article": "2CDS253001R0635", "poles": "3P", "parameters": {"curve": "B", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "ABB", "series": "S200", "type": "breaker",
+      "source": {"url": "https://library.e.abb.com/public/87f3ccfacfb342898351308cc2d911f5/A_ELSB_Cat_2021_01_MCBs.pdf#page=27", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "S204-B6", "article": "2CDS254001R0065", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 6}},
+        {"model": "S204-B10", "article": "2CDS254001R0105", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 10}},
+        {"model": "S204-B16", "article": "2CDS254001R0165", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 16}},
+        {"model": "S204-B20", "article": "2CDS254001R0205", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 20}},
+        {"model": "S204-B25", "article": "2CDS254001R0255", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 25}},
+        {"model": "S204-B32", "article": "2CDS254001R0325", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 32}},
+        {"model": "S204-B40", "article": "2CDS254001R0405", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 40}},
+        {"model": "S204-B50", "article": "2CDS254001R0505", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 50}},
+        {"model": "S204-B63", "article": "2CDS254001R0635", "poles": "4P", "parameters": {"curve": "B", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "ABB", "series": "S200", "type": "breaker",
+      "source": {"url": "https://library.e.abb.com/public/87f3ccfacfb342898351308cc2d911f5/A_ELSB_Cat_2021_01_MCBs.pdf#page=29", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "S203-C6", "article": "2CDS253001R0064", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 6}},
+        {"model": "S203-C10", "article": "2CDS253001R0104", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 10}},
+        {"model": "S203-C16", "article": "2CDS253001R0164", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 16}},
+        {"model": "S203-C20", "article": "2CDS253001R0204", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 20}},
+        {"model": "S203-C25", "article": "2CDS253001R0254", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 25}},
+        {"model": "S203-C32", "article": "2CDS253001R0324", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 32}},
+        {"model": "S203-C40", "article": "2CDS253001R0404", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 40}},
+        {"model": "S203-C50", "article": "2CDS253001R0504", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 50}},
+        {"model": "S203-C63", "article": "2CDS253001R0634", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 63}},
+        {"model": "S204-C6", "article": "2CDS254001R0064", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 6}},
+        {"model": "S204-C10", "article": "2CDS254001R0104", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 10}},
+        {"model": "S204-C16", "article": "2CDS254001R0164", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 16}},
+        {"model": "S204-C20", "article": "2CDS254001R0204", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 20}},
+        {"model": "S204-C25", "article": "2CDS254001R0254", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 25}},
+        {"model": "S204-C32", "article": "2CDS254001R0324", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 32}},
+        {"model": "S204-C40", "article": "2CDS254001R0404", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 40}},
+        {"model": "S204-C50", "article": "2CDS254001R0504", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 50}},
+        {"model": "S204-C63", "article": "2CDS254001R0634", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "ABB", "series": "S200", "type": "breaker",
+      "source": {"url": "https://library.e.abb.com/public/87f3ccfacfb342898351308cc2d911f5/A_ELSB_Cat_2021_01_MCBs.pdf#page=32", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "S203-D6", "article": "2CDS253001R0061", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 6}},
+        {"model": "S203-D10", "article": "2CDS253001R0101", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 10}},
+        {"model": "S203-D16", "article": "2CDS253001R0161", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 16}},
+        {"model": "S203-D20", "article": "2CDS253001R0201", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 20}},
+        {"model": "S203-D25", "article": "2CDS253001R0251", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 25}},
+        {"model": "S203-D32", "article": "2CDS253001R0321", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 32}},
+        {"model": "S203-D40", "article": "2CDS253001R0401", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 40}},
+        {"model": "S203-D50", "article": "2CDS253001R0501", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 50}},
+        {"model": "S203-D63", "article": "2CDS253001R0631", "poles": "3P", "parameters": {"curve": "D", "ratedCurrent": 63}},
+        {"model": "S204-D6", "article": "2CDS254001R0061", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 6}},
+        {"model": "S204-D10", "article": "2CDS254001R0101", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 10}},
+        {"model": "S204-D16", "article": "2CDS254001R0161", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 16}},
+        {"model": "S204-D20", "article": "2CDS254001R0201", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 20}},
+        {"model": "S204-D25", "article": "2CDS254001R0251", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 25}},
+        {"model": "S204-D32", "article": "2CDS254001R0321", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 32}},
+        {"model": "S204-D40", "article": "2CDS254001R0401", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 40}},
+        {"model": "S204-D50", "article": "2CDS254001R0501", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 50}},
+        {"model": "S204-D63", "article": "2CDS254001R0631", "poles": "4P", "parameters": {"curve": "D", "ratedCurrent": 63}}
+      ]
+    },
+    {
       "brand": "ABB", "series": "DS201", "type": "rcbo",
       "source": {"url": "https://library.e.abb.com/public/a094c736f5f449c8b18e8e132af877d2/9AKK107991A8329_nl_Part%2002_A_BE%20A02%20Electrical%20installation%20solutions%20for%20buildings%20part%20A02%20RCDs.pdf#page=57", "accessed": "2026-12-01"},
       "products": [
@@ -1495,6 +2458,30 @@
       ]
     },
     {
+      "brand": "ABB", "series": "F200", "type": "rcd",
+      "source": {"url": "https://library.e.abb.com/public/603dd0f4d63349319d41af7a2f8dde79/A_ELSB_Cat_%202020_2.pdf#page=11", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "F204 AC-25/0.03", "article": "2CSF204001R1250", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "F204 AC-40/0.03", "article": "2CSF204001R1400", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "F204 AC-63/0.03", "article": "2CSF204001R1630", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 30, "rcdType": "AC"}},
+        {"model": "F204 AC-25/0.1", "article": "2CSF204001R2250", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "F204 AC-40/0.1", "article": "2CSF204001R2400", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "AC"}},
+        {"model": "F204 AC-63/0.1", "article": "2CSF204001R2630", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "AC"}}
+      ]
+    },
+    {
+      "brand": "ABB", "series": "F200", "type": "rcd",
+      "source": {"url": "https://library.e.abb.com/public/a094c736f5f449c8b18e8e132af877d2/9AKK107991A8329_nl_Part%2002_A_BE%20A02%20Electrical%20installation%20solutions%20for%20buildings%20part%20A02%20RCDs.pdf#page=12", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "F204 A-25/0.03", "article": "2CSF204101R1250", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "F204 A-40/0.03", "article": "2CSF204101R1400", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "F204 A-63/0.03", "article": "2CSF204101R1630", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 30, "rcdType": "A"}},
+        {"model": "F204 A-25/0.1", "poles": "4P", "parameters": {"ratedCurrent": 25, "residualCurrent": 100, "rcdType": "A"}},
+        {"model": "F204 A-40/0.1", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 100, "rcdType": "A"}},
+        {"model": "F204 A-63/0.1", "poles": "4P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "A"}}
+      ]
+    },
+    {
       "brand": "ABB", "series": "SD200", "type": "switch-disconnector",
       "source": {"url": "https://library.e.abb.com/public/a2821a053c90ef3ac1257d5e0024b337/2CDC441015D0201.pdf#page=5", "accessed": "2026-12-01"},
       "products": [
@@ -1504,6 +2491,28 @@
         {"model": "SD202/40", "article": "2CDD282101R0040", "poles": "2P", "parameters": {"ratedCurrent": 40}},
         {"model": "SD201/63", "article": "2CDD281101R0063", "poles": "1P", "parameters": {"ratedCurrent": 63}},
         {"model": "SD202/63", "article": "2CDD282101R0063", "poles": "2P", "parameters": {"ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "ABB", "series": "SD200", "type": "switch-disconnector",
+      "source": {"url": "https://library.e.abb.com/public/a2821a053c90ef3ac1257d5e0024b337/2CDC441015D0201.pdf#page=5", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "SD203/32", "article": "2CDD283101R0032", "poles": "3P", "parameters": {"ratedCurrent": 32}},
+        {"model": "SD204/32", "article": "2CDD284101R0032", "poles": "4P", "parameters": {"ratedCurrent": 32}},
+        {"model": "SD203/40", "article": "2CDD283101R0040", "poles": "3P", "parameters": {"ratedCurrent": 40}},
+        {"model": "SD204/40", "article": "2CDD284101R0040", "poles": "4P", "parameters": {"ratedCurrent": 40}},
+        {"model": "SD203/63", "article": "2CDD283101R0063", "poles": "3P", "parameters": {"ratedCurrent": 63}},
+        {"model": "SD204/63", "article": "2CDD284101R0063", "poles": "4P", "parameters": {"ratedCurrent": 63}}
+      ]
+    },
+    {
+      "brand": "ABB", "series": "E200", "type": "switch-disconnector",
+      "source": {"url": "https://library.e.abb.com/public/a3dff44592c94c539a6bbec7cd59458a/A_ELSB_Cat_2020_06_Command%20and%20signaling_LR.pdf#page=15", "accessed": "2026-12-02"},
+      "products": [
+        {"model": "E203/100", "poles": "3P", "parameters": {"ratedCurrent": 100}},
+        {"model": "E204/100", "poles": "4P", "parameters": {"ratedCurrent": 100}},
+        {"model": "E203/125", "poles": "3P", "parameters": {"ratedCurrent": 125}},
+        {"model": "E204/125", "poles": "4P", "parameters": {"ratedCurrent": 125}}
       ]
     },
     {

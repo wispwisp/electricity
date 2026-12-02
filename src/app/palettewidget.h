@@ -25,6 +25,8 @@ public:
     QRect entryRect(const QString &id);
     // Shows or hides the group of presets that only the engineering details bring.
     void setEngineeringDetails(bool shown);
+    // Shows or hides the group of presets for a three-phase project.
+    void setThreePhase(bool shown);
     [[nodiscard]] QStringList mimeTypes() const override;
     // the first preset or load item's id; nullptr if there is none
     [[nodiscard]] QMimeData *mimeData(const QList<QTreeWidgetItem *> &items) const override;
@@ -43,6 +45,7 @@ private:
 
     const Catalog &m_catalog;
     QTreeWidgetItem *m_engineeringGroup = nullptr; // in the tree only while shown
+    QTreeWidgetItem *m_threePhaseGroup = nullptr;  // in the tree only while shown
     QTreeWidgetItem *m_pressedItem = nullptr;      // under a left press that may become a drag
     QPoint m_pressPos;
 };

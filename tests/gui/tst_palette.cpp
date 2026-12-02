@@ -68,6 +68,7 @@ private slots:
     void loadTextsFitInEveryLanguage();
     void moreGroupOnlyWithEngineeringDetails();
     void placedMorePresetStaysWhenDetailsTurnOff();
+    void threePhaseGroupOnlyWhenAsked();
 };
 
 void TestPalette::initTestCase()
@@ -415,6 +416,60 @@ void TestPalette::placedMorePresetStaysWhenDetailsTurnOff()
     QVERIFY(curve);
     QVERIFY(curve->isVisible());
     QCOMPARE(curve->text(), QStringLiteral("B"));
+}
+
+void TestPalette::threePhaseGroupOnlyWhenAsked()
+{
+    const QStringList ids{ "breaker-3p-c25",
+                           "rcd-4p-40-30",
+                           "breaker-3p-c16",
+                           "breaker-4p-c25",
+                           "switch-disconnector-3p-63",
+                           "switch-disconnector-4p-63" };
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *tree = window.findChild<PaletteWidget *>("paletteTree");
+    QVERIFY(tree);
+    const auto topLevel = [&] {
+        QStringList names;
+        for (int i = 0; i < tree->topLevelItemCount(); ++i)
+            names << tree->topLevelItem(i)->text(0);
+        return names;
+    };
+    QCOMPARE(topLevel(), (QStringList{ "Protection", "Loads" }));
+    for (const QString &id : ids)
+        QVERIFY(!presetItem(tree, id));
+
+    window.findChild<QAction *>("engineeringDetailsAction")->trigger();
+    tree->setThreePhase(true);
+    QCOMPARE(topLevel(), (QStringList{ "Protection", "Three-phase", "More", "Loads" }));
+    QTreeWidgetItem *group = tree->topLevelItem(1);
+    QVERIFY(group->isExpanded());
+    QCOMPARE(group->childCount(), int(ids.size()));
+    for (int i = 0; i < ids.size(); ++i) {
+        QCOMPARE(group->child(i)->data(0, PaletteWidget::PresetIdRole).toString(), ids[i]);
+        QVERIFY(!group->child(i)->icon(0).isNull());
+    }
+    QVERIFY(saveScreenshot(window, "tst_palette", "three-phase"));
+
+    QStringList tooWide;
+    for (const QString &code : QStringList{ "ru", "kk", "en" }) {
+        chooseLanguage(window, code);
+        const QFontMetrics metrics(tree->font());
+        for (int i = 0; i < group->childCount(); ++i) {
+            QTreeWidgetItem *item = group->child(i);
+            const int available = tree->visualItemRect(item).width() - tree->iconSize().width() - 8;
+            for (const QString &line : item->text(0).split('\n')) {
+                if (metrics.horizontalAdvance(line) > available)
+                    tooWide << code + ": " + line;
+            }
+        }
+    }
+    QVERIFY2(tooWide.isEmpty(), qPrintable(tooWide.join(u'\n')));
+
+    tree->setThreePhase(false);
+    QCOMPARE(topLevel(), (QStringList{ "Protection", "More", "Loads" }));
 }
 
 #include "tst_palette.moc"

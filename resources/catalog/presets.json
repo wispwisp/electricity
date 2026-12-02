@@ -13,6 +13,12 @@
     {"id": "breaker-1p-b16", "group": "More", "engineering": true, "name": "Breaker 1P B16", "purpose": "long or weak supply line", "type": "breaker", "poles": "1P", "parameters": {"curve": "B", "ratedCurrent": 16}, "wireSection": 2.5},
     {"id": "breaker-1p-d16", "group": "More", "engineering": true, "name": "Breaker 1P D16", "purpose": "motors and pumps", "type": "breaker", "poles": "1P", "parameters": {"curve": "D", "ratedCurrent": 16}, "wireSection": 2.5},
     {"id": "rcd-2p-63-100-ac", "group": "More", "engineering": true, "name": "RCD 63 A 100 mA", "purpose": "fire protection at the entry", "type": "rcd", "poles": "2P", "parameters": {"ratedCurrent": 63, "residualCurrent": 100, "rcdType": "AC"}},
-    {"id": "rcd-2p-40-30-ac", "group": "More", "engineering": true, "name": "RCD 40 A 30 mA type AC", "purpose": "leakage protection, plain loads", "type": "rcd", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "AC"}}
+    {"id": "rcd-2p-40-30-ac", "group": "More", "engineering": true, "name": "RCD 40 A 30 mA type AC", "purpose": "leakage protection, plain loads", "type": "rcd", "poles": "2P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "AC"}},
+    {"id": "breaker-3p-c25", "group": "Three-phase", "threePhase": true, "name": "Breaker 3P C25", "purpose": "house main", "type": "breaker", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 25}, "wireSection": 6},
+    {"id": "rcd-4p-40-30", "group": "Three-phase", "threePhase": true, "name": "RCD 4P 40 A 30 mA", "purpose": "leakage on all three phases", "type": "rcd", "poles": "4P", "parameters": {"ratedCurrent": 40, "residualCurrent": 30, "rcdType": "A"}},
+    {"id": "breaker-3p-c16", "group": "Three-phase", "threePhase": true, "name": "Breaker 3P C16", "purpose": "three-phase cooktop", "type": "breaker", "poles": "3P", "parameters": {"curve": "C", "ratedCurrent": 16}, "wireSection": 2.5},
+    {"id": "breaker-4p-c25", "group": "Three-phase", "threePhase": true, "name": "Breaker 4P C25", "purpose": "house main, switches N too", "type": "breaker", "poles": "4P", "parameters": {"curve": "C", "ratedCurrent": 25}, "wireSection": 6},
+    {"id": "switch-disconnector-3p-63", "group": "Three-phase", "threePhase": true, "name": "Switch-disconnector 3P 63 A", "purpose": "main switch", "type": "switch-disconnector", "poles": "3P", "parameters": {"ratedCurrent": 63}},
+    {"id": "switch-disconnector-4p-63", "group": "Three-phase", "threePhase": true, "name": "Switch-disconnector 4P 63 A", "purpose": "main switch", "type": "switch-disconnector", "poles": "4P", "parameters": {"ratedCurrent": 63}}
   ]
 }

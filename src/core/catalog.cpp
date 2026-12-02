@@ -480,6 +480,7 @@ void loadPresets(const QJsonObject &root, Catalog &catalog, QStringList &errors)
         preset.parameters = o.value("parameters").toObject();
         preset.busbar = o.value("busbar").toString();
         preset.engineering = o.value("engineering").toBool();
+        preset.threePhase = o.value("threePhase").toBool();
         checkUnique(ids, preset.id, errors);
         const QString where = u"preset %1"_s.arg(preset.id);
         requireText(preset.id, u"id"_s, where, errors);

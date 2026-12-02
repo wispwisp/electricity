@@ -133,6 +133,7 @@ private slots:
     void stairwellBreakerTripsOnOverload();
     void heatSurvivesRemoveAndRestore();
     void heatedOncePerQuietStep();
+    void threePoleBreakerTripsWhole();
 
 private:
     // ratedCurrent 0 keeps the preset's
@@ -335,6 +336,37 @@ void TestProtection::shortTripsBreakerInstantly()
     QCOMPARE(list[0].limit, 10.0);
     QCOMPARE(list[0].time, 0.0);
     QVERIFY(everyCurrentGone());
+}
+
+void TestProtection::threePoleBreakerTripsWhole()
+{
+    QCOMPARE(addDevice("breaker-3p-c16", 0, 0), u"d1"_s);
+    QCOMPARE(addLoad("socket", QPointF(0, 270)), u"l1"_s);
+    QCOMPARE(addLoad("socket", QPointF(90, 270)), u"l2"_s);
+    QCOMPARE(addLoad("kettle", QPointF(200, 400)), u"l3"_s);
+    QCOMPARE(addLoad("kettle", QPointF(300, 400)), u"l4"_s);
+    for (const auto &[kettle, socket] : { std::pair{ u"l3"_s, u"l1"_s }, { u"l4"_s, u"l2"_s } }) {
+        PlacedLoad plugged = *m_project->load(kettle);
+        plugged.socket = socket;
+        plugged.place = 1;
+        QVERIFY(m_project->updateLoad(plugged));
+    }
+    addWire(u"supply:L"_s, u"d1:1"_s, 1, 2.5);
+    addWire(u"supply:L"_s, u"d1:3"_s, 1, 2.5);
+    addWire(u"d1:2"_s, u"l1:L"_s, 0.3, 2.5);
+    addWire(u"d1:4"_s, u"l2:L"_s, 0.3, 2.5);
+    addWire(u"l1:N"_s, u"nbar:1"_s, 0.3, 2.5);
+    addWire(u"l2:N"_s, u"nbar:2"_s, 0.3, 2.5);
+    addWire(u"nbar:3"_s, u"supply:N"_s, 1, 2.5);
+    m_simulation->setOn(u"l3"_s, true);
+    m_simulation->setOn(u"l4"_s, true);
+    m_simulation->setOn(u"d1"_s, true);
+    QVERIFY(m_simulation->loadCurrent(u"l4"_s) > 1);
+    QVERIFY(m_simulation->setFault(u"l1"_s, Fault::ShortCircuit));
+
+    QCOMPARE(m_simulation->tripCause(u"d1"), TripCause::ShortCircuit);
+    QVERIFY(!m_simulation->isOn(u"d1"));
+    QVERIFY(m_simulation->loadCurrent(u"l4"_s) < 1e-6);
 }
 
 void TestProtection::magneticTripAtUpperBand_data()
