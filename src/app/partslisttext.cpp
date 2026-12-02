@@ -49,7 +49,12 @@ QString colourText(Conductor conductor)
 {
     switch (conductor) {
     case Conductor::L:
+    case Conductor::L1:
         return PartsListText::tr("brown");
+    case Conductor::L2:
+        return PartsListText::tr("black");
+    case Conductor::L3:
+        return PartsListText::tr("grey");
     case Conductor::N:
         return PartsListText::tr("blue");
     case Conductor::PE:

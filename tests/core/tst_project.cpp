@@ -46,6 +46,7 @@ private slots:
     void settingTheCurrentEnclosureEmitsNothing();
     void removeUnknownIsRefused();
     void replaceTakesEverything();
+    void threePhaseSupply();
     void replaceWithNewProjectRestartsIds();
 };
 
@@ -379,6 +380,44 @@ void TestProject::replaceTakesEverything()
     QCOMPARE(changed.size(), 1);
     QCOMPARE(enclosureChanged.size(), 1);
     QCOMPARE(project.addDevice(preset("breaker-1p-c10", 0, 4)), u"d8"_s);
+}
+
+void TestProject::threePhaseSupply()
+{
+    Project project(embeddedCatalog());
+    QVERIFY(!project.threePhase());
+    QCOMPARE(project.supply().id, QString::fromLatin1(Project::DefaultSupplyId));
+
+    QSignalSpy changed(&project, &Project::changed);
+    QVERIFY(!project.setSupply(u"nope"_s));
+    QCOMPARE(changed.size(), 0);
+    QVERIFY(project.setSupply(QString::fromLatin1(Project::DefaultSupplyId)));
+    QCOMPARE(changed.size(), 0);
+
+    QVERIFY(project.setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    QCOMPARE(changed.size(), 1);
+    QVERIFY(project.threePhase());
+    QCOMPARE(project.supplySettings().upstreamCurve, u"C"_s);
+    QCOMPARE(project.supplySettings().upstreamRating, 32.0);
+    QCOMPARE(project.terminalIds().mid(0, 5),
+             (QStringList{ u"supply:L1"_s, u"supply:L2"_s, u"supply:L3"_s, u"supply:N"_s,
+                           u"supply:PE"_s }));
+    QCOMPARE(project.terminalRole(u"supply:L3"_s), std::optional<Conductor>(Conductor::L3));
+
+    QVERIFY(!project.addDevice(preset("breaker-1p-c16", 0, 0)).isEmpty());
+    QVERIFY(!project.setSupply(QString::fromLatin1(Project::DefaultSupplyId)));
+    QVERIFY(project.threePhase());
+
+    Project single(embeddedCatalog());
+    QSignalSpy enclosureChanged(&single, &Project::enclosureChanged);
+    single.replace(project);
+    QVERIFY(single.threePhase());
+    QCOMPARE(single.supplySettings(), project.supplySettings());
+    QCOMPARE(enclosureChanged.size(), 1);
+    Project back(embeddedCatalog());
+    project.replace(back);
+    QVERIFY(!project.threePhase());
+    QCOMPARE(project.supplySettings(), back.supplySettings());
 }
 
 void TestProject::replaceWithNewProjectRestartsIds()

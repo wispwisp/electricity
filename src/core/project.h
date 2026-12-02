@@ -156,6 +156,9 @@ class Project : public QObject
 public:
     static constexpr char DefaultEnclosureId[] = "enclosure-12"; // NOLINT(modernize-avoid-c-arrays)
     static constexpr char DefaultSupplyId[] = "supply-1p";       // NOLINT(modernize-avoid-c-arrays)
+    static constexpr char ThreePhaseSupplyId[] = "supply-3p";    // NOLINT(modernize-avoid-c-arrays)
+    static constexpr char ThreePhaseEnclosureId[]
+            = "enclosure-24"; // NOLINT(modernize-avoid-c-arrays)
 
     explicit Project(const Catalog &catalog, QObject *parent = nullptr);
 
@@ -200,6 +203,10 @@ public:
     [[nodiscard]] bool fitsEnclosure(QStringView enclosureId) const;
 
     [[nodiscard]] const SupplyType &supply() const;
+    [[nodiscard]] bool threePhase() const;
+    // Takes the supply type and its default settings; false, nothing changed, if the id is unknown
+    // or the project has devices, loads or wires. One changed() if the type differs.
+    bool setSupply(const QString &supplyId);
     [[nodiscard]] const SupplySettings &supplySettings() const;
     // 230 V, 0.4 Ω, the catalog supply's breaker
     [[nodiscard]] SupplySettings defaultSupplySettings() const;
@@ -252,7 +259,7 @@ public:
     // values of the breaker type; one changed() if anything differs
     bool setSupplySettings(const SupplySettings &settings);
 
-    // takes the source's enclosure, supply settings, devices, busbars, wires, loads and id
+    // takes the source's enclosure, supply and its settings, devices, busbars, wires, loads and id
     // counters; the source uses the same catalog. One changed(), then enclosureChanged(), always.
     void replace(const Project &source);
 
@@ -309,6 +316,7 @@ private:
 
     const Catalog &m_catalog;
     const EnclosureType *m_enclosure;
+    QString m_supplyId = QString::fromLatin1(DefaultSupplyId);
     SupplySettings m_supplySettings;
     QList<PlacedDevice> m_devices;
     QList<Busbar> m_busbars;

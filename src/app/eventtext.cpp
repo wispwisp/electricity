@@ -220,9 +220,12 @@ QString conductorLetter(Conductor conductor)
     case Conductor::PE:
         return QStringLiteral("PE");
     case Conductor::L:
+    case Conductor::L1:
+    case Conductor::L2:
+    case Conductor::L3:
         break;
     }
-    return QStringLiteral("L");
+    return phaseName(conductor);
 }
 
 QString objectName(const Project &project, const QString &object)

@@ -1036,6 +1036,22 @@ void TestCatalog::terminalRolesMatchSpec()
              (QList<TerminalSpec>{ { "L", { 9, 28 }, Conductor::L },
                                    { "N", { 27, 28 }, Conductor::N },
                                    { "PE", { 45, 28 }, Conductor::PE } }));
+    QCOMPARE(supply->upstreamCurve, QStringLiteral("C"));
+    QCOMPARE(supply->upstreamRating, 50.0);
+    QVERIFY(!supply->threePhase());
+
+    const SupplyType *threePhase = catalog.supply(u"supply-3p");
+    QVERIFY(threePhase);
+    QCOMPARE(threePhase->picture, QStringLiteral("supply-3p.svg"));
+    QCOMPARE(threePhase->terminals,
+             (QList<TerminalSpec>{ { "L1", { 9, 28 }, Conductor::L1 },
+                                   { "L2", { 27, 28 }, Conductor::L2 },
+                                   { "L3", { 45, 28 }, Conductor::L3 },
+                                   { "N", { 63, 28 }, Conductor::N },
+                                   { "PE", { 81, 28 }, Conductor::PE } }));
+    QCOMPARE(threePhase->upstreamCurve, QStringLiteral("C"));
+    QCOMPARE(threePhase->upstreamRating, 32.0);
+    QVERIFY(threePhase->threePhase());
 }
 
 void TestCatalog::enclosuresMatchSpec()

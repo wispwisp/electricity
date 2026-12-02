@@ -618,7 +618,7 @@ void TestCatalogExtension::busbar()
     QVERIFY(chooseFile("saveAction", path));
     QVERIFY(QFile::exists(path));
     const QJsonObject saved = QJsonDocument::fromJson(readAll(path)).object();
-    QCOMPARE(saved[u"version"_s].toInt(), 3);
+    QCOMPARE(saved[u"version"_s].toInt(), 4);
     QCOMPARE(saved[u"busbars"_s].toArray().size(), 1);
     clickFileItem("newAction");
     QVERIFY(window->project().busbars().isEmpty());

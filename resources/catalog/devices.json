@@ -157,6 +157,17 @@
         {"name": "N", "x": 27, "y": 28, "role": "N"},
         {"name": "PE", "x": 45, "y": 28, "role": "PE"}
       ]
+    },
+    {
+      "id": "supply-3p", "picture": "supply-3p.svg",
+      "upstreamBreaker": {"curve": "C", "ratedCurrent": 32},
+      "terminals": [
+        {"name": "L1", "x": 9, "y": 28, "role": "L1"},
+        {"name": "L2", "x": 27, "y": 28, "role": "L2"},
+        {"name": "L3", "x": 45, "y": 28, "role": "L3"},
+        {"name": "N", "x": 63, "y": 28, "role": "N"},
+        {"name": "PE", "x": 81, "y": 28, "role": "PE"}
+      ]
     }
   ],
   "wires": {

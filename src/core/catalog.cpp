@@ -28,6 +28,34 @@ const DeviceType *Catalog::deviceType(QStringView id) const
     return nullptr;
 }
 
+bool isPhase(Conductor conductor)
+{
+    return conductor != Conductor::N && conductor != Conductor::PE;
+}
+
+QString phaseName(Conductor phase)
+{
+    switch (phase) {
+    case Conductor::L1:
+        return QStringLiteral("L1");
+    case Conductor::L2:
+        return QStringLiteral("L2");
+    case Conductor::L3:
+        return QStringLiteral("L3");
+    case Conductor::L:
+    case Conductor::N:
+    case Conductor::PE:
+        break;
+    }
+    return QStringLiteral("L");
+}
+
+bool SupplyType::threePhase() const
+{
+    return std::ranges::any_of(terminals,
+                               [](const TerminalSpec &t) { return t.role == Conductor::L1; });
+}
+
 const SupplyType *Catalog::supply(QStringView id) const
 {
     for (const SupplyType &s : supplies) {
@@ -138,7 +166,7 @@ const DeviceType *checkTypeAndPoles(const Catalog &catalog, const QString &typeI
     return type;
 }
 
-// Maps "L"/"N"/"PE"; nullopt for anything else.
+// Maps "L"/"N"/"PE"/"L1"/"L2"/"L3"; nullopt for anything else.
 std::optional<Conductor> parseRole(const QString &text)
 {
     if (text == u"L")
@@ -147,6 +175,12 @@ std::optional<Conductor> parseRole(const QString &text)
         return Conductor::N;
     if (text == u"PE")
         return Conductor::PE;
+    if (text == u"L1")
+        return Conductor::L1;
+    if (text == u"L2")
+        return Conductor::L2;
+    if (text == u"L3")
+        return Conductor::L3;
     return std::nullopt;
 }
 

@@ -4,7 +4,7 @@
 <context>
     <name>PartsListText</name>
     <message numerus="yes">
-        <location filename="../src/app/partslisttext.cpp" line="85"/>
+        <location filename="../src/app/partslisttext.cpp" line="90"/>
         <source>Enclosure, %n modules, with N and PE bars</source>
         <translation>
             <numerusform>Enclosure, %n module, with N and PE bars</numerusform>
@@ -12,7 +12,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/partslisttext.cpp" line="103"/>
+        <location filename="../src/app/partslisttext.cpp" line="108"/>
         <source>%1, %n modules</source>
         <translation>
             <numerusform>%1, %n modules</numerusform>

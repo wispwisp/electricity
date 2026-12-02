@@ -1062,7 +1062,7 @@ void WireItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidge
         stroke(Theme::selectionColor(), outer);
         stroke(Qt::white, core + 2 * kWireSelectionGap);
     } else {
-        stroke(Theme::wireEdgeColor(), core + kWireEdgeWidth);
+        stroke(Theme::wireEdgeColor(m_conductor), core + kWireEdgeWidth);
     }
     stroke(Theme::conductorColor(m_conductor), core);
     if (m_conductor == Conductor::PE) {

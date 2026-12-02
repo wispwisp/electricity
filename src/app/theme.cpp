@@ -151,7 +151,12 @@ QColor conductorColor(Conductor conductor)
 {
     switch (conductor) {
     case Conductor::L:
+    case Conductor::L1:
         return { 0x8a, 0x4b, 0x24 };
+    case Conductor::L2:
+        return { 0x1c, 0x1e, 0x21 };
+    case Conductor::L3:
+        return { 0x8c, 0x91, 0x97 };
     case Conductor::N:
         return { 0x2f, 0x6f, 0xd0 };
     case Conductor::PE:
@@ -163,6 +168,14 @@ QColor conductorColor(Conductor conductor)
 QColor earthStripeColor()
 {
     return { 0xe8, 0xcf, 0x2e };
+}
+
+QColor wireEdgeColor(Conductor conductor)
+{
+    // The black L2 wire needs a light edge to show on the dark theme.
+    if (conductor == Conductor::L2)
+        return { 0xc3, 0xc7, 0xcc };
+    return wireEdgeColor();
 }
 
 QColor wireEdgeColor()

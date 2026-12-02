@@ -11,10 +11,15 @@
 #include <QString>
 #include <QStringList>
 
+#include <array>
 #include <cstdint>
 #include <optional>
 
-enum class Conductor : std::uint8_t { L, N, PE };
+enum class Conductor : std::uint8_t { L, N, PE, L1, L2, L3 };
+inline constexpr std::array<Conductor, 3> Phases{ Conductor::L1, Conductor::L2, Conductor::L3 };
+
+[[nodiscard]] bool isPhase(Conductor conductor);  // L, L1, L2 or L3
+[[nodiscard]] QString phaseName(Conductor phase); // "L1"; "L" for L
 
 struct TerminalSpec
 {
@@ -93,8 +98,9 @@ struct SupplyType
     QString id;
     QString picture;
     QList<TerminalSpec> terminals;
-    QString upstreamCurve;     // the stairwell breaker on its L (ADR 0008); empty: none
-    double upstreamRating = 0; // A
+    QString upstreamCurve;                 // the stairwell breaker on its L (ADR 0008); empty: none
+    double upstreamRating = 0;             // A
+    [[nodiscard]] bool threePhase() const; // has an L1 terminal
 };
 
 struct EnclosureType

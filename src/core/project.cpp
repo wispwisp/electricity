@@ -328,9 +328,27 @@ bool Project::fitsEnclosure(QStringView enclosureId, const QStringList &movedLoa
 
 const SupplyType &Project::supply() const
 {
-    const SupplyType *type = m_catalog.supply(QString::fromLatin1(DefaultSupplyId));
+    const SupplyType *type = m_catalog.supply(m_supplyId);
     Q_ASSERT(type);
     return *type;
+}
+
+bool Project::threePhase() const
+{
+    return supply().threePhase();
+}
+
+bool Project::setSupply(const QString &supplyId)
+{
+    if (!m_catalog.supply(supplyId) || !m_devices.isEmpty() || !m_loads.isEmpty()
+        || !m_wires.isEmpty())
+        return false;
+    if (supplyId == m_supplyId)
+        return true;
+    m_supplyId = supplyId;
+    m_supplySettings = defaultSupplySettings();
+    emit changed();
+    return true;
 }
 
 const SupplySettings &Project::supplySettings() const
@@ -700,6 +718,7 @@ void Project::replace(const Project &source)
 {
     Q_ASSERT(&m_catalog == &source.m_catalog);
     m_enclosure = source.m_enclosure;
+    m_supplyId = source.m_supplyId;
     m_supplySettings = source.m_supplySettings;
     m_devices = source.m_devices;
     m_busbars = source.m_busbars;

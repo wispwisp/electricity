@@ -652,22 +652,22 @@
 <context>
     <name>EventText</name>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="231"/>
+        <location filename="../src/app/eventtext.cpp" line="234"/>
         <source>Supply</source>
         <translation>Ввод</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="233"/>
+        <location filename="../src/app/eventtext.cpp" line="236"/>
         <source>N bar</source>
         <translation>Шина N</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="235"/>
+        <location filename="../src/app/eventtext.cpp" line="238"/>
         <source>PE bar</source>
         <translation>Шина PE</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="71"/>
+        <location filename="../src/app/partslisttext.cpp" line="76"/>
         <location filename="../src/app/diagramtext.cpp" line="128"/>
         <location filename="../src/app/eventtext.cpp" line="42"/>
         <source>%1 mA</source>
@@ -781,13 +781,13 @@
     </message>
     <message>
         <location filename="../src/app/eventtext.cpp" line="190"/>
-        <location filename="../src/app/eventtext.cpp" line="296"/>
+        <location filename="../src/app/eventtext.cpp" line="299"/>
         <source>%1 lost power</source>
         <translation>%1: пропало питание</translation>
     </message>
     <message>
         <location filename="../src/app/eventtext.cpp" line="192"/>
-        <location filename="../src/app/eventtext.cpp" line="308"/>
+        <location filename="../src/app/eventtext.cpp" line="311"/>
         <source>Voltage back to normal: %1 V</source>
         <translation>Напряжение снова в норме: %1 В</translation>
     </message>
@@ -812,33 +812,33 @@
         <translation>%1: неисправность убрана</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="281"/>
+        <location filename="../src/app/eventtext.cpp" line="284"/>
         <source>%1 switched on</source>
         <translation>%1: включение</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="283"/>
+        <location filename="../src/app/eventtext.cpp" line="286"/>
         <source>%1 switched off</source>
         <translation>%1: отключение</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="287"/>
+        <location filename="../src/app/eventtext.cpp" line="290"/>
         <source>%1: fault resistance %2</source>
         <translation>%1: сопротивление в месте повреждения %2</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="289"/>
+        <location filename="../src/app/eventtext.cpp" line="292"/>
         <source>%1 Ω</source>
         <translation>%1 Ом</translation>
     </message>
     <message>
-        <location filename="../src/app/eventtext.cpp" line="292"/>
+        <location filename="../src/app/eventtext.cpp" line="295"/>
         <source>%1 switched on: %2 V</source>
         <translation>%1: включение, %2 В</translation>
     </message>
     <message>
         <location filename="../src/app/eventtext.cpp" line="189"/>
-        <location filename="../src/app/eventtext.cpp" line="310"/>
+        <location filename="../src/app/eventtext.cpp" line="313"/>
         <source>%1 switched back on</source>
         <translation>%1: питание снова включено</translation>
     </message>
@@ -1149,7 +1149,7 @@
     </message>
     <message>
         <location filename="../src/app/palettewidget.cpp" line="213"/>
-        <location filename="../src/app/partslisttext.cpp" line="114"/>
+        <location filename="../src/app/partslisttext.cpp" line="119"/>
         <location filename="../src/app/diagramtext.cpp" line="37"/>
         <source>%1 W</source>
         <translation>%1 Вт</translation>
@@ -1248,33 +1248,43 @@
         <translation>алюминий</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="52"/>
+        <location filename="../src/app/partslisttext.cpp" line="53"/>
         <source>brown</source>
         <translation>коричневый</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="54"/>
+        <location filename="../src/app/partslisttext.cpp" line="55"/>
+        <source>black</source>
+        <translation>чёрный</translation>
+    </message>
+    <message>
+        <location filename="../src/app/partslisttext.cpp" line="57"/>
+        <source>grey</source>
+        <translation>серый</translation>
+    </message>
+    <message>
+        <location filename="../src/app/partslisttext.cpp" line="59"/>
         <source>blue</source>
         <translation>синий</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="58"/>
+        <location filename="../src/app/partslisttext.cpp" line="63"/>
         <source>yellow-green</source>
         <translation>жёлто-зелёный</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="75"/>
+        <location filename="../src/app/partslisttext.cpp" line="80"/>
         <location filename="../src/app/diagramtext.cpp" line="131"/>
         <source>type %1</source>
         <translation>тип %1</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="81"/>
+        <location filename="../src/app/partslisttext.cpp" line="86"/>
         <source>pcs</source>
         <translation>шт.</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="82"/>
+        <location filename="../src/app/partslisttext.cpp" line="87"/>
         <source>m</source>
         <translation>м</translation>
     </message>
@@ -1283,7 +1293,7 @@
         <translation type="vanished">Корпус щита на %1 модулей с шинами N и PE</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/partslisttext.cpp" line="85"/>
+        <location filename="../src/app/partslisttext.cpp" line="90"/>
         <source>Enclosure, %n modules, with N and PE bars</source>
         <translation>
             <numerusform>Корпус щита на %n модуль с шинами N и PE</numerusform>
@@ -1292,7 +1302,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/partslisttext.cpp" line="103"/>
+        <location filename="../src/app/partslisttext.cpp" line="108"/>
         <source>%1, %n modules</source>
         <translation>
             <numerusform>%1, %n модуль</numerusform>
@@ -1301,67 +1311,67 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="124"/>
+        <location filename="../src/app/partslisttext.cpp" line="129"/>
         <source>Cable %1×%2</source>
         <translation>Кабель %1×%2</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="136"/>
+        <location filename="../src/app/partslisttext.cpp" line="141"/>
         <source>Wire %1, %2</source>
         <translation>Провод %1, %2</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="152"/>
+        <location filename="../src/app/partslisttext.cpp" line="157"/>
         <source>Item</source>
         <translation>Наименование</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="152"/>
+        <location filename="../src/app/partslisttext.cpp" line="157"/>
         <source>Designation</source>
         <translation>Обозначение</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="153"/>
+        <location filename="../src/app/partslisttext.cpp" line="158"/>
         <source>Modules</source>
         <translation>Модули</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="153"/>
+        <location filename="../src/app/partslisttext.cpp" line="158"/>
         <source>Quantity</source>
         <translation>Кол-во</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="154"/>
+        <location filename="../src/app/partslisttext.cpp" line="159"/>
         <source>Unit</source>
         <translation>Ед.</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="154"/>
+        <location filename="../src/app/partslisttext.cpp" line="159"/>
         <source>Model</source>
         <translation>Модель</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="155"/>
+        <location filename="../src/app/partslisttext.cpp" line="160"/>
         <source>Article</source>
         <translation>Артикул</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="173"/>
+        <location filename="../src/app/partslisttext.cpp" line="178"/>
         <source>Parts list</source>
         <translation>Список материалов</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="174"/>
+        <location filename="../src/app/partslisttext.cpp" line="179"/>
         <source>Project: %1</source>
         <translation>Проект: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="175"/>
+        <location filename="../src/app/partslisttext.cpp" line="180"/>
         <source>Date: %1</source>
         <translation>Дата: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/partslisttext.cpp" line="177"/>
+        <location filename="../src/app/partslisttext.cpp" line="182"/>
         <source>Brand: %1</source>
         <translation>Производитель: %1</translation>
     </message>

@@ -40,5 +40,6 @@ QColor ringEdgeColor();
 QColor conductorColor(Conductor conductor);
 QColor earthStripeColor();
 QColor wireEdgeColor();
+QColor wireEdgeColor(Conductor conductor);
 
 } // namespace Theme

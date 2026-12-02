@@ -111,10 +111,12 @@ private slots:
     void opensVersion1FixtureWithDefaults();
     void opensVersion2Fixture();
     void opensVersion2Unchanged();
+    void opensVersion3Fixture();
     void roundTripKeepsBusbars();
     void roundTripKeepsEngineeringValues();
     void relayIsNeverSavedOn();
     void roundTripKeepsRelaySettings();
+    void roundTripsThreePhase();
 };
 
 // The appliance comes before its socket in loads().
@@ -163,7 +165,7 @@ void TestProjectFile::writesCurrentVersionFormat()
     const QJsonObject o = QJsonDocument::fromJson(writeProject(source, on)).object();
 
     QCOMPARE(o["format"].toString(), u"electricity-panel"_s);
-    QCOMPARE(o["version"].toInt(), 3);
+    QCOMPARE(o["version"].toInt(), 4);
     QCOMPARE(o["supply"].toObject()["type"].toString(), u"supply-1p"_s);
     QCOMPARE(o["enclosures"].toArray().size(), 1);
     QVERIFY(!o.contains(u"view"_s));
@@ -226,7 +228,7 @@ void TestProjectFile::refuses_data()
     row("no version", top(u"version"_s, gone), S::NotPanelFile, "version");
     row("version 0", top(u"version"_s, 0), S::NotPanelFile, "version");
     row("version 1.5", top(u"version"_s, 1.5), S::NotPanelFile, "version");
-    row("newer", top(u"version"_s, 4), S::NewerVersion, "version");
+    row("newer", top(u"version"_s, 5), S::NewerVersion, "version");
     const QJsonObject bar{
         { "id", "b1" }, { "type", "comb-1p" }, { "row", 0 }, { "module", 0 }, { "modules", 2 }
     };
@@ -247,7 +249,7 @@ void TestProjectFile::refuses_data()
         "busbars[0]: missing or malformed field");
     row("busbar unknown type", withBar(u"type"_s, u"nope"_s), S::Refused,
         "busbars[0]: busbar is not valid here");
-    row("unknown supply", top(u"supply"_s, QJsonObject{ { "type", "supply-3p" } }), S::Refused,
+    row("unknown supply", top(u"supply"_s, QJsonObject{ { "type", "supply-9p" } }), S::Refused,
         "supply");
     row("two enclosures",
         top(u"enclosures"_s,
@@ -564,8 +566,20 @@ void TestProjectFile::opensVersion2Unchanged()
     QCOMPARE(project.loads().size(), 10);
     QCOMPARE(project.wires().size(), 27);
     const QJsonObject o = QJsonDocument::fromJson(writeProject(project, {})).object();
-    QCOMPARE(o["version"].toInt(), 3);
+    QCOMPARE(o["version"].toInt(), 4);
     QVERIFY(o["busbars"].toArray().isEmpty());
+}
+
+void TestProjectFile::opensVersion3Fixture()
+{
+    Project project(embeddedCatalog());
+    const OpenResult r = openProject(TEST_DATA_DIR "/v3-busbars.panel"_L1, project);
+    QCOMPARE(r.status, OpenResult::Status::Opened);
+    QCOMPARE(project.devices().size(), 5);
+    QCOMPARE(project.loads().size(), 10);
+    QCOMPARE(project.wires().size(), 27);
+    QCOMPARE(project.busbars().size(), 1);
+    QCOMPARE(project.busbars()[0].modules, 2);
 }
 
 void TestProjectFile::roundTripKeepsBusbars()
@@ -626,6 +640,35 @@ void TestProjectFile::roundTripKeepsEngineeringValues()
     QCOMPARE(copy.devices()[0].timeConstant, std::optional<double>(30));
     QCOMPARE(copy.wires()[0].material, Material::Aluminium);
     QCOMPARE(copy.loads()[0].powerFactor, 0.8);
+}
+
+void TestProjectFile::roundTripsThreePhase()
+{
+    Project source(embeddedCatalog());
+    QVERIFY(source.setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    QVERIFY(source.setSupplySettings({ 235, 0.2, u"B"_s, 25 }));
+    const std::array<std::pair<QString, Conductor>, 3> feeds{ { { u"supply:L1"_s, Conductor::L1 },
+                                                                { u"supply:L2"_s, Conductor::L2 },
+                                                                { u"supply:L3"_s,
+                                                                  Conductor::L3 } } };
+    int module = 0;
+    for (const auto &[terminal, conductor] : feeds) {
+        const QString id = source.addDevice(preset("breaker-1p-c16", 0, module++));
+        QVERIFY(!id.isEmpty());
+        QVERIFY(!source.addWire(Wire{ {}, terminal, id + u":1"_s, 2.5, conductor }).isEmpty());
+    }
+
+    const QByteArray data = writeProject(source, {});
+    const QJsonObject o = QJsonDocument::fromJson(data).object();
+    QCOMPARE(o["version"].toInt(), 4);
+    QCOMPARE(o["wires"].toArray()[2].toObject()["conductor"].toString(), u"L3"_s);
+
+    Project copy(embeddedCatalog());
+    QCOMPARE(readProject(data, copy).status, OpenResult::Status::Opened);
+    QVERIFY(copy.threePhase());
+    QCOMPARE(copy.supplySettings(), source.supplySettings());
+    compareModels(source, copy);
+    QCOMPARE(copy.wires()[1].conductor, Conductor::L2);
 }
 
 void TestProjectFile::roundTripKeepsRelaySettings()

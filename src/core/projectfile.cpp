@@ -104,6 +104,11 @@ const std::vector<Upgrade> UpgradeSteps{ [](const QJsonObject &root) {
                                              QJsonObject upgraded = root;
                                              upgraded[u"version"_s] = 3;
                                              return upgraded;
+                                         },
+                                         [](const QJsonObject &root) {
+                                             QJsonObject upgraded = root;
+                                             upgraded[u"version"_s] = 4;
+                                             return upgraded;
                                          } };
 
 std::optional<Problem> readDevices(const QJsonObject &root, Project &project)
@@ -221,6 +226,12 @@ std::optional<Problem> readWires(const QJsonObject &root, Project &project)
             w.conductor = Conductor::N;
         else if (conductor == u"PE")
             w.conductor = Conductor::PE;
+        else if (conductor == u"L1")
+            w.conductor = Conductor::L1;
+        else if (conductor == u"L2")
+            w.conductor = Conductor::L2;
+        else if (conductor == u"L3")
+            w.conductor = Conductor::L3;
         else
             return refused(where, u"unknown conductor"_s);
         const QString material
@@ -241,7 +252,7 @@ std::optional<Problem> readWires(const QJsonObject &root, Project &project)
 std::optional<Problem> readDesign(const QJsonObject &root, Project &project)
 {
     const QJsonObject supply = root[u"supply"_s].toObject();
-    if (readString(supply, u"type"_s) != project.supply().id)
+    if (!project.setSupply(readString(supply, u"type"_s)))
         return refused(u"supply"_s, u"unknown type"_s);
     SupplySettings settings = project.defaultSupplySettings();
     const QJsonObject upstream = supply[u"upstreamBreaker"_s].toObject();
@@ -299,6 +310,12 @@ QString conductorName(Conductor c)
         return u"N"_s;
     case Conductor::PE:
         return u"PE"_s;
+    case Conductor::L1:
+        return u"L1"_s;
+    case Conductor::L2:
+        return u"L2"_s;
+    case Conductor::L3:
+        return u"L3"_s;
     }
     return {};
 }
