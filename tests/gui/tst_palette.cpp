@@ -470,6 +470,16 @@ void TestPalette::threePhaseGroupOnlyWhenAsked()
 
     tree->setThreePhase(false);
     QCOMPARE(topLevel(), (QStringList{ "Protection", "More", "Loads" }));
+
+    // the other call order, and without the engineering details
+    window.findChild<QAction *>("engineeringDetailsAction")->trigger();
+    QCOMPARE(topLevel(), (QStringList{ "Protection", "Loads" }));
+    tree->setThreePhase(true);
+    QCOMPARE(topLevel(), (QStringList{ "Protection", "Three-phase", "Loads" }));
+    window.findChild<QAction *>("engineeringDetailsAction")->trigger();
+    QCOMPARE(topLevel(), (QStringList{ "Protection", "Three-phase", "More", "Loads" }));
+    window.findChild<QAction *>("engineeringDetailsAction")->trigger();
+    QCOMPARE(topLevel(), (QStringList{ "Protection", "Three-phase", "Loads" }));
 }
 
 #include "tst_palette.moc"

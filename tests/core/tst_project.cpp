@@ -112,7 +112,7 @@ void TestProject::placement_data()
     row("negative row", preset("breaker-1p-c16", -1, 0), Placement::NoRail);
     row("itself moved", moved, Placement::Fits);
     row("unknown variant",
-        edited(preset("breaker-1p-c16", 0, 0), [](PlacedDevice &d) { d.poles = u"3P"_s; }),
+        edited(preset("breaker-1p-c16", 0, 0), [](PlacedDevice &d) { d.poles = u"9P"_s; }),
         Placement::Invalid);
     row("unknown type",
         edited(preset("breaker-1p-c16", 0, 0), [](PlacedDevice &d) { d.type = u"fuse"_s; }),
