@@ -50,8 +50,10 @@ public:
             onNeutral = !w.takeSupply() || onNeutral;
         if (!onNeutral) {
             tracePhases();
-            if (m_diagram.threePhase)
+            if (m_diagram.threePhase) {
                 checkFreePoles();
+                checkShorts();
+            }
             mergePhases();
         }
         addNodes();
@@ -118,6 +120,34 @@ private:
                 w.checkFreePole(pole.device, pole.b, pole.a);
             }
         }
+    }
+
+    // Merge rule 2's safety net: a short the walks can't name, as it goes through poles and nets no
+    // phase took. Every contact counts as closed, and loads join nothing.
+    void checkShorts()
+    {
+        const QList<Edge> edges = poles();
+        const int supplyN = m_wiring.nets.of(u"supply:N"_s);
+        const bool neutralKnown
+                = std::ranges::any_of(m_findings.warnings, [](const DiagramWarning &w) {
+                      return w.kind == DiagramWarning::Kind::LineToNeutral
+                              || w.kind == DiagramWarning::Kind::PhaseOnNeutral;
+                  });
+        for (const Conductor phase : Phases) {
+            const QSet<int> joined = reach(edges, supplyNet(phase));
+            for (const Conductor other : Phases) {
+                // given once for the two phases, so not again if a device is named for them
+                if (phase < other && joined.contains(supplyNet(other)))
+                    m_findings.warn(DiagramWarning::Kind::PhasesJoined, {}, { phase, other });
+            }
+            if (joined.contains(supplyN) && !neutralKnown)
+                m_findings.warn(DiagramWarning::Kind::LineToNeutral, {});
+        }
+    }
+
+    [[nodiscard]] int supplyNet(Conductor phase) const
+    {
+        return m_wiring.nets.of(u"supply:"_s + phaseName(phase));
     }
 
     void addFeed()
@@ -424,10 +454,19 @@ private:
     {
         int a, b;
         QString device;
+        bool taken; // by a phase
     };
 
     // Every device contact that no phase has taken: Trace rule 7's N graph (Merge rule 10).
     [[nodiscard]] QList<Edge> freePoles() const
+    {
+        QList<Edge> edges = poles();
+        edges.removeIf([](const Edge &e) { return e.taken; });
+        return edges;
+    }
+
+    // Every device contact.
+    [[nodiscard]] QList<Edge> poles() const
     {
         QList<Edge> edges;
         for (const PlacedDevice &d : m_wiring.devices) {
@@ -435,17 +474,16 @@ private:
             if (!variant)
                 continue;
             for (qsizetype i = 0; i < variant->contacts.size(); ++i) {
-                if (m_reached.contacts.value(d.id).contains(i))
-                    continue;
                 const ContactSpec &c = variant->contacts[i];
                 edges.append({ m_wiring.nets.of(terminalId(d.id, c.top)),
-                               m_wiring.nets.of(terminalId(d.id, c.bottom)), d.id });
+                               m_wiring.nets.of(terminalId(d.id, c.bottom)), d.id,
+                               m_reached.contacts.value(d.id).contains(i) });
             }
         }
         return edges;
     }
 
-    // The nets reached from start in the N graph, with the edges of the removed devices cut.
+    // The nets reached from start over the edges, with those of the removed device cut.
     static QSet<int> reach(const QList<Edge> &edges, int start, const QString &removed = {})
     {
         QSet<int> seen{ start };

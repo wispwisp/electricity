@@ -297,6 +297,9 @@ private slots:
     void secondPoleJoinsPhases4P();
     void secondPoleJoinsPhases3P();
     void phaseOnNeutralPole();
+    void joinedBehindUnusedPole();
+    void shortToNeutralBehindUnusedPole();
+    void safetyNetStaysQuiet();
     void symbolNeedsEqualPoles();
     void outputOnAnotherSupplyPhase();
     void feedFromBelowThreePhase();
@@ -1301,6 +1304,82 @@ void TestDiagram::phaseOnNeutralPole()
         QCOMPARE(std::ranges::count(d.warnings, Kind::LineToNeutral, &DiagramWarning::kind), 1);
         QVERIFY(d.nodes[nodeOf(d, u"d1"_s)].marked);
     }
+}
+
+// L1 goes through its second pole of QF1 and a second pole of QF2 to QF2's output, which is on L2.
+// No walk takes the two poles, and the net between them is no phase's.
+void TestDiagram::joinedBehindUnusedPole()
+{
+    Project project(embeddedCatalog());
+    QVERIFY(project.setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    addDevice(project, "breaker-3p-c25", 0, 0);
+    addDevice(project, "breaker-3p-c16", 0, 3);
+    addWires(project,
+             { { "supply:L1", "d1:1" },
+               { "supply:L1", "d1:3" },
+               { "supply:L2", "d2:1" },
+               { "d1:4", "d2:3" },
+               { "d2:4", "d2:2" } });
+    const Diagram d = traceDiagram(project);
+    QVERIFY(d.warnings.contains(P(Kind::PhasesJoined, {}, { L1, L2 })));
+    QCOMPARE(std::ranges::count(d.warnings, Kind::PhasesJoined, &DiagramWarning::kind), 1);
+    QCOMPARE(std::ranges::count(d.warnings, Kind::LineToNeutral, &DiagramWarning::kind), 0);
+    QCOMPARE(d.nodes.size(), 3);
+    for (const DiagramNode &node : d.nodes)
+        QVERIFY(!node.marked);
+}
+
+// L1 goes through its second pole of QF1 and through QF2, which it doesn't feed, to the supply's N.
+void TestDiagram::shortToNeutralBehindUnusedPole()
+{
+    Project project(embeddedCatalog());
+    QVERIFY(project.setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    addDevice(project, "breaker-3p-c25", 0, 0);
+    addDevice(project, "breaker-1p-c16", 0, 3);
+    addWires(project,
+             { { "supply:L1", "d1:1" },
+               { "supply:L1", "d1:3" },
+               { "d1:4", "d2:1" },
+               { "d2:2", "supply:N" } });
+    const Diagram d = traceDiagram(project);
+    QVERIFY(d.warnings.contains(W(Kind::LineToNeutral, {})));
+    QCOMPARE(std::ranges::count(d.warnings, Kind::LineToNeutral, &DiagramWarning::kind), 1);
+    QCOMPARE(std::ranges::count(d.warnings, Kind::PhasesJoined, &DiagramWarning::kind), 0);
+    QCOMPARE(nodeOf(d, u"d1"_s), 1); // the rest is still traced
+}
+
+void TestDiagram::safetyNetStaysQuiet()
+{
+    const auto quiet = [](const Project &project) {
+        const Diagram d = traceDiagram(project);
+        return std::ranges::none_of(d.warnings, [](const DiagramWarning &w) {
+            return w.kind == Kind::PhasesJoined || w.kind == Kind::LineToNeutral
+                    || w.kind == Kind::PhaseOnNeutral;
+        });
+    };
+    Project house(embeddedCatalog());
+    addHousePanel(house);
+    QVERIFY(quiet(house));
+
+    Project withoutRelays(embeddedCatalog());
+    addHousePanel(withoutRelays, false);
+    QVERIFY(quiet(withoutRelays));
+
+    // relaysWithOwnLines' panel
+    Project ownLines(embeddedCatalog());
+    threePhaseMain(ownLines);
+    threeRelays(ownLines);
+    for (const int module : { 0, 1, 2 })
+        addDevice(ownLines, "breaker-1p-c16", 1, module);
+    addWires(ownLines, { { "d2:2", "d5:1" }, { "d3:2", "d6:1" }, { "d4:2", "d7:1" } });
+    QVERIFY(quiet(ownLines));
+
+    // half-wired: no L2 from the supply, KV3's output and the N bar not yet wired
+    for (const auto &[from, to] :
+         { std::pair{ "supply:L2", "d1:3" }, { "d4:2", "d5:5" }, { "d5:N2", "nbar:1" } })
+        QVERIFY(house.removeWire(
+                wireBetween(house, QString::fromLatin1(from), QString::fromLatin1(to))));
+    QVERIFY(quiet(house));
 }
 
 // A pump on a 1P, a 2P and a 1P breaker.
