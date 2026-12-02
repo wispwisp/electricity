@@ -653,134 +653,134 @@
 <context>
     <name>EditorScene</name>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="347"/>
-        <location filename="../src/app/editorscene.cpp" line="822"/>
-        <location filename="../src/app/editorscene.cpp" line="835"/>
+        <location filename="../src/app/editorscene.cpp" line="352"/>
+        <location filename="../src/app/editorscene.cpp" line="825"/>
+        <location filename="../src/app/editorscene.cpp" line="838"/>
         <source>Click a terminal to start a wire.</source>
         <translation>Щёлкните клемму, чтобы начать провод.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="373"/>
+        <location filename="../src/app/editorscene.cpp" line="378"/>
         <source>Supply</source>
         <translation>Ввод</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="374"/>
+        <location filename="../src/app/editorscene.cpp" line="379"/>
         <location filename="../src/app/tutorialtext.cpp" line="55"/>
         <source>Short circuit</source>
         <translation>Короткое замыкание</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="375"/>
+        <location filename="../src/app/editorscene.cpp" line="380"/>
         <location filename="../src/app/tutorialtext.cpp" line="57"/>
         <source>Leakage</source>
         <translation>Утечка тока</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="376"/>
+        <location filename="../src/app/editorscene.cpp" line="381"/>
         <location filename="../src/app/tutorialtext.cpp" line="59"/>
         <source>Earth fault</source>
         <translation>Замыкание на корпус</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="377"/>
+        <location filename="../src/app/editorscene.cpp" line="382"/>
         <location filename="../src/app/tutorialtext.cpp" line="63"/>
         <source>Remove fault</source>
         <translation>Убрать неисправность</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="378"/>
+        <location filename="../src/app/editorscene.cpp" line="383"/>
         <location filename="../src/app/tutorialtext.cpp" line="132"/>
         <source>Replace</source>
         <translation>Заменить</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="468"/>
+        <location filename="../src/app/editorscene.cpp" line="471"/>
         <source>Restore PEN</source>
         <translation>Восстановить PEN</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="469"/>
+        <location filename="../src/app/editorscene.cpp" line="472"/>
         <source>PEN break</source>
         <translation>Обрыв PEN</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="557"/>
+        <location filename="../src/app/editorscene.cpp" line="560"/>
         <source>The test button works only when the RCD is on and has power</source>
         <translation>Кнопка «Тест» работает, только когда УЗО включено и под напряжением</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="796"/>
+        <location filename="../src/app/editorscene.cpp" line="799"/>
         <source>Click the second terminal. Esc cancels.</source>
         <translation>Щёлкните вторую клемму. Esc — отмена.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="827"/>
+        <location filename="../src/app/editorscene.cpp" line="830"/>
         <source>These terminals are already joined by a wire.</source>
         <translation>Эти клеммы уже соединены проводом.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="880"/>
+        <location filename="../src/app/editorscene.cpp" line="897"/>
         <source>This bar hole already has a wire.</source>
         <translation>В этом гнезде шины уже есть провод.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="882"/>
+        <location filename="../src/app/editorscene.cpp" line="899"/>
         <source>This terminal already holds the comb busbar and a wire.</source>
         <translation>В клемме уже гребенчатая шина и провод.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="883"/>
+        <location filename="../src/app/editorscene.cpp" line="900"/>
         <source>This terminal already has two wires.</source>
         <translation>К этой клемме уже подключены два провода.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="903"/>
+        <location filename="../src/app/editorscene.cpp" line="920"/>
         <source>Devices go on a DIN rail inside the enclosure.</source>
         <translation>Аппараты ставятся на DIN-рейку внутри щита.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="910"/>
+        <location filename="../src/app/editorscene.cpp" line="927"/>
         <source>A terminal with two wires would be under a comb busbar.</source>
         <translation>Клемма с двумя проводами окажется под гребенчатой шиной.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="914"/>
+        <location filename="../src/app/editorscene.cpp" line="931"/>
         <source>No room here: another device is in the way.</source>
         <translation>Здесь нет места: мешает другой аппарат.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="952"/>
+        <location filename="../src/app/editorscene.cpp" line="969"/>
         <source>The comb busbar goes on a DIN rail inside the enclosure.</source>
         <translation>Гребенчатая шина ставится на DIN-рейку внутри щита.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="955"/>
+        <location filename="../src/app/editorscene.cpp" line="972"/>
         <source>Another comb busbar is already there.</source>
         <translation>Здесь уже есть другая гребенчатая шина.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="958"/>
+        <location filename="../src/app/editorscene.cpp" line="975"/>
         <source>A terminal under the busbar already holds two wires. Remove the jumpers first.</source>
         <translation>Клемма под шиной уже держит два провода. Сначала уберите перемычки.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1080"/>
+        <location filename="../src/app/editorscene.cpp" line="1097"/>
         <source>Loads go outside the enclosure.</source>
         <translation>Нагрузки размещаются вне щита.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1083"/>
+        <location filename="../src/app/editorscene.cpp" line="1100"/>
         <source>No room here: something is in the way.</source>
         <translation>Здесь нет места: что-то мешает.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1086"/>
+        <location filename="../src/app/editorscene.cpp" line="1103"/>
         <source>This socket already has an appliance.</source>
         <translation>В эту розетку уже включён прибор.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1087"/>
+        <location filename="../src/app/editorscene.cpp" line="1104"/>
         <source>This socket already has two appliances.</source>
         <translation>В эту розетку уже включены два прибора.</translation>
     </message>
@@ -810,6 +810,7 @@
         <translation>%1 мА</translation>
     </message>
     <message>
+        <location filename="../src/app/propertiespanel.cpp" line="676"/>
         <location filename="../src/app/eventtext.cpp" line="78"/>
         <source>Breaker at the meter</source>
         <translation>Автомат у счётчика</translation>
@@ -1559,33 +1560,33 @@
         <translation>Корпус щита</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="454"/>
-        <location filename="../src/app/propertiespanel.cpp" line="460"/>
-        <location filename="../src/app/propertiespanel.cpp" line="474"/>
+        <location filename="../src/app/propertiespanel.cpp" line="453"/>
+        <location filename="../src/app/propertiespanel.cpp" line="459"/>
+        <location filename="../src/app/propertiespanel.cpp" line="473"/>
         <source>Engineering</source>
         <translation>Инженерные параметры</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="461"/>
+        <location filename="../src/app/propertiespanel.cpp" line="460"/>
         <source>Thermal time constant</source>
         <translation>Тепловая постоянная времени</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="462"/>
-        <location filename="../src/app/propertiespanel.cpp" line="468"/>
-        <location filename="../src/app/propertiespanel.cpp" line="479"/>
+        <location filename="../src/app/propertiespanel.cpp" line="461"/>
+        <location filename="../src/app/propertiespanel.cpp" line="467"/>
+        <location filename="../src/app/propertiespanel.cpp" line="478"/>
         <source> s</source>
         <translation> с</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="463"/>
+        <location filename="../src/app/propertiespanel.cpp" line="462"/>
         <source>Upper limit</source>
         <translation>Верхний предел</translation>
     </message>
     <message>
         <location filename="../src/app/propertiespanel.cpp" line="450"/>
-        <location filename="../src/app/propertiespanel.cpp" line="464"/>
-        <location filename="../src/app/propertiespanel.cpp" line="466"/>
+        <location filename="../src/app/propertiespanel.cpp" line="463"/>
+        <location filename="../src/app/propertiespanel.cpp" line="465"/>
         <source> V</source>
         <translation> В</translation>
     </message>
@@ -1601,213 +1602,213 @@
     </message>
     <message>
         <location filename="../src/app/propertiespanel.cpp" line="452"/>
-        <location filename="../src/app/propertiespanel.cpp" line="457"/>
+        <location filename="../src/app/propertiespanel.cpp" line="456"/>
         <source> Ω</source>
         <translation> Ом</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="453"/>
+        <location filename="../src/app/propertiespanel.cpp" line="673"/>
         <source>Upstream breaker</source>
         <translation>Автомат в этажном щите</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="455"/>
+        <location filename="../src/app/propertiespanel.cpp" line="454"/>
         <source>cos φ</source>
         <translation>cos φ</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="456"/>
+        <location filename="../src/app/propertiespanel.cpp" line="455"/>
         <source>Fault resistance</source>
         <translation>Сопротивление в месте повреждения</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="465"/>
+        <location filename="../src/app/propertiespanel.cpp" line="464"/>
         <source>Lower limit</source>
         <translation>Нижний предел</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="467"/>
+        <location filename="../src/app/propertiespanel.cpp" line="466"/>
         <source>Back-on delay</source>
         <translation>Задержка включения</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="469"/>
+        <location filename="../src/app/propertiespanel.cpp" line="468"/>
         <source>Wire</source>
         <translation>Провод</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="470"/>
+        <location filename="../src/app/propertiespanel.cpp" line="469"/>
         <source>Section</source>
         <translation>Сечение</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="471"/>
+        <location filename="../src/app/propertiespanel.cpp" line="470"/>
         <source>Length</source>
         <translation>Длина</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="472"/>
+        <location filename="../src/app/propertiespanel.cpp" line="471"/>
         <source> m</source>
         <translation> м</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="475"/>
+        <location filename="../src/app/propertiespanel.cpp" line="474"/>
         <source>Material</source>
         <translation>Материал</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="476"/>
+        <location filename="../src/app/propertiespanel.cpp" line="475"/>
         <source>Current rating</source>
         <translation>Допустимый ток</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="477"/>
+        <location filename="../src/app/propertiespanel.cpp" line="476"/>
         <source> A</source>
         <translation> А</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="478"/>
+        <location filename="../src/app/propertiespanel.cpp" line="477"/>
         <source>Heating time constant</source>
         <translation>Постоянная времени нагрева</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="480"/>
+        <location filename="../src/app/propertiespanel.cpp" line="479"/>
         <source>Applies to the whole cable: every wire between the same two places.</source>
         <translation>Применяется ко всему кабелю: ко всем проводам между теми же двумя местами.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="481"/>
+        <location filename="../src/app/propertiespanel.cpp" line="480"/>
         <source>Power</source>
         <translation>Мощность</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="482"/>
+        <location filename="../src/app/propertiespanel.cpp" line="481"/>
         <source> W</source>
         <translation> Вт</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="483"/>
+        <location filename="../src/app/propertiespanel.cpp" line="482"/>
         <source>Plugged in</source>
         <translation>В розетке</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="484"/>
+        <location filename="../src/app/propertiespanel.cpp" line="483"/>
         <source>Rating</source>
         <translation>Номинал</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="485"/>
+        <location filename="../src/app/propertiespanel.cpp" line="484"/>
         <source>Poles</source>
         <translation>Полюсы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="486"/>
+        <location filename="../src/app/propertiespanel.cpp" line="485"/>
         <source>Curve</source>
         <translation>Характеристика</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="487"/>
+        <location filename="../src/app/propertiespanel.cpp" line="486"/>
         <source>Residual current</source>
         <translation>Ток утечки</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="488"/>
+        <location filename="../src/app/propertiespanel.cpp" line="487"/>
         <source>RCD type</source>
         <translation>Тип УЗО</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="489"/>
+        <location filename="../src/app/propertiespanel.cpp" line="488"/>
         <source>Limits</source>
         <translation>Пределы</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="490"/>
+        <location filename="../src/app/propertiespanel.cpp" line="489"/>
         <source>Size, modules</source>
         <translation>Размер, модулей</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="589"/>
+        <location filename="../src/app/propertiespanel.cpp" line="588"/>
         <source>Off above %1 V and below %2 V; back on %3 s after the voltage is normal</source>
         <translation>Отключает выше %1 В и ниже %2 В; включает через %3 с после возврата напряжения в норму</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="609"/>
+        <location filename="../src/app/propertiespanel.cpp" line="608"/>
         <source>Plugged into %1</source>
         <translation>Подключено к: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="610"/>
+        <location filename="../src/app/propertiespanel.cpp" line="609"/>
         <source>Not plugged in</source>
         <translation>Не подключено к розетке</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="617"/>
+        <location filename="../src/app/propertiespanel.cpp" line="616"/>
         <source>%1, %2 W</source>
         <translation>%1, %2 Вт</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="619"/>
+        <location filename="../src/app/propertiespanel.cpp" line="618"/>
         <source>Nothing plugged in</source>
         <translation>Ничего не подключено</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="804"/>
+        <location filename="../src/app/propertiespanel.cpp" line="808"/>
         <source>Move or delete the devices and comb busbars on the rows that would be removed first.</source>
         <translation>Сначала перенесите или удалите аппараты и гребенчатые шины в удаляемых рядах.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="925"/>
+        <location filename="../src/app/propertiespanel.cpp" line="929"/>
         <source>Aluminium wire starts at 2.5 mm².</source>
         <translation>Алюминиевый провод бывает от 2,5 мм².</translation>
     </message>
     <message>
         <location filename="../src/app/propertiespanel.cpp" line="448"/>
-        <location filename="../src/app/propertiespanel.cpp" line="708"/>
+        <location filename="../src/app/propertiespanel.cpp" line="712"/>
         <source>Supply</source>
         <translation>Ввод</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="651"/>
+        <location filename="../src/app/propertiespanel.cpp" line="650"/>
         <source>Copper</source>
         <translation>Медь</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="652"/>
+        <location filename="../src/app/propertiespanel.cpp" line="651"/>
         <source>Aluminium</source>
         <translation>Алюминий</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="660"/>
+        <location filename="../src/app/propertiespanel.cpp" line="659"/>
         <source>Shorter than a breaker&apos;s (%1 s): this wire can overheat before an overload trips the breaker.</source>
         <translation>Меньше, чем у автомата (%1 с): провод может перегреться раньше, чем автомат отключится от перегрузки.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="710"/>
+        <location filename="../src/app/propertiespanel.cpp" line="714"/>
         <source>N bar</source>
         <translation>Шина N</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="712"/>
+        <location filename="../src/app/propertiespanel.cpp" line="716"/>
         <source>PE bar</source>
         <translation>Шина PE</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="741"/>
+        <location filename="../src/app/propertiespanel.cpp" line="745"/>
         <source>Remove the wires from terminals %1 first.</source>
         <translation>Сначала отключите провода от клемм %1.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="745"/>
+        <location filename="../src/app/propertiespanel.cpp" line="749"/>
         <source>Not enough room next to the device for more poles.</source>
         <translation>Рядом с аппаратом не хватает места для дополнительных полюсов.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="800"/>
+        <location filename="../src/app/propertiespanel.cpp" line="804"/>
         <source>Remove the wires from the bar holes that would be removed first.</source>
         <translation>Сначала отключите провода от гнёзд шин, которые будут убраны.</translation>
     </message>
     <message>
-        <location filename="../src/app/propertiespanel.cpp" line="802"/>
+        <location filename="../src/app/propertiespanel.cpp" line="806"/>
         <source>Move the loads below the enclosure first: they would run into other loads.</source>
         <translation>Сначала передвиньте нагрузки под щитом: они наткнутся на другие нагрузки.</translation>
     </message>

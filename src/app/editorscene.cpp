@@ -47,6 +47,9 @@ constexpr qreal kTerminalReach = 4; // a click this close to a terminal is on it
 constexpr qreal kHighlightRadius = 4.5;
 constexpr qreal kHighlightWidth = 1.2;
 constexpr qreal kWirePreviewWidth = 1.5;
+constexpr qreal kWirePreviewEdgeWidth = 0.8; // of an L2 wire, 0.4 on each side of the core
+constexpr qreal kWirePreviewDash = 6;        // an L2 wire's
+constexpr qreal kWirePreviewGap = 3;
 constexpr qreal kWireToolZ = 3;  // the wire tool's overlays, above a device lifted for a move
 constexpr qreal kLoadGrid = 4.5; // a load's picture top-left snaps to it
 
@@ -104,6 +107,7 @@ EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *paren
     , m_terminalHighlight(new QGraphicsEllipseItem(-kHighlightRadius, -kHighlightRadius,
                                                    2 * kHighlightRadius, 2 * kHighlightRadius))
     , m_wirePreview(new QGraphicsLineItem)
+    , m_wirePreviewCore(new QGraphicsLineItem)
 {
     m_look = look;
     m_enclosure->setFlag(QGraphicsItem::ItemIsSelectable);
@@ -123,6 +127,7 @@ EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *paren
     };
     addOverlay(m_terminalHighlight, QStringLiteral("terminalHighlight"));
     addOverlay(m_wirePreview, QStringLiteral("wirePreview"));
+    addOverlay(m_wirePreviewCore, QStringLiteral("wirePreviewCore")); // after it, so on top
     connect(&m_project, &Project::changed, this, &EditorScene::syncDevices);
     connect(&m_project, &Project::changed, this, &EditorScene::syncBusbars);
     connect(&m_project, &Project::changed, this, &EditorScene::syncLoads);
@@ -422,8 +427,6 @@ bool EditorScene::event(QEvent *event)
     if (event->type() == QEvent::GraphicsSceneLeave) {
         m_wireCursorOnCanvas = false;
         updateWireOverlays();
-    } else if (event->type() == QEvent::ApplicationPaletteChange) {
-        updateWireOverlays(); // an L2 wire's preview
     }
     return QGraphicsScene::event(event);
 }
@@ -855,17 +858,31 @@ void EditorScene::updateWireOverlays()
         m_terminalHighlight->setPen(QPen(color, kHighlightWidth));
     }
     m_wirePreview->setVisible(!m_wireStart.isEmpty());
+    m_wirePreviewCore->hide();
     if (!m_wireStart.isEmpty()) {
         const auto role = m_project.terminalRole(m_wireStart);
         const Conductor conductor = m_project.threePhase()
                 ? m_project.endConductor(m_wireStart).value_or(role.value_or(Conductor::L))
                 : role.value_or(Conductor::L);
-        // A thin black line wouldn't show on the dark theme.
-        const bool light = conductor == Conductor::L2 && Theme::currentMode() == Theme::Mode::Dark;
-        const QColor color
-                = light ? Theme::wireEdgeColor(conductor) : Theme::conductorColor(conductor);
-        m_wirePreview->setPen(QPen(color, kWirePreviewWidth, Qt::DashLine));
-        m_wirePreview->setLine(QLineF(terminalPos(m_wireStart), m_wireCursor));
+        const QLineF line(terminalPos(m_wireStart), m_wireCursor);
+        m_wirePreview->setLine(line);
+        if (conductor != Conductor::L2) {
+            m_wirePreview->setPen(
+                    QPen(Theme::conductorColor(conductor), kWirePreviewWidth, Qt::DashLine));
+            return;
+        }
+        // Black as its wire is, with a light edge, as the enclosure is dark in both themes. Dash
+        // lengths are in pen widths, and only flat caps add nothing to them.
+        const auto pen = [](const QColor &color, qreal width) {
+            QPen dashed(color, width, Qt::CustomDashLine, Qt::FlatCap);
+            dashed.setDashPattern({ kWirePreviewDash / width, kWirePreviewGap / width });
+            return dashed;
+        };
+        m_wirePreview->setPen(
+                pen(Theme::wireEdgeColor(conductor), kWirePreviewWidth + kWirePreviewEdgeWidth));
+        m_wirePreviewCore->setPen(pen(Theme::conductorColor(conductor), kWirePreviewWidth));
+        m_wirePreviewCore->setLine(line);
+        m_wirePreviewCore->show();
     }
 }
 

@@ -27,6 +27,7 @@
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QFileDialog>
+#include <QFormLayout>
 #include <QGraphicsLineItem>
 #include <QImage>
 #include <QLabel>
@@ -170,6 +171,7 @@ private slots:
     void editorFollowsTheSupply();
     void tripMarkFollowsTheSupply();
     void buildingByHand();
+    void blackWirePreview();
     void tutorialLocksNewThreePhase();
     void printsTheHousePanel();
     void phaseCurrentsInToolbar();
@@ -177,6 +179,8 @@ private slots:
     void noHintOnHalfBuiltPanel();
     void penBreakFromSupplyMenu();
     void supplyMenuOnlyWithDetails();
+    void supplyMenuWhileTripped();
+    void upstreamBreakerCaption();
     void supplyConditionsEndOnTheirOwn();
     void penBreakWithRelays();
     void newClearsPenBreak();
@@ -762,10 +766,10 @@ void TestThreePhase::buildingByHand()
         QCOMPARE(preview->pen().color(), colour);
         if (start == u"d2:3"_s) {
             QVERIFY(saveScreenshot(*window, u"f17-building"_s, u"preview"_s));
-            // On the light theme's canvas the black itself shows, and the light edge wouldn't.
+            // The same on the light theme, where the enclosure is as dark.
             Theme::apply(Theme::Mode::Light);
             QCoreApplication::processEvents();
-            QCOMPARE(preview->pen().color(), Theme::conductorColor(Conductor::L2));
+            QCOMPARE(preview->pen().color(), colour);
             QVERIFY(saveScreenshot(*window, u"f17-building"_s, u"preview-light"_s));
             Theme::apply(Theme::Mode::Dark);
             QCoreApplication::processEvents();
@@ -813,6 +817,59 @@ void TestThreePhase::buildingByHand()
     QCOMPARE(window->undoStack().index(), placed + drawn);
     QVERIFY(!window->undoStack().canRedo());
     QCOMPARE(project.wires(), wires);
+}
+
+// Drawn like the finished black wire, a light edge around the core, in both themes: the canvas is
+// light in one, and the enclosure is dark in both.
+void TestThreePhase::blackWirePreview()
+{
+    clickFileAction("newThreePhaseAction");
+    dropPreset(canvas, palette, u"breaker-3p-c25"_s, at(0, 0, 3));
+    const auto *edge = dynamic_cast<QGraphicsLineItem *>(sceneItem(scene, u"wirePreview"_s));
+    const auto *core = dynamic_cast<QGraphicsLineItem *>(sceneItem(scene, u"wirePreviewCore"_s));
+    QVERIFY(edge && core);
+    QVERIFY(!core->isVisible());
+    // dash lengths are in pen widths
+    const auto dashes = [](const QPen &pen) {
+        QList<qreal> lengths = pen.dashPattern();
+        for (qreal &length : lengths)
+            length *= pen.widthF();
+        return lengths;
+    };
+    clickWireButton();
+    QCOMPARE(wire(u"supply:L2"_s, u"d1:3"_s), Conductor::L2);
+    const QPointF aboveEnclosure = supplyRect().topRight() + QPointF(90, 10);
+    const QPointF underRail = scene->slotRect(0, 5, 1).bottomLeft() + QPointF(0, 15);
+    const QPointF onRail = scene->slotRect(0, 7, 1).center();
+    for (const auto &[theme, tag] : { std::pair{ Theme::Mode::Dark, u"dark"_s },
+                                      std::pair{ Theme::Mode::Light, u"light"_s } }) {
+        Theme::apply(theme);
+        QCoreApplication::processEvents();
+        for (const auto &[start, cursor, place] :
+             { std::tuple{ u"supply:L2"_s, aboveEnclosure, u"canvas"_s },
+               std::tuple{ u"d1:4"_s, underRail, u"interior"_s },
+               std::tuple{ u"d1:3"_s, onRail, u"rail"_s } }) {
+            clickTerminal(start);
+            QTest::mouseMove(canvas->viewport(), viewportPoint(canvas, cursor));
+            QVERIFY2(edge->isVisible() && core->isVisible(), qPrintable(place));
+            QVERIFY2(edge->line().length() > 25, qPrintable(place));
+            QCOMPARE(core->line(), edge->line());
+            QCOMPARE(edge->pen().color(), Theme::wireEdgeColor(Conductor::L2));
+            QCOMPARE(core->pen().color(), Theme::conductorColor(Conductor::L2));
+            QVERIFY(edge->pen().widthF() > core->pen().widthF());
+            QCOMPARE(dashes(edge->pen()), dashes(core->pen()));
+            QCOMPARE(edge->pen().capStyle(), Qt::FlatCap); // a wider pen's other caps are longer
+            QCOMPARE(core->pen().capStyle(), Qt::FlatCap);
+            QVERIFY(settledScreenshot(u"f17-black-preview"_s, place + u'-' + tag));
+            QTest::keyClick(window.get(), Qt::Key_Escape);
+            QVERIFY(!edge->isVisible() && !core->isVisible());
+        }
+    }
+    // Any other wire has only the line of its colour.
+    clickTerminal(u"d1:5"_s);
+    QTest::mouseMove(canvas->viewport(), viewportPoint(canvas, aboveEnclosure));
+    QVERIFY(edge->isVisible() && !core->isVisible());
+    QCOMPARE(edge->pen().color(), Theme::conductorColor(Conductor::L));
 }
 
 void TestThreePhase::tutorialLocksNewThreePhase()
@@ -1128,6 +1185,57 @@ void TestThreePhase::supplyMenuOnlyWithDetails()
     QTest::keyClick(named<QMenu>("deviceContextMenu"), Qt::Key_Escape);
     clickMenuAction("settingsMenu", "engineeringDetailsAction");
     QCOMPARE(openSupplyMenu(), QStringList());
+}
+
+// The menu doesn't reset the breaker at the meter, and a left click still does.
+void TestThreePhase::supplyMenuWhileTripped()
+{
+    clickMenuAction("settingsMenu", "engineeringDetailsAction");
+    clickFileAction("newThreePhaseAction");
+    const Simulation &live = window->simulation();
+    clickWireButton();
+    wire(u"supply:L1"_s, u"supply:L2"_s);
+    clickWireButton();
+    QCOMPARE(live.tripCause(SupplyBreakerId), TripCause::ShortCircuit);
+    QCOMPARE(openSupplyMenu(), QStringList{ u"PEN break"_s });
+    QCOMPARE(live.tripCause(SupplyBreakerId), TripCause::ShortCircuit);
+    QVERIFY(settledScreenshot(u"f17-pen"_s, u"tripped-menu"_s));
+    QTest::keyClick(named<QMenu>("deviceContextMenu"), Qt::Key_Escape);
+    QTest::keyClick(window.get(), Qt::Key_Z, Qt::ControlModifier);
+    QVERIFY(window->project().wires().isEmpty());
+    QCOMPARE(live.tripCause(SupplyBreakerId), TripCause::ShortCircuit);
+    clickSupply({ 45, 5 });
+    QCOMPARE(live.tripCause(SupplyBreakerId), TripCause::None);
+}
+
+void TestThreePhase::upstreamBreakerCaption()
+{
+    clickMenuAction("settingsMenu", "engineeringDetailsAction");
+    const auto caption = [this] {
+        const auto *form = named<QWidget>("supplyBox")->findChild<QFormLayout *>();
+        return qobject_cast<QLabel *>(
+                       form->labelForField(named<QComboBox>("upstreamCurveCombo")->parentWidget()))
+                ->text();
+    };
+    for (const auto &[action, tag, single, three] :
+         { std::tuple{ "languageAction_ru", u"ru"_s, u"Автомат в этажном щите"_s,
+                       u"Автомат у счётчика"_s },
+           std::tuple{ "languageAction_kk", u"kk"_s, u"Қабат қалқанындағы автомат"_s,
+                       u"Есептегіш жанындағы автомат"_s },
+           std::tuple{ "languageAction_en", u"en"_s, u"Upstream breaker"_s,
+                       u"Breaker at the meter"_s } }) {
+        clickMenuAction("languageMenu", action);
+        clickFileAction("newAction");
+        clickSupply({ 45, 5 });
+        QCOMPARE(caption(), single);
+        clickFileAction("newThreePhaseAction");
+        clickSupply({ 45, 5 });
+        QCOMPARE(caption(), three);
+        QVERIFY(settledScreenshot(u"f17-upstream"_s, tag));
+    }
+    // It follows the language while the supply is selected.
+    clickMenuAction("languageMenu", "languageAction_ru");
+    QCOMPARE(caption(), u"Автомат у счётчика"_s);
 }
 
 // The live cases, a surge and a trip of the breaker at the meter are all the supply's.

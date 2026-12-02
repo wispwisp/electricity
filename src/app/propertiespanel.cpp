@@ -450,7 +450,6 @@ void PropertiesPanel::retranslate()
     m_supplyVoltage->setSuffix(tr(" V"));
     m_loopImpedanceCaption->setText(tr("Loop impedance"));
     m_loopImpedance->setSuffix(tr(" \u03a9"));
-    m_upstreamCaption->setText(tr("Upstream breaker"));
     m_loadEngineeringTitle->setText(tr("Engineering"));
     m_powerFactorCaption->setText(tr("cos \u03c6"));
     m_faultResistanceCaption->setText(tr("Fault resistance"));
@@ -670,6 +669,11 @@ void PropertiesPanel::refresh()
         const QSignalBlocker impedanceBlocker(m_loopImpedance);
         const QSignalBlocker curveBlocker(m_upstreamCurve);
         const QSignalBlocker ratingBlocker(m_upstreamRating);
+        // Two statements: lupdate would give the tr() of one the other's context.
+        m_upstreamCaption->setText(tr("Upstream breaker"));
+        if (m_project.threePhase())
+            m_upstreamCaption->setText(
+                    QCoreApplication::translate("EventText", "Breaker at the meter"));
         m_supplyVoltage->setValue(int(settings.voltage));
         m_loopImpedance->setValue(settings.impedance);
         m_upstreamCurve->clear();

@@ -274,6 +274,7 @@ private:
     bool m_moving = false; // the press has moved beyond the start drag distance
     QGraphicsEllipseItem *m_terminalHighlight;
     QGraphicsLineItem *m_wirePreview;
+    QGraphicsLineItem *m_wirePreviewCore; // the black on an L2 wire's, whose own line is the edge
     bool m_wireMode = false;
     double m_wireSection = 2.5; // mm², the toolbar default
     QString m_wireStart;
