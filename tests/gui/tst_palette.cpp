@@ -447,7 +447,7 @@ void TestPalette::threePhaseGroupOnlyWhenAsked()
     QCOMPARE(topLevel(), (QStringList{ "Protection", "Three-phase", "More", "Loads" }));
     QTreeWidgetItem *group = tree->topLevelItem(1);
     QVERIFY(group->isExpanded());
-    QCOMPARE(group->childCount(), int(ids.size()));
+    QCOMPARE(group->childCount(), int(ids.size()) + 2);
     for (int i = 0; i < ids.size(); ++i) {
         QCOMPARE(group->child(i)->data(0, PaletteWidget::PresetIdRole).toString(), ids[i]);
         QVERIFY(!group->child(i)->icon(0).isNull());

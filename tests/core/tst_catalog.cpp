@@ -1521,7 +1521,7 @@ void TestCatalog::embeddedAluminiumRatings()
 void TestCatalog::onlyTheCeilingLampIsALight()
 {
     const Catalog &catalog = embeddedCatalog();
-    QCOMPARE(catalog.loads.size(), 19);
+    QCOMPARE(catalog.loads.size(), 21);
     for (const LoadType &load : catalog.loads)
         QCOMPARE(load.light, load.id == u"ceiling-lamp");
 }

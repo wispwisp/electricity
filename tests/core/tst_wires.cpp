@@ -145,6 +145,12 @@ void TestWires::phaseColoursFollowThePanel()
     draw(u"d2:2"_s, u"d3:3"_s, Conductor::L2);
     draw(u"d3:N2"_s, u"nbar:1"_s, Conductor::N);
     QCOMPARE(project.conductorFor(u"d1:5"_s, u"d3:5"_s), Conductor::L); // nothing on either
+    // drawn the other way round: the second end knows its phase, the first has none
+    QCOMPARE(project.conductorFor(u"d1:5"_s, u"d1:3"_s), Conductor::L2);
+    // a generic L wire first, an L1 wire second: only the phase tells
+    QVERIFY(!project.addWire(Wire{ {}, u"d1:6"_s, u"d3:6"_s, 6, Conductor::L }).isEmpty());
+    QVERIFY(!project.addWire(Wire{ {}, u"d1:6"_s, u"d3:5"_s, 6, Conductor::L1 }).isEmpty());
+    QCOMPARE(project.conductorFor(u"d1:6"_s, u"d1:5"_s), Conductor::L1);
     QVERIFY(!project.addWire(Wire{ {}, u"d3:2"_s, u"d4:1"_s, 6, Conductor::L1 }).isEmpty());
     draw(u"d4:1"_s, u"d5:1"_s, Conductor::L1); // a jumper takes the phase wire on it
     QCOMPARE(project.conductorFor(u"d4:2"_s, u"l1:L"_s), Conductor::L);
@@ -212,6 +218,8 @@ void TestWires::housePanelIsValid()
     QCOMPARE(conductor(u"d6:4"_s, u"l11:L2"_s), Conductor::L2);
     QCOMPARE(conductor(u"d6:6"_s, u"l11:L3"_s), Conductor::L3);
     QCOMPARE(housePanelOn().size(), 12);
+    for (const QString &id : housePanelOn())
+        QVERIFY2(project.device(id) || project.load(id), qPrintable(id));
 }
 
 // The simulation still knows only L; a three-phase load must not crash it or its readers.
