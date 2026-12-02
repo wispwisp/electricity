@@ -7,6 +7,7 @@
 #include "app/palettewidget.h"
 #include "app/sceneitems.h"
 #include "app/settings.h"
+#include "app/svgpixmap.h"
 #include "app/theme.h"
 #include "core/catalog.h"
 #include "core/project.h"
@@ -24,6 +25,7 @@
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QFileDialog>
+#include <QGraphicsLineItem>
 #include <QImage>
 #include <QLineEdit>
 #include <QMap>
@@ -31,6 +33,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPainter>
+#include <QPen>
 #include <QSettings>
 #include <QStatusBar>
 #include <QTemporaryDir>
@@ -131,6 +134,7 @@ private slots:
     void initTestCase();
     void init();
     void cleanup();
+    void supplyPictureShowsTheBlackLead();
     void newThreePhasePanel();
     void openSwitchesSupplyBothWays();
     void editorFollowsTheSupply();
@@ -198,13 +202,14 @@ void TestThreePhase::init()
     QVERIFY(palette);
 }
 
-// Also when a test fails midway, the next one starts in English, with the details off.
+// Also when a test fails midway, the next one starts in English, in the dark theme, details off.
 void TestThreePhase::cleanup()
 {
     window.reset();
     folder.reset();
     Settings::saveEngineeringDetails(false);
     installLanguage(Language::English);
+    Theme::apply(Theme::Mode::Dark);
 }
 
 void TestThreePhase::clickMenuAction(const char *menuName, const char *actionName)
@@ -310,6 +315,45 @@ Conductor TestThreePhase::wire(const QString &from, const QString &to)
 QPoint TestThreePhase::at(int row, int module, int modules) const
 {
     return viewportPoint(canvas, scene->slotRect(row, module, modules).center());
+}
+
+// The L2 lead, half way between the cable and its terminal: a light edge, the black core and the
+// other light edge, with none of them under the L1 lead above it.
+void TestThreePhase::supplyPictureShowsTheBlackLead()
+{
+    const QString path = picturePath(u"supply-3p.svg"_s);
+    for (const auto &[palette, theme] : { std::pair{ Theme::darkPalette(), u"dark"_s },
+                                          std::pair{ Theme::lightPalette(), u"light"_s } }) {
+        for (const int height : { 32, 460 }) {
+            const QPixmap picture = svgPixmap(path, height);
+            QPixmap shown(picture.size() + QSize(16, 16));
+            shown.fill(palette.color(QPalette::Window));
+            QPainter painter(&shown);
+            painter.drawPixmap(8, 8, picture);
+            painter.end();
+            QVERIFY(saveScreenshot(shown, u"f17-supply-picture"_s,
+                                   u"%1-%2"_s.arg(theme).arg(height)));
+        }
+    }
+    const QImage image = svgPixmap(path, 460).toImage(); // 10 pixels per unit
+    const QColor edge = Theme::wireEdgeColor(Conductor::L2);
+    const QColor core = Theme::conductorColor(Conductor::L2);
+    QList<int> cores;
+    QList<int> edges;
+    for (int y = 100; y < 190; ++y) { // between the cable and the block
+        const QColor colour = image.pixelColor(340, y);
+        if (colour.alpha() < 255)
+            continue;
+        if (colourDistance(colour, edge) <= 12)
+            edges << y;
+        else if (!edges.isEmpty() && colourDistance(colour, core) <= 12)
+            cores << y;
+    }
+    QVERIFY(cores.size() >= 15);
+    const auto above = std::ranges::count_if(edges, [&](int y) { return y < cores.first(); });
+    const auto below = std::ranges::count_if(edges, [&](int y) { return y > cores.last(); });
+    QVERIFY2(above >= 4, qPrintable(QString::number(above)));
+    QVERIFY2(below >= 4, qPrintable(QString::number(below)));
 }
 
 // Scenario step 1.
@@ -540,10 +584,29 @@ void TestThreePhase::buildingByHand()
     // A line on L2: black up to its breaker, and the cable to the lamp brown.
     QCOMPARE(wire(u"d2:4"_s, u"d3:1"_s), Conductor::L2);
     QCOMPARE(wire(u"d3:2"_s, u"l1:L"_s), Conductor::L);
-    clickTerminal(u"d2:3"_s); // the preview of one more black wire
-    QTest::mouseMove(canvas->viewport(), at(0, 8, 1));
-    QVERIFY(saveScreenshot(*window, u"f17-building"_s, u"preview"_s));
-    QTest::keyClick(window.get(), Qt::Key_Escape);
+    // The preview has the wire's colour, and a black wire's its light edge's.
+    const auto *preview = dynamic_cast<QGraphicsLineItem *>(sceneItem(scene, u"wirePreview"_s));
+    QVERIFY(preview);
+    int module = 6;
+    for (const auto &[start, colour] :
+         { std::pair{ u"d2:1"_s, Theme::conductorColor(Conductor::L1) },
+           std::pair{ u"d2:5"_s, Theme::conductorColor(Conductor::L3) },
+           std::pair{ u"d2:3"_s, Theme::wireEdgeColor(Conductor::L2) } }) {
+        clickTerminal(start);
+        // Another place each time, as a move to where the pointer already is does nothing.
+        QTest::mouseMove(canvas->viewport(), at(0, module++, 1));
+        QVERIFY2(preview->isVisible() && preview->line().length() > 50, qPrintable(start));
+        QCOMPARE(preview->pen().color(), colour);
+        if (start == u"d2:3"_s) {
+            QVERIFY(saveScreenshot(*window, u"f17-building"_s, u"preview"_s));
+            Theme::apply(Theme::Mode::Light);
+            QCoreApplication::processEvents();
+            QVERIFY(saveScreenshot(*window, u"f17-building"_s, u"preview-light"_s));
+            Theme::apply(Theme::Mode::Dark);
+            QCoreApplication::processEvents();
+        }
+        QTest::keyClick(window.get(), Qt::Key_Escape);
+    }
     clickWireButton();
     QVERIFY(!scene->isWireMode());
 
@@ -572,13 +635,17 @@ void TestThreePhase::buildingByHand()
     canvas->fitToPanel();
 
     const QList<Wire> wires = project.wires();
-    QCOMPARE(wires.size(), 10);
-    while (window->undoStack().index() > placed)
+    constexpr int drawn = 10;
+    QCOMPARE(wires.size(), drawn);
+    for (int i = 0; i < drawn; ++i)
         QTest::keyClick(window.get(), Qt::Key_Z, Qt::ControlModifier);
+    QCOMPARE(window->undoStack().index(), placed);
     QVERIFY(project.wires().isEmpty());
     QCOMPARE(project.loads().size(), 1);
-    while (window->undoStack().canRedo())
+    for (int i = 0; i < drawn; ++i)
         QTest::keyClick(window.get(), Qt::Key_Z, Qt::ControlModifier | Qt::ShiftModifier);
+    QCOMPARE(window->undoStack().index(), placed + drawn);
+    QVERIFY(!window->undoStack().canRedo());
     QCOMPARE(project.wires(), wires);
 }
 

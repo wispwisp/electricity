@@ -206,6 +206,7 @@ public:
     [[nodiscard]] bool threePhase() const;
     // Takes the supply type and its default settings; false, nothing changed, if the id is unknown
     // or the project has devices, loads or wires. One changed() if the type differs.
+    // No enclosureChanged(), which the scene redraws the supply on: for a project not yet shown.
     bool setSupply(const QString &supplyId);
     [[nodiscard]] const SupplySettings &supplySettings() const;
     // 230 V, 0.4 Ω, the catalog supply's breaker

@@ -769,8 +769,12 @@ void MainWindow::newProject(bool threePhase)
         return;
     Project project(m_project->catalog());
     if (threePhase) {
-        project.setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId));
-        project.setEnclosure(QString::fromLatin1(Project::ThreePhaseEnclosureId));
+        [[maybe_unused]] const bool supplied
+                = project.setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId));
+        Q_ASSERT(supplied);
+        [[maybe_unused]] const bool enclosed
+                = project.setEnclosure(QString::fromLatin1(Project::ThreePhaseEnclosureId));
+        Q_ASSERT(enclosed);
     }
     takeOver(project, {}, QString());
 }

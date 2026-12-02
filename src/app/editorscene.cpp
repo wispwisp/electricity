@@ -843,8 +843,10 @@ void EditorScene::updateWireOverlays()
         const Conductor conductor = m_project.threePhase()
                 ? m_project.endConductor(m_wireStart).value_or(role.value_or(Conductor::L))
                 : role.value_or(Conductor::L);
-        m_wirePreview->setPen(
-                QPen(Theme::conductorColor(conductor), kWirePreviewWidth, Qt::DashLine));
+        // A thin black line wouldn't show on the dark theme.
+        const QColor color = conductor == Conductor::L2 ? Theme::wireEdgeColor(conductor)
+                                                        : Theme::conductorColor(conductor);
+        m_wirePreview->setPen(QPen(color, kWirePreviewWidth, Qt::DashLine));
         m_wirePreview->setLine(QLineF(terminalPos(m_wireStart), m_wireCursor));
     }
 }
