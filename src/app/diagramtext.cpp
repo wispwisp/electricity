@@ -215,6 +215,12 @@ QString warningText(const Project &project, const Diagram &diagram, const Diagra
         return feederName(project, warning.objects.value(0)) + u": "_s
                 + DiagramText::tr("L on the N terminal of %1")
                           .arg(project.designation(warning.objects.value(1)));
+    case Kind::PhasesJoined:
+    case Kind::BetweenPhases:
+    case Kind::RelaySkipped:
+    case Kind::MissingPhase:
+    case Kind::CannotMerge:
+        break;
     }
     return {};
 }
