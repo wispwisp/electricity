@@ -89,7 +89,8 @@ public:
     [[nodiscard]] QString selectedLoadId() const;
     [[nodiscard]] bool isEnclosureSelected() const;
     [[nodiscard]] bool isSupplySelected() const;
-    // Off also deselects the supply.
+    // Off also deselects the supply. On, a right-click on a three-phase one shows a menu that
+    // breaks or restores the PEN.
     void setSupplySelectable(bool selectable);
     // Selects the device, busbar, wire, load or (while selectable) the supply with this id, alone;
     // any other id leaves the selection as it is.
@@ -266,6 +267,7 @@ private:
     QAction *m_earthFaultAction;
     QAction *m_removeFaultAction;
     QAction *m_replaceAction;
+    QAction *m_penAction; // breaks the PEN, or restores it while broken
     QString m_menuLoadId; // the load whose menu is open, the fault actions' target
     QMenu *m_contextMenu = nullptr;
     QPoint m_pressScreenPos;

@@ -3,6 +3,7 @@
 
 #include "app/actiongate.h"
 #include "app/canvasview.h"
+#include "app/currenttext.h"
 #include "app/diagrampanel.h"
 #include "app/editcommands.h"
 #include "app/editorscene.h"
@@ -21,6 +22,7 @@
 #include "app/tutorialcontroller.h"
 #include "app/tutorialpanel.h"
 #include "core/catalog.h"
+#include "core/diagram.h"
 #include "core/project.h"
 #include "core/projectfile.h"
 #include "core/simulation.h"
@@ -37,6 +39,7 @@
 #include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
@@ -78,6 +81,17 @@ SimulationEvent::Kind condition(const SimulationEvent &event)
         return event.ends;
     return event.kind == Kind::Overheating ? Kind::Overloaded : event.kind;
 }
+
+// The theme's own colour without one.
+void setTextColor(QLabel *label, const std::optional<QColor> &color)
+{
+    QPalette palette;
+    if (color) {
+        palette = label->palette();
+        palette.setColor(QPalette::WindowText, *color);
+    }
+    label->setPalette(palette);
+}
 } // namespace
 
 bool startsMaximized(const QSize &availableScreenSize)
@@ -94,6 +108,8 @@ MainWindow::MainWindow(QWidget *parent)
 
     m_project = new Project(embeddedCatalog(), this);
     m_undoStack = new QUndoStack(this);
+    // Before the scene's own connections, so that the solve after a change finds the new rating.
+    connect(m_project, &Project::changed, this, &MainWindow::traceBalance);
     m_scene = new EditorScene(*m_project, *m_undoStack, this);
     auto *canvas = new CanvasView(m_scene, this);
     canvas->setObjectName(QStringLiteral("canvasView"));
@@ -401,6 +417,21 @@ MainWindow::MainWindow(QWidget *parent)
     m_supplyLabel->setObjectName(QStringLiteral("supplyVoltageLabel"));
     m_supplyLabel->setForegroundRole(QPalette::WindowText); // a toolbar would draw it as ButtonText
     m_simulationToolBar->addWidget(m_supplyLabel);
+    auto *supplyCurrents = new QWidget(this);
+    auto *currentsLayout = new QHBoxLayout(supplyCurrents);
+    currentsLayout->setContentsMargins(12, 0, 12, 0); // no higher than the toolbar without them
+    currentsLayout->setSpacing(12);
+    for (const auto &[conductor, name] : { std::pair{ Conductor::L1, "phaseCurrentL1" },
+                                           std::pair{ Conductor::L2, "phaseCurrentL2" },
+                                           std::pair{ Conductor::L3, "phaseCurrentL3" },
+                                           std::pair{ Conductor::N, "neutralCurrent" } }) {
+        auto *label = new QLabel(supplyCurrents);
+        label->setObjectName(QLatin1String(name));
+        label->setForegroundRole(QPalette::WindowText);
+        currentsLayout->addWidget(label);
+        m_supplyCurrents.insert(conductor, label);
+    }
+    m_supplyCurrentsAction = m_simulationToolBar->addWidget(supplyCurrents);
     m_surgeAction = m_simulationToolBar->addAction(QString());
     m_surgeAction->setObjectName(QStringLiteral("surgeAction"));
     m_surgeAction->setIcon(svgIcon(QStringLiteral(":/svg/ui/surge.svg"), 24));
@@ -706,27 +737,53 @@ void MainWindow::onEvent(const SimulationEvent &event)
 
 void MainWindow::updateSupply()
 {
-    m_supplyLabel->setText(tr("Supply %1 V").arg(std::lround(simulation().supplyVoltage())));
-    QPalette palette = m_supplyLabel->palette();
-    if (simulation().isSurging())
-        palette.setColor(QPalette::WindowText, Qt::red);
-    else
-        palette = QPalette();
-    m_supplyLabel->setPalette(palette);
-    m_surgeAction->setChecked(simulation().isSurging());
+    const Simulation &live = simulation();
+    QString text = tr("Supply %1 V").arg(std::lround(live.supplyVoltage()));
+    if (live.isPenBroken()) {
+        QStringList phases;
+        for (Conductor phase : Phases)
+            phases << phaseName(phase) + u' '
+                            + QCoreApplication::translate("ResultsPanel", "%1 V")
+                                      .arg(std::lround(live.supplyPhaseVoltage(phase)));
+        text = phases.join(QStringLiteral("  "));
+    }
+    m_supplyLabel->setText(text);
+    setTextColor(m_supplyLabel, live.isSurging() ? std::optional<QColor>(Qt::red) : std::nullopt);
+    m_surgeAction->setChecked(live.isSurging());
+
+    m_supplyCurrentsAction->setVisible(m_project->threePhase());
+    if (!m_project->threePhase())
+        return;
+    for (const auto &[conductor, label] : std::as_const(m_supplyCurrents).asKeyValueRange()) {
+        const double current = live.supplyCurrent(conductor);
+        label->setText(conductorLetter(conductor) + u' ' + currentText(current));
+        const bool over = isPhase(conductor) && current > m_mainRating;
+        setTextColor(label, over ? std::optional(Theme::overloadedColor()) : std::nullopt);
+    }
 }
 
-// The newest condition with a text whose object still exists, else "Ready".
+void MainWindow::traceBalance()
+{
+    m_imbalance.reset();
+    if (!m_project->threePhase())
+        return;
+    const Diagram diagram = traceDiagram(*m_project);
+    m_imbalance = phaseImbalance(diagram);
+    m_mainRating = mainRating(*m_project, diagram);
+}
+
+// The newest condition whose object still exists, else the balance hint, else "Ready".
 void MainWindow::showIdleText()
 {
-    QString text = tr("Ready");
+    QString text = m_imbalance
+            ? tr("%1 has the most connected. Move a line to %2.")
+                      .arg(phaseName(m_imbalance->first), phaseName(m_imbalance->second))
+            : tr("Ready");
     for (const auto &condition : std::views::reverse(std::as_const(m_conditions))) {
         const QString id = condition.id;
-        const QString started = eventText(*m_project, condition);
-        if (!started.isEmpty()
-            && (id == SupplyBreakerId || m_project->device(id) || m_project->wire(id)
-                || m_project->load(id))) {
-            text = started;
+        if (id == SupplyBreakerId || m_project->device(id) || m_project->wire(id)
+            || m_project->load(id)) {
+            text = eventText(*m_project, condition);
             break;
         }
     }

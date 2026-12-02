@@ -750,7 +750,8 @@ void TstTutorial::otherKindsAreNotNow_data()
                                       { "editWire", UKind::EditWire },
                                       { "editEnclosure", UKind::EditEnclosure },
                                       { "pressTest", UKind::PressTest },
-                                      { "surge", UKind::Surge } })
+                                      { "surge", UKind::Surge },
+                                      { "setPenBreak", UKind::SetPenBreak } })
         QTest::newRow(name) << kind;
 }
 

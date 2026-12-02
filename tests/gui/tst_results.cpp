@@ -154,6 +154,9 @@ private slots:
     void goneLoadsLineKeepsItsName();
     void clickOnGoneObjectKeepsTheSelection();
     void penBreakLeavesNoEmptyLines();
+    void penBreakTexts();
+    void meterBreakerTexts();
+    void threePhaseSupplyRows();
 
 private:
     void frame();
@@ -970,15 +973,118 @@ void TestResults::penBreakLeavesNoEmptyLines()
 
     QVERIFY(live.setPenBroken(true));
     QVERIFY(live.isBurned(u"l6"));
+    QCoreApplication::sendPostedEvents(); // the toolbar's new layout
     QVERIFY(saveScreenshot(*window, "f17-pen-lines", "broken"));
     QVERIFY(noEmptyLines());
     const QString status = window->statusBar()->currentMessage();
-    QVERIFY2(QRegularExpression(u"^TV burned out at \\d+ V$"_s).match(status).hasMatch(),
+    QVERIFY2(QRegularExpression(u"^Metal cases carry \\d+ V$"_s).match(status).hasMatch(),
              qPrintable(status));
     QCOMPARE(log->findItems(status, Qt::MatchExactly).size(), 1);
+    QCOMPARE(log->findItems(u"^TV burned out at \\d+ V$"_s, Qt::MatchRegularExpression).size(), 1);
     QVERIFY(live.setPenBroken(false));
     QVERIFY(saveScreenshot(*window, "f17-pen-lines", "restored"));
     QVERIFY(noEmptyLines());
+}
+
+void TestResults::penBreakTexts()
+{
+    addHousePanel(*project, false);
+    for (const QString &id : housePanelOn())
+        QVERIFY2(simulation->setOn(id, true), qPrintable(id));
+    Log log(*project, *simulation);
+    QVERIFY(simulation->setPenBroken(true));
+    QVERIFY(simulation->setPenBroken(false));
+    const qsizetype live = log.find(SimulationEvent::Kind::LiveCases, u"supply"_s);
+    QVERIFY(live >= 0);
+    const SimulationEvent &event = log.entry(live).event;
+    const QString volts = QString::number(std::lround(event.voltage));
+
+    struct Texts
+    {
+        Language language;
+        QString broken, live, restored, safe;
+    };
+    for (const Texts &texts :
+         { Texts{ Language::English, u"PEN broken"_s, u"Metal cases carry %1 V"_s,
+                  u"PEN restored"_s, u"Metal cases are safe again"_s },
+           Texts{ Language::Russian, u"Обрыв PEN"_s, u"На металлических корпусах %1 В"_s,
+                  u"PEN восстановлен"_s, u"Металлические корпуса снова безопасны"_s },
+           Texts{ Language::Kazakh, u"PEN үзілді"_s, u"Металл корпустарда %1 В"_s,
+                  u"PEN қалпына келтірілді"_s, u"Металл корпустар қайтадан қауіпсіз"_s } }) {
+        installLanguage(texts.language);
+        const QStringList lines = log.texts();
+        QCOMPARE(lines.size(), 5); // the TV's line is the second
+        QCOMPARE(lines[0], texts.broken);
+        QCOMPARE(lines[2], texts.live.arg(volts));
+        QCOMPARE(eventText(*project, event), texts.live.arg(volts));
+        QCOMPARE(lines[3], texts.restored);
+        QCOMPARE(lines[4], texts.safe);
+    }
+}
+
+// A house has no stairwell, so the breaker upstream is the one at the meter.
+void TestResults::meterBreakerTexts()
+{
+    QVERIFY(project->setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    Log log(*project, *simulation);
+    const QString bare = addWire(*project, u"supply:L1"_s, u"supply:N"_s, 0.3, 2.5);
+    QCOMPARE(simulation->tripCause(SupplyBreakerId), TripCause::ShortCircuit);
+    const qsizetype trip = log.find(SimulationEvent::Kind::Tripped, u"supply"_s);
+    QVERIFY(trip >= 0);
+    const QRegularExpression tripped(u"^Breaker at the meter tripped: short circuit, .+ on C32$"_s);
+    QVERIFY2(tripped.match(log.text(trip)).hasMatch(), qPrintable(log.text(trip)));
+    QCOMPARE(eventText(*project, log.entry(trip).event), log.text(trip));
+    QVERIFY(project->removeWire(bare));
+    QVERIFY(simulation->resetSupplyBreaker());
+    QCOMPARE(log.last(), u"Breaker at the meter reset"_s);
+    installLanguage(Language::Russian);
+    QVERIFY2(log.last().startsWith(u"Автомат у счётчика"_s), qPrintable(log.last()));
+    installLanguage(Language::Kazakh);
+    QVERIFY2(log.last().startsWith(u"Есептегіш жанындағы автомат"_s), qPrintable(log.last()));
+}
+
+void TestResults::threePhaseSupplyRows()
+{
+    createWindow();
+    addHousePanel(window->project(), false);
+    turnDetailsOn();
+    for (const QString &id : housePanelOn())
+        QVERIFY2(window->simulation().setOn(id, true), qPrintable(id));
+    clickTab(1);
+    auto *table = named<QTableWidget>("currentsTable");
+    const auto firstRows = [table](int column) {
+        QStringList texts;
+        for (int row = 0; row < 4; ++row)
+            texts << table->item(row, column)->text();
+        return texts;
+    };
+    QCOMPARE(rowOf(table, u"supply"_s), -1);
+    QCOMPARE(firstRows(0),
+             (QStringList{ u"Supply L1"_s, u"Supply L2"_s, u"Supply L3"_s, u"Supply N"_s }));
+    QCOMPARE(firstRows(2), (QStringList{ u"C32"_s, u"C32"_s, u"C32"_s, QString() }));
+    const Simulation &live = window->simulation();
+    QCOMPARE(firstRows(1),
+             (QStringList{ currentText(live.supplyCurrent(Conductor::L1)),
+                           currentText(live.supplyCurrent(Conductor::L2)),
+                           currentText(live.supplyCurrent(Conductor::L3)),
+                           currentText(live.supplyCurrent(Conductor::N)) }));
+    QCOMPARE(firstRows(5), (QStringList{ u"on"_s, u"on"_s, u"on"_s, QString() }));
+    QCoreApplication::sendPostedEvents(); // the toolbar's new layout
+    QVERIFY(saveScreenshot(*window, "f17-supply-rows", "en"));
+
+    // Each selects the supply, as the single-phase row does.
+    for (int row = 0; row < 4; ++row) {
+        scene->select(u"d5"_s);
+        QVERIFY(!scene->isSupplySelected());
+        clickRow(table, row);
+        QVERIFY2(scene->isSupplySelected(), qPrintable(QString::number(row)));
+    }
+
+    switchLanguage("languageAction_ru");
+    QCOMPARE(firstRows(0), (QStringList{ u"Ввод L1"_s, u"Ввод L2"_s, u"Ввод L3"_s, u"Ввод N"_s }));
+    switchLanguage("languageAction_kk");
+    QCOMPARE(firstRows(0),
+             (QStringList{ u"Кіріс L1"_s, u"Кіріс L2"_s, u"Кіріс L3"_s, u"Кіріс N"_s }));
 }
 
 QTEST_MAIN(TestResults)

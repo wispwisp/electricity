@@ -5,7 +5,11 @@
 
 #include <QList>
 #include <QMainWindow>
+#include <QMap>
 #include <QSize>
+
+#include <optional>
+#include <utility>
 
 class ActionGate;
 class EditorScene;
@@ -60,8 +64,11 @@ private:
     void retranslateUi();
     void onEvent(const SimulationEvent &event);
     void showIdleText();
-    // The supply readout and the surge button follow the simulation.
+    // The supply readout, a three-phase supply's currents and the surge button follow the
+    // simulation.
     void updateSupply();
+    // What a three-phase project's diagram says: its main breaker's rating and the balance hint.
+    void traceBalance();
     // False if the user cancelled, or chose Save and it did not happen.
     bool maybeSave();
     // A three-phase one has the L1 L2 L3 N PE supply and the 24-module enclosure.
@@ -129,6 +136,8 @@ private:
     QLabel *m_timeLabel = nullptr;
     QAction *m_pauseAction = nullptr;
     QLabel *m_supplyLabel = nullptr;
+    QAction *m_supplyCurrentsAction = nullptr;  // hides the labels in a single-phase project
+    QMap<Conductor, QLabel *> m_supplyCurrents; // L1, L2, L3 and N
     QAction *m_surgeAction = nullptr;
     QTimer *m_simulationTimer = nullptr;
     int m_speed = 0; // simulated seconds per second
@@ -145,6 +154,9 @@ private:
     QAction *m_tutorialAction = nullptr;
     QDockWidget *m_tutorialDock = nullptr;
     TutorialController *m_tutorial = nullptr;
+    // The busiest and the quietest phase, if the balance hint is due.
+    std::optional<std::pair<Conductor, Conductor>> m_imbalance;
+    double m_mainRating = 0;             // A; of a three-phase project
     QString m_idleText;                  // the one shown last
     QList<SimulationEvent> m_conditions; // active, the newest last
     QString m_filePath;

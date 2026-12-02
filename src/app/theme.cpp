@@ -88,8 +88,8 @@ void apply(Mode mode)
 {
     if (QApplication::style()->name().compare(QStringLiteral("fusion"), Qt::CaseInsensitive) != 0)
         QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+    appliedMode = mode; // first, for what asks for it on the palette's change
     QApplication::setPalette(mode == Mode::Light ? lightPalette() : darkPalette());
-    appliedMode = mode;
 }
 
 Mode currentMode()

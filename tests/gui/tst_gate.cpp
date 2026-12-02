@@ -20,6 +20,7 @@
 #include <QComboBox>
 #include <QDir>
 #include <QFileInfo>
+#include <QLabel>
 #include <QMenu>
 #include <QStatusBar>
 #include <QTest>
@@ -115,6 +116,7 @@ private slots:
     void deleteAsks_data();
     void deleteAsks();
     void surgeAsks();
+    void penBreakAsks();
     void fileAndUndoAsk_data();
     void fileAndUndoAsk();
     void openRecentAsks();
@@ -784,6 +786,44 @@ void TestGate::surgeAsks()
     clickToolButton("simulationToolBar", "surgeAction");
     QVERIFY(window->simulation().isSurging());
     QVERIFY(named<QAction>("surgeAction")->isChecked());
+}
+
+void TestGate::penBreakAsks()
+{
+    named<QAction>("newThreePhaseAction")->trigger();
+    named<QAction>("engineeringDetailsAction")->setChecked(true);
+    window->setActionGate(&gate);
+    gate.answer = QStringLiteral("refused");
+    Simulation &simulation = window->simulation();
+    const QPoint supply = onItem(QStringLiteral("supply"),
+                                 sceneItem(scene, QStringLiteral("supply"))->boundingRect());
+    const auto choose = [&] {
+        QTest::mouseClick(canvas->viewport(), Qt::RightButton, {}, supply);
+        auto *menu = named<QMenu>("deviceContextMenu");
+        QVERIFY(menu && menu->isVisible());
+        // By keyboard: the menu ignores a click where the last time's was.
+        QTest::keyClick(menu, Qt::Key_Down);
+        QTest::keyClick(menu, Qt::Key_Return);
+    };
+    choose();
+    const UserAction *asked = lastAsked(gate, Kind::SetPenBreak);
+    QVERIFY(asked);
+    QCOMPARE(asked->on, true);
+    QVERIFY(!simulation.isPenBroken());
+    QCOMPARE(message(), QStringLiteral("refused"));
+    QCOMPARE(named<QLabel>("supplyVoltageLabel")->text(), QStringLiteral("Supply 230 V"));
+    QCOMPARE(window->undoStack().count(), 0);
+
+    QVERIFY(simulation.setPenBroken(true));
+    choose();
+    asked = lastAsked(gate, Kind::SetPenBreak);
+    QCOMPARE(asked->on, false);
+    QVERIFY(simulation.isPenBroken());
+
+    gate.answer.clear();
+    choose();
+    QVERIFY(!simulation.isPenBroken());
+    named<QAction>("engineeringDetailsAction")->setChecked(false);
 }
 
 void TestGate::fileAndUndoAsk_data()

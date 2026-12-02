@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/appsetup.h"
 #include "app/canvasview.h"
+#include "app/currenttext.h"
 #include "app/editorscene.h"
 #include "app/language.h"
 #include "app/mainwindow.h"
@@ -22,11 +23,13 @@
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
+#include <QComboBox>
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QFileDialog>
 #include <QGraphicsLineItem>
 #include <QImage>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMap>
 #include <QMenu>
@@ -34,8 +37,10 @@
 #include <QMessageBox>
 #include <QPainter>
 #include <QPen>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QStatusBar>
+#include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
@@ -43,6 +48,8 @@
 #include <QUndoStack>
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <functional>
 #include <memory>
 
@@ -124,9 +131,32 @@ int pixelsOf(const QColor &colour, QGraphicsScene &scene, const QRectF &region)
     }
     return count;
 }
+
+// The numbers the pattern captures, all of them if the text has that form, else none.
+QList<double> numbersIn(const QString &text, const QString &pattern)
+{
+    const auto match = QRegularExpression(u'^' + pattern + u'$').match(text);
+    QList<double> numbers;
+    for (const QString &number : match.capturedTexts().mid(1))
+        numbers << number.toDouble();
+    return numbers;
+}
+
+// Within 8 %: the numbers are worked out by hand before wire and supply impedance.
+bool roughly(const QList<double> &actual, const QList<double> &expected)
+{
+    const bool ok = std::ranges::equal(
+            actual, expected, [](double a, double e) { return std::abs(a - e) <= 0.08 * e; });
+    if (!ok)
+        qWarning() << actual << "expected" << expected;
+    return ok;
+}
+
+constexpr std::array kCurrentLabels{ "phaseCurrentL1", "phaseCurrentL2", "phaseCurrentL3",
+                                     "neutralCurrent" };
 } // namespace
 
-// The three-phase project in the editor (F17 spec, scenario steps 1 and 2).
+// The three-phase project in the editor (F17 spec, scenario steps 1 to 5).
 class TestThreePhase : public QObject
 {
     Q_OBJECT
@@ -142,14 +172,23 @@ private slots:
     void buildingByHand();
     void tutorialLocksNewThreePhase();
     void printsTheHousePanel();
+    void phaseCurrentsInToolbar();
+    void balanceHint();
+    void noHintOnHalfBuiltPanel();
+    void penBreakFromSupplyMenu();
+    void supplyMenuOnlyWithDetails();
+    void supplyConditionsEndOnTheirOwn();
+    void penBreakWithRelays();
+    void newClearsPenBreak();
 
 private:
     void clickMenuAction(const char *menu, const char *action);
     void clickFileAction(const char *action) { clickMenuAction("fileMenu", action); }
     // File → Open with path typed into its dialog.
     void open(const QString &path);
-    // The project saved to a new file of that name.
-    [[nodiscard]] QString saved(const Project &project, const QString &name) const;
+    // The project saved to a new file of that name, with these switches on.
+    [[nodiscard]] QString saved(const Project &project, const QString &name,
+                                const QStringList &on = {}) const;
     [[nodiscard]] QString v1File() const;
     // The supply in the model, its picture and letters, and the palette's group all agree.
     void checkSupply(bool threePhase);
@@ -158,6 +197,28 @@ private:
     void clickTerminal(const QString &terminalId);
     // A wire by the wire tool, a click on each terminal; its stored conductor.
     Conductor wire(const QString &from, const QString &to);
+    // Pauses the time, then File → Open with the house panel, everything on as in the spec.
+    void openHouse(bool relays);
+    void clickToolButton(const char *toolBar, const char *action);
+    // A device's handle or a load's button.
+    void clickSwitch(const QString &id);
+    // A right click on the load's picture, then the named item of its menu.
+    void chooseFault(const QString &loadId, const char *action);
+    // Right-clicks the supply picture; the items of the menu that shows, empty if none does.
+    QStringList openSupplyMenu();
+    // Right-clicks the supply picture and chooses its menu's only item, which has this text.
+    void choosePen(const QString &text);
+    void pressDelete();
+    [[nodiscard]] QString text(const char *label) const { return named<QLabel>(label)->text(); }
+    [[nodiscard]] QColor colour(const char *label) const
+    {
+        return named<QLabel>(label)->palette().color(QPalette::WindowText);
+    }
+    [[nodiscard]] QStringList logLines() const;
+    // The window with its layout up to date.
+    bool settledScreenshot(const QString &test, const QString &step);
+    // Both toolbars share a row of a 1280 px window, with every button and label whole.
+    void checkToolBarsFit();
     [[nodiscard]] QPoint at(int row, int module, int modules) const;
     [[nodiscard]] QRectF supplyRect() const;
     [[nodiscard]] QString message() const { return window->statusBar()->currentMessage(); }
@@ -232,11 +293,12 @@ void TestThreePhase::open(const QString &path)
     QCOMPARE(window->filePath(), path);
 }
 
-QString TestThreePhase::saved(const Project &project, const QString &name) const
+QString TestThreePhase::saved(const Project &project, const QString &name,
+                              const QStringList &on) const
 {
     const QString path = folder->filePath(name);
     QString error;
-    if (!saveProject(path, project, {}, error))
+    if (!saveProject(path, project, on, error))
         qFatal("%s", qPrintable(error));
     return path;
 }
@@ -310,6 +372,107 @@ Conductor TestThreePhase::wire(const QString &from, const QString &to)
         return Conductor::PE;
     }
     return wires.last().conductor;
+}
+
+void TestThreePhase::openHouse(bool relays)
+{
+    clickToolButton("simulationToolBar", "pauseAction");
+    Project house(embeddedCatalog());
+    addHousePanel(house, relays);
+    open(saved(house, u"house.panel"_s, housePanelOn()));
+    QCOMPARE(window->simulation().switchedOn().size(), housePanelOn().size());
+}
+
+void TestThreePhase::clickToolButton(const char *toolBar, const char *action)
+{
+    QTest::mouseClick(named<QToolBar>(toolBar)->widgetForAction(named<QAction>(action)),
+                      Qt::LeftButton);
+}
+
+void TestThreePhase::clickSwitch(const QString &id)
+{
+    const bool on = window->simulation().isOn(id);
+    QTest::mouseClick(canvas->viewport(), Qt::LeftButton, {},
+                      viewportPoint(canvas, scene->switchSceneRect(id).center()));
+    QVERIFY2(window->simulation().isOn(id) != on, qPrintable(id));
+}
+
+void TestThreePhase::chooseFault(const QString &loadId, const char *action)
+{
+    const QGraphicsItem *item = sceneItem(scene, loadId);
+    QTest::mouseClick(
+            canvas->viewport(), Qt::RightButton, {},
+            viewportPoint(canvas, item->mapToScene(item->shape().boundingRect().center())));
+    auto *menu = named<QMenu>("deviceContextMenu");
+    QVERIFY(menu && menu->isVisible());
+    clickMenuItem(menu, named<QAction>(action));
+}
+
+QStringList TestThreePhase::openSupplyMenu()
+{
+    QTest::mouseClick(canvas->viewport(), Qt::RightButton, {},
+                      viewportPoint(canvas, supplyRect().topLeft() + QPointF(45, 5)));
+    QStringList items;
+    const auto *menu = named<QMenu>("deviceContextMenu");
+    if (menu && menu->isVisible()) {
+        for (const QAction *action : menu->actions())
+            items << action->text();
+    }
+    return items;
+}
+
+void TestThreePhase::choosePen(const QString &text)
+{
+    QCOMPARE(openSupplyMenu(), QStringList{ text });
+    auto *menu = named<QMenu>("deviceContextMenu");
+    // By keyboard: the menu ignores a click where the last time's was.
+    QTest::keyClick(menu, Qt::Key_Down);
+    QTest::keyClick(menu, Qt::Key_Return);
+    QVERIFY(!menu->isVisible());
+    // The closed menu stays the active window offscreen.
+    window->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+}
+
+// The closed popup of a drop-down or a menu stays the active window offscreen.
+void TestThreePhase::pressDelete()
+{
+    window->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+    canvas->setFocus();
+    QTest::keyClick(canvas, Qt::Key_Delete);
+}
+
+QStringList TestThreePhase::logLines() const
+{
+    const auto *log = named<QTableWidget>("logTable");
+    QStringList lines;
+    for (int row = 0; row < log->rowCount(); ++row)
+        lines << log->item(row, 1)->text();
+    return lines;
+}
+
+bool TestThreePhase::settledScreenshot(const QString &test, const QString &step)
+{
+    QCoreApplication::sendPostedEvents();
+    return saveScreenshot(*window, test, step);
+}
+
+void TestThreePhase::checkToolBarsFit()
+{
+    QCoreApplication::sendPostedEvents(); // the toolbars' new layout
+    QCOMPARE(window->width(), 1280);
+    QCOMPARE(named<QToolBar>("simulationToolBar")->y(), named<QToolBar>("editToolBar")->y());
+    for (const char *name : { "editToolBar", "simulationToolBar" }) {
+        auto *bar = named<QToolBar>(name);
+        const auto *more = bar->findChild<QWidget *>(u"qt_toolbar_ext_button"_s);
+        QVERIFY2(!more || !more->isVisible(), name);
+        QVERIFY2(bar->width() >= bar->sizeHint().width(), name);
+    }
+    for (const char *name : kCurrentLabels) {
+        const auto *label = named<QLabel>(name);
+        QVERIFY2(label->isVisible() && label->width() >= label->sizeHint().width(), name);
+    }
 }
 
 QPoint TestThreePhase::at(int row, int module, int modules) const
@@ -599,11 +762,14 @@ void TestThreePhase::buildingByHand()
         QCOMPARE(preview->pen().color(), colour);
         if (start == u"d2:3"_s) {
             QVERIFY(saveScreenshot(*window, u"f17-building"_s, u"preview"_s));
+            // On the light theme's canvas the black itself shows, and the light edge wouldn't.
             Theme::apply(Theme::Mode::Light);
             QCoreApplication::processEvents();
+            QCOMPARE(preview->pen().color(), Theme::conductorColor(Conductor::L2));
             QVERIFY(saveScreenshot(*window, u"f17-building"_s, u"preview-light"_s));
             Theme::apply(Theme::Mode::Dark);
             QCoreApplication::processEvents();
+            QCOMPARE(preview->pen().color(), colour);
         }
         QTest::keyClick(window.get(), Qt::Key_Escape);
     }
@@ -693,6 +859,374 @@ void TestThreePhase::printsTheHousePanel()
         const auto *item = dynamic_cast<WireItem *>(sceneItem(&print, w.id));
         QVERIFY2(item && !item->currentText().isEmpty(), qPrintable(w.id));
     }
+}
+
+// Scenario step 3.
+void TestThreePhase::phaseCurrentsInToolbar()
+{
+    for (const char *name : kCurrentLabels) {
+        QVERIFY2(named<QLabel>(name), name);
+        QVERIFY2(!named<QLabel>(name)->isVisible(), name); // the first project is single-phase
+    }
+    clickMenuAction("settingsMenu", "engineeringDetailsAction");
+    openHouse(false);
+    const QString amps = u" (\\d+\\.\\d+) A"_s;
+    const auto currents = [&] {
+        return numbersIn(text("phaseCurrentL1"), u"L1"_s + amps)
+                + numbersIn(text("phaseCurrentL2"), u"L2"_s + amps)
+                + numbersIn(text("phaseCurrentL3"), u"L3"_s + amps)
+                + numbersIn(text("neutralCurrent"), u"N"_s + amps);
+    };
+    QVERIFY(roughly(currents(), { 8.7, 0.52, 17.4, 14.6 }));
+    QCOMPARE(text("phaseCurrentL3"),
+             u"L3 "_s + currentText(window->simulation().supplyCurrent(Conductor::L3)));
+    QCOMPARE(text("supplyVoltageLabel"), u"Supply 230 V"_s);
+    const auto *bar = named<QToolBar>("simulationToolBar");
+    const auto left = [bar](const QWidget *widget) { return widget->mapTo(bar, QPoint()).x(); };
+    int x = left(named<QLabel>("supplyVoltageLabel"));
+    const QColor normal = window->palette().color(QPalette::WindowText);
+    for (const char *name : kCurrentLabels) {
+        QVERIFY2(left(named<QLabel>(name)) > x, name);
+        x = left(named<QLabel>(name));
+        QCOMPARE(colour(name), normal);
+    }
+    QVERIFY(left(bar->widgetForAction(named<QAction>("surgeAction"))) > x);
+    const auto *table = named<QTableWidget>("currentsTable");
+    for (int row = 0; row < 4; ++row)
+        QCOMPARE(table->item(row, 0)->text().section(u' ', -1) + u' ' + table->item(row, 1)->text(),
+                 text(kCurrentLabels[row]));
+    for (const auto &[action, tag, unit] : { std::tuple{ "languageAction_ru", u"ru"_s, u"А"_s },
+                                             std::tuple{ "languageAction_kk", u"kk"_s, u"А"_s },
+                                             std::tuple{ "languageAction_en", u"en"_s, u"A"_s } }) {
+        clickMenuAction("languageMenu", action);
+        checkToolBarsFit();
+        QVERIFY(text("phaseCurrentL3").startsWith(u"L3 "_s));
+        QVERIFY2(text("phaseCurrentL3").endsWith(unit), qPrintable(text("phaseCurrentL3")));
+        QVERIFY(settledScreenshot(u"f17-currents"_s, tag));
+    }
+
+    // A second socket on the kitchen line with another 4000 W: 35 A on the C25 main's L3.
+    canvas->fitToPanel();
+    canvas->scale(0.8, 0.8);
+    const Project &project = window->project();
+    const auto drop = [&](const QString &type, QPointF centre) {
+        const qsizetype count = project.loads().size();
+        dropLoad(canvas, palette, type, viewportPoint(canvas, centre));
+        return project.loads().size() == count + 1 ? project.loads().last().id : QString();
+    };
+    const QString socket = drop(u"socket"_s, { 560, 412 });
+    QVERIFY(!socket.isEmpty());
+    const auto place
+            = [&](int n) { return project.plugPlaceRect(*project.load(socket), n).center(); };
+    const QString kettle = drop(u"kettle"_s, place(1));
+    const QString heater = drop(u"heater"_s, place(2));
+    QCOMPARE(project.load(kettle)->socket, socket);
+    QCOMPARE(project.load(heater)->socket, socket);
+    clickWireButton();
+    for (const QString &terminal : { u":L"_s, u":N"_s, u":PE"_s })
+        wire(u"l7"_s + terminal, socket + terminal);
+    clickWireButton();
+    clickSwitch(kettle);
+    clickSwitch(heater);
+    QVERIFY(currents()[2] > 30);
+    QCOMPARE(colour("phaseCurrentL3"), Theme::overloadedColor());
+    QCOMPARE(colour("phaseCurrentL1"), normal);
+    QVERIFY(currents()[3] > 25);
+    QCOMPARE(colour("neutralCurrent"), normal); // only a phase has the main breaker's limit
+    QVERIFY(settledScreenshot(u"f17-currents"_s, u"overloaded"_s));
+
+    // The limit is the main breaker's as it is now, and goes with it.
+    scene->select(u"d1"_s);
+    pressDelete();
+    QVERIFY(!project.device(u"d1"));
+    QCOMPARE(text("phaseCurrentL3"), u"L3 0.00 A"_s);
+    QCOMPARE(colour("phaseCurrentL3"), normal);
+    QTest::keyClick(window.get(), Qt::Key_Z, Qt::ControlModifier);
+    QCOMPARE(colour("phaseCurrentL3"), Theme::overloadedColor());
+    scene->select(u"d1"_s);
+    chooseComboItem(named<QComboBox>("ratingCombo"), u"40 A"_s);
+    QCOMPARE(colour("phaseCurrentL3"), normal);
+
+    QVERIFY(onModal<QMessageBox>(
+            [](QMessageBox &box) {
+                QTest::mouseClick(box.findChild<QAbstractButton *>(u"saveChangesDiscard"_s),
+                                  Qt::LeftButton);
+            },
+            [this] { clickFileAction("newAction"); }, "saveChangesBox"));
+    for (const char *name : kCurrentLabels)
+        QVERIFY2(!named<QLabel>(name)->isVisible(), name);
+    QCOMPARE(text("supplyVoltageLabel"), u"Supply 230 V"_s);
+    QVERIFY(settledScreenshot(u"f17-currents"_s, u"new"_s));
+}
+
+void TestThreePhase::balanceHint()
+{
+    const QString hint = u"L3 has the most connected. Move a line to L2."_s;
+    openHouse(false);
+    QCOMPARE(message(), hint);
+    QVERIFY(settledScreenshot(u"f17-hint"_s, u"en"_s));
+    clickSwitch(u"l4"_s);
+    QCOMPARE(message(), hint);
+    clickSwitch(u"l8"_s);
+    QCOMPARE(message(), hint);
+    clickMenuAction("languageMenu", "languageAction_ru");
+    QCOMPARE(message(), u"Больше всего подключено к L3. Перенесите линию на L2."_s);
+    QVERIFY(settledScreenshot(u"f17-hint"_s, u"ru"_s));
+    clickMenuAction("languageMenu", "languageAction_kk");
+    QCOMPARE(message(), u"Ең көп жүктеме L3 фазасында. Бір желіні L2 фазасына ауыстырыңыз."_s);
+    QVERIFY(settledScreenshot(u"f17-hint"_s, u"kk"_s));
+    clickMenuAction("languageMenu", "languageAction_en");
+
+    // A condition comes first, and the hint is back when it ends.
+    chooseFault(u"l3"_s, "shortCircuitAction");
+    QVERIFY2(message().startsWith(u"QF4 tripped: short circuit"_s), qPrintable(message()));
+    QVERIFY(settledScreenshot(u"f17-hint"_s, u"tripped"_s));
+    chooseFault(u"l3"_s, "removeFaultAction");
+    clickSwitch(u"d8"_s);
+    QCOMPARE(message(), hint);
+
+    // With the kitchen line off the panel, L1 has the most and L3 the least: 18.9 and 10.1 A.
+    QString kitchen;
+    for (const Wire &w : window->project().wires()) {
+        if (w.from == u"d10:2"_s)
+            kitchen = w.id;
+    }
+    scene->select(kitchen);
+    pressDelete();
+    QVERIFY(!window->project().wire(kitchen));
+    QCOMPARE(message(), u"L1 has the most connected. Move a line to L3."_s);
+    QTest::keyClick(window.get(), Qt::Key_Z, Qt::ControlModifier);
+    QCOMPARE(message(), hint);
+    clickFileAction("newAction");
+    QCOMPARE(message(), u"Ready"_s);
+}
+
+void TestThreePhase::noHintOnHalfBuiltPanel()
+{
+    clickFileAction("newThreePhaseAction");
+    QCOMPARE(message(), u"Ready"_s);
+    dropPreset(canvas, palette, u"breaker-1p-c16"_s, at(0, 0, 1));
+    canvas->fitToPanel();
+    canvas->scale(0.7, 0.7);
+    const Project &project = window->project();
+    dropLoad(canvas, palette, u"socket"_s, viewportPoint(canvas, { 60, 420 }));
+    QCOMPARE(project.loads().size(), 1);
+    const auto place = [&](int n) {
+        return viewportPoint(canvas, project.plugPlaceRect(project.loads().first(), n).center());
+    };
+    dropLoad(canvas, palette, u"kettle"_s, place(1));
+    QCOMPARE(project.loads().size(), 2);
+    clickWireButton();
+    wire(u"supply:L1"_s, u"d1:1"_s);
+    wire(u"d1:2"_s, u"l1:L"_s);
+    wire(u"supply:N"_s, u"l1:N"_s);
+    wire(u"supply:PE"_s, u"l1:PE"_s);
+    clickWireButton();
+    QCOMPARE(message(), u"Ready"_s);
+    clickSwitch(u"d1"_s);
+    clickSwitch(u"l2"_s);
+    QCOMPARE(message(), u"Ready"_s);
+    QVERIFY(text("phaseCurrentL1").startsWith(u"L1 8."_s));
+    QVERIFY(settledScreenshot(u"f17-hint"_s, u"half-built"_s));
+    // 17.4 A on L1 is worth a word.
+    dropLoad(canvas, palette, u"heater"_s, place(2));
+    QCOMPARE(project.loads().size(), 3);
+    QCOMPARE(message(), u"L1 has the most connected. Move a line to L2."_s);
+}
+
+// Scenario step 4.
+void TestThreePhase::penBreakFromSupplyMenu()
+{
+    const QString cases = u"Metal cases carry (\\d+) V"_s;
+    openHouse(false);
+    QCOMPARE(openSupplyMenu(), QStringList());
+    clickMenuAction("settingsMenu", "engineeringDetailsAction");
+    QCOMPARE(openSupplyMenu(), QStringList{ u"PEN break"_s });
+    QVERIFY(scene->isSupplySelected());
+    auto *menu = named<QMenu>("deviceContextMenu");
+    QVERIFY(saveScreenshot(*menu, u"f17-pen"_s, u"menu-break"_s));
+    QTest::keyClick(menu, Qt::Key_Escape);
+    QVERIFY(!window->simulation().isPenBroken());
+
+    choosePen(u"PEN break"_s);
+    const Simulation &live = window->simulation();
+    QVERIFY(live.isPenBroken());
+    QVERIFY(live.isBurned(u"l6"_s));
+    QVERIFY(!live.isBurned(u"l4"_s) && !live.isBurned(u"l8"_s) && !live.isBurned(u"l9"_s));
+    QCOMPARE(live.tripCause(u"d5"_s), TripCause::None);
+    QVERIFY(live.isOn(u"d5"_s));
+    QVERIFY(roughly(
+            numbersIn(text("supplyVoltageLabel"), u"L1 (\\d+) V  L2 (\\d+) V  L3 (\\d+) V"_s),
+            { 266, 351, 133 }));
+    QVERIFY(roughly(numbersIn(message(), cases), { 133 }));
+    const QStringList broken = logLines();
+    QCOMPARE(broken.size(), 3);
+    QCOMPARE(broken[0], u"PEN broken"_s);
+    QVERIFY(roughly(numbersIn(broken[1], u"TV burned out at (\\d+) V"_s), { 344 }));
+    QCOMPARE(broken[2], message());
+    QVERIFY(!scene->isWireMode());
+    // It isn't an edit.
+    QCOMPARE(window->undoStack().count(), 0);
+    QVERIFY(!window->isWindowModified());
+    for (const auto &[action, tag, item] :
+         { std::tuple{ "languageAction_ru", u"ru"_s, u"Восстановить PEN"_s },
+           std::tuple{ "languageAction_kk", u"kk"_s, u"PEN-ді қалпына келтіру"_s },
+           std::tuple{ "languageAction_en", u"en"_s, u"Restore PEN"_s } }) {
+        clickMenuAction("languageMenu", action);
+        checkToolBarsFit();
+        QVERIFY(settledScreenshot(u"f17-pen"_s, u"broken-"_s + tag));
+        QCOMPARE(openSupplyMenu(), QStringList{ item });
+        QVERIFY(saveScreenshot(*menu, u"f17-pen"_s, u"menu-restore-"_s + tag));
+        QTest::keyClick(menu, Qt::Key_Escape);
+    }
+
+    choosePen(u"Restore PEN"_s);
+    QVERIFY(!live.isPenBroken());
+    QCOMPARE(text("supplyVoltageLabel"), u"Supply 230 V"_s);
+    QCOMPARE(message(), broken[1]); // the TV is still burned out
+    QCOMPARE(logLines().mid(3),
+             (QStringList{ u"PEN restored"_s, u"Metal cases are safe again"_s }));
+    QVERIFY(settledScreenshot(u"f17-pen"_s, u"restored"_s));
+    QCOMPARE(openSupplyMenu(), QStringList{ u"PEN break"_s });
+    QTest::keyClick(menu, Qt::Key_Escape);
+}
+
+// Everything else a right click on the supply did, it still does.
+void TestThreePhase::supplyMenuOnlyWithDetails()
+{
+    const auto menuItems = [this] {
+        const auto *menu = named<QMenu>("deviceContextMenu");
+        return menu && menu->isVisible() ? menu->actions() : QList<QAction *>();
+    };
+    // Single-phase: no menu, details on or off, and the supply isn't selected by it.
+    QCOMPARE(openSupplyMenu(), QStringList());
+    clickMenuAction("settingsMenu", "engineeringDetailsAction");
+    QCOMPARE(openSupplyMenu(), QStringList());
+    QVERIFY(!scene->isSupplySelected());
+
+    clickFileAction("newThreePhaseAction");
+    dropPreset(canvas, palette, u"breaker-3p-c25"_s, at(0, 0, 3));
+    // With a wire in progress, the right click cancels it and opens nothing.
+    clickWireButton();
+    clickTerminal(u"supply:L2"_s);
+    QCOMPARE(scene->wireStart(), u"supply:L2"_s);
+    QCOMPARE(openSupplyMenu(), QStringList());
+    QCOMPARE(scene->wireStart(), QString());
+    QVERIFY(scene->isWireMode());
+    wire(u"supply:L1"_s, u"d1:1"_s);
+    clickWireButton();
+    // A wire over the picture still has its own menu.
+    const QPointF onWire = scene->terminalPos(u"supply:L1"_s);
+    QVERIFY(supplyRect().contains(onWire));
+    QTest::mouseClick(canvas->viewport(), Qt::RightButton, {}, viewportPoint(canvas, onWire));
+    QCOMPARE(menuItems(), QList<QAction *>{ named<QAction>("deleteAction") });
+    QVERIFY(!scene->selectedWireId().isEmpty());
+    QTest::keyClick(named<QMenu>("deviceContextMenu"), Qt::Key_Escape);
+
+    QCOMPARE(openSupplyMenu(), QStringList{ u"PEN break"_s });
+    QVERIFY(scene->isSupplySelected());
+    QTest::keyClick(named<QMenu>("deviceContextMenu"), Qt::Key_Escape);
+    clickMenuAction("settingsMenu", "engineeringDetailsAction");
+    QCOMPARE(openSupplyMenu(), QStringList());
+}
+
+// The live cases, a surge and a trip of the breaker at the meter are all the supply's.
+void TestThreePhase::supplyConditionsEndOnTheirOwn()
+{
+    const QString cases = u"Metal cases carry (\\d+) V"_s;
+    // what the status bar goes back to when the hint on it is over
+    const auto idle = [this] {
+        window->statusBar()->clearMessage();
+        return message();
+    };
+    clickMenuAction("settingsMenu", "engineeringDetailsAction");
+    openHouse(false);
+    Simulation &live = window->simulation();
+    choosePen(u"PEN break"_s);
+    QVERIFY(roughly(numbersIn(message(), cases), { 133 }));
+    clickToolButton("simulationToolBar", "surgeAction");
+    QVERIFY(logLines().contains(u"Voltage surge: 350 V"_s));
+    QVERIFY(roughly(numbersIn(message(), cases), { 133.0 * 350 / 230 })); // the newest
+    QCOMPARE(colour("supplyVoltageLabel"), QColor(Qt::red));
+    live.step(SurgeDuration);
+    QVERIFY(logLines().contains(u"Voltage back to normal: 230 V"_s));
+    QVERIFY(roughly(numbersIn(message(), cases), { 133 }));
+
+    clickToolButton("simulationToolBar", "surgeAction");
+    choosePen(u"Restore PEN"_s);
+    QCOMPARE(message(), u"Voltage surge: 350 V"_s);
+    QCOMPARE(text("supplyVoltageLabel"), u"Supply 350 V"_s);
+    live.step(SurgeDuration);
+    QVERIFY2(idle().startsWith(u"TV burned out"_s), qPrintable(message()));
+
+    // A short circuit upstream of QF1 trips the breaker at the meter, and the cases are dead.
+    choosePen(u"PEN break"_s);
+    clickWireButton();
+    wire(u"supply:L1"_s, u"supply:L2"_s);
+    clickWireButton();
+    QCOMPARE(live.tripCause(SupplyBreakerId), TripCause::ShortCircuit);
+    QVERIFY2(QRegularExpression(u"^Breaker at the meter tripped: short circuit, .+ A on C32$"_s)
+                     .match(idle())
+                     .hasMatch(),
+             qPrintable(message()));
+    QCOMPARE(text("supplyVoltageLabel"), u"L1 0 V  L2 0 V  L3 0 V"_s);
+    QCOMPARE(logLines().last(), u"Metal cases are safe again"_s);
+    QVERIFY(settledScreenshot(u"f17-pen"_s, u"tripped"_s));
+    QTest::keyClick(window.get(), Qt::Key_Z, Qt::ControlModifier);
+    clickSupply({ 45, 5 }); // resets it
+    QCOMPARE(live.tripCause(SupplyBreakerId), TripCause::None);
+    QVERIFY(logLines().contains(u"Breaker at the meter reset"_s));
+    QVERIFY(roughly(numbersIn(idle(), cases), { 133 }));
+    choosePen(u"Restore PEN"_s);
+    QVERIFY2(idle().startsWith(u"TV burned out"_s), qPrintable(message()));
+}
+
+// Scenario step 5.
+void TestThreePhase::penBreakWithRelays()
+{
+    clickMenuAction("settingsMenu", "engineeringDetailsAction");
+    openHouse(true);
+    Simulation &live = window->simulation();
+    live.step(5); // the power-up delay
+    for (const QString &relay : { u"d2"_s, u"d3"_s, u"d4"_s })
+        QCOMPARE(live.relayState(relay), RelayState::Closed);
+    choosePen(u"PEN break"_s);
+    for (const PlacedLoad &load : window->project().loads())
+        QVERIFY2(!live.isBurned(load.id), qPrintable(load.id));
+    QVERIFY(settledScreenshot(u"f17-pen"_s, u"relays"_s));
+    // With the PEN still broken, a relay comes back and cuts off again, a line each.
+    const qsizetype lines = logLines().size();
+    for (int cycle = 0; cycle < 20; ++cycle)
+        live.step(5);
+    QVERIFY(logLines().size() >= lines + 30);
+    for (const PlacedLoad &load : window->project().loads())
+        QVERIFY2(!live.isBurned(load.id), qPrintable(load.id));
+    QVERIFY(settledScreenshot(u"f17-pen"_s, u"relays-cycling"_s));
+}
+
+void TestThreePhase::newClearsPenBreak()
+{
+    clickMenuAction("settingsMenu", "engineeringDetailsAction");
+    for (const char *action : { "newThreePhaseAction", "newAction" }) {
+        openHouse(false);
+        QVERIFY(!window->simulation().isPenBroken());
+        QCOMPARE(text("supplyVoltageLabel"), u"Supply 230 V"_s);
+        QCOMPARE(message(), u"L3 has the most connected. Move a line to L2."_s);
+        choosePen(u"PEN break"_s);
+        QVERIFY(message().startsWith(u"Metal cases carry"_s));
+        clickFileAction(action);
+        QVERIFY(!window->simulation().isPenBroken());
+        QCOMPARE(text("supplyVoltageLabel"), u"Supply 230 V"_s);
+        QCOMPARE(message(), u"Ready"_s);
+        QVERIFY(logLines().isEmpty());
+    }
+    openHouse(false);
+    choosePen(u"PEN break"_s);
+    const QString path = window->filePath();
+    open(path);
+    QVERIFY(!window->simulation().isPenBroken());
+    QVERIFY(!window->simulation().isBurned(u"l6"_s));
+    QCOMPARE(message(), u"L3 has the most connected. Move a line to L2."_s);
 }
 
 QTEST_MAIN(TestThreePhase)

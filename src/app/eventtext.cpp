@@ -72,12 +72,19 @@ QString currentName(const Project &project, const QString &id, bool conductor)
     return objectName(project, id);
 }
 
-QString trippedText(const Subject &subject, const SimulationEvent &event)
+// The name of the hidden breaker upstream of the panel.
+QString upstreamName(const Project &project)
+{
+    return project.threePhase() ? EventText::tr("Breaker at the meter")
+                                : EventText::tr("Stairwell breaker");
+}
+
+QString trippedText(const Project &project, const Subject &subject, const SimulationEvent &event)
 {
     const bool stairwell = event.id == SupplyBreakerId;
     if (!stairwell && !subject.device)
         return {};
-    const QString name = stairwell ? EventText::tr("Stairwell breaker") : subject.name;
+    const QString name = stairwell ? upstreamName(project) : subject.name;
     switch (event.cause) {
     case TripCause::Leakage:
         return EventText::tr("%1 tripped: leakage %2, trips at %3")
@@ -125,7 +132,7 @@ QString startText(const Project &project, const Subject &subject, const Simulati
     using Kind = SimulationEvent::Kind;
     switch (event.kind) {
     case Kind::Tripped:
-        return trippedText(subject, event);
+        return trippedText(project, subject, event);
     case Kind::Overloaded:
     case Kind::Overheating:
         if (subject.wire)
@@ -158,6 +165,7 @@ QString startText(const Project &project, const Subject &subject, const Simulati
                 .arg(subject.name)
                 .arg(std::lround(event.voltage));
     case Kind::LiveCases:
+        return EventText::tr("Metal cases carry %1 V").arg(std::lround(event.voltage));
     case Kind::Cleared:
     case Kind::SwitchedOn:
     case Kind::SwitchedOff:
@@ -173,14 +181,13 @@ QString startText(const Project &project, const Subject &subject, const Simulati
 }
 
 // The log's line for a Cleared event.
-QString clearedLogText(const Subject &subject, const SimulationEvent &event)
+QString clearedLogText(const Project &project, const Subject &subject, const SimulationEvent &event)
 {
     using Kind = SimulationEvent::Kind;
     switch (event.ends) {
     case Kind::Tripped:
         return EventText::tr("%1 reset")
-                .arg(event.id == SupplyBreakerId ? EventText::tr("Stairwell breaker")
-                                                 : subject.name);
+                .arg(event.id == SupplyBreakerId ? upstreamName(project) : subject.name);
     case Kind::BurnedOut:
         return EventText::tr("%1 replaced").arg(subject.name);
     case Kind::Overloaded:
@@ -193,6 +200,8 @@ QString clearedLogText(const Subject &subject, const SimulationEvent &event)
                                  : EventText::tr("%1 lost power").arg(subject.name);
     case Kind::Surge:
         return EventText::tr("Voltage back to normal: %1 V").arg(std::lround(event.voltage));
+    case Kind::LiveCases:
+        return EventText::tr("Metal cases are safe again");
     default:
         break;
     }
@@ -300,8 +309,12 @@ QString logText(const Project &project, LogEntry &entry)
                 .arg(std::lround(event.voltage));
     case Kind::RelayLostPower:
         return EventText::tr("%1 lost power").arg(subject.name);
+    case Kind::PenBroken:
+        return EventText::tr("PEN broken");
+    case Kind::PenRestored:
+        return EventText::tr("PEN restored");
     case Kind::Cleared:
-        return clearedLogText(subject, event);
+        return clearedLogText(project, subject, event);
     default:
         break;
     }

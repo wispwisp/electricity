@@ -37,6 +37,7 @@ private:
     void appendLog(const SimulationEvent &event);
     // every line's time and text again, with the objects' names as they are now
     void renderLog();
+    void renderLogLine(int row);
     // In place while the rows are the same objects, so the selection and the scroll stay.
     void refreshCurrents();
     void setRow(int row, const ResultRow &result);

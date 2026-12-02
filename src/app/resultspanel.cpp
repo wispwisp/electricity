@@ -137,7 +137,7 @@ ResultsPanel::ResultsPanel(const Project &project, Simulation &simulation, QWidg
         connect(table, &QTableWidget::cellClicked, this, [this, table](int row) {
             const QString id = table->item(row, 0)->data(Qt::UserRole).toString();
             if (!id.isEmpty())
-                emit objectClicked(id);
+                emit objectClicked(terminalObject(id)); // a three-phase supply's row: the supply
         });
     }
     retranslateUi();
@@ -189,8 +189,6 @@ void ResultsPanel::appendLog(const SimulationEvent &event)
         if (entry.name.isEmpty())
             return;
     }
-    if (logText(m_project, entry).isEmpty())
-        return;
     m_entries.append(entry);
     const int row = m_log->rowCount();
     m_log->insertRow(row);
@@ -198,18 +196,22 @@ void ResultsPanel::appendLog(const SimulationEvent &event)
     time->setData(Qt::UserRole, event.id);
     m_log->setItem(row, 0, time);
     m_log->setItem(row, 1, newItem());
-    renderLog();
+    renderLogLine(row);
     m_log->scrollToBottom();
 }
 
 void ResultsPanel::renderLog()
 {
+    for (int row = 0; row < m_entries.size(); ++row)
+        renderLogLine(row);
+}
+
+void ResultsPanel::renderLogLine(int row)
+{
     const QLocale locale(languageCode(currentLanguage()));
-    for (int row = 0; row < m_entries.size(); ++row) {
-        LogEntry &entry = m_entries[row];
-        m_log->item(row, 0)->setText(tr("%1 s").arg(locale.toString(entry.event.time, 'f', 1)));
-        m_log->item(row, 1)->setText(logText(m_project, entry));
-    }
+    LogEntry &entry = m_entries[row];
+    m_log->item(row, 0)->setText(tr("%1 s").arg(locale.toString(entry.event.time, 'f', 1)));
+    m_log->item(row, 1)->setText(logText(m_project, entry));
 }
 
 void ResultsPanel::refreshCurrents()
@@ -266,7 +268,7 @@ void ResultsPanel::setRow(int row, const ResultRow &result)
     m_currents->item(row, Object)->setText(objectText(result));
     m_currents->item(row, Current)->setText(currentText(result.current));
     QString limit;
-    if (result.group == ResultRow::Group::Supply)
+    if (result.group == ResultRow::Group::Supply && result.limit > 0)
         limit = m_project.supplySettings().upstreamCurve + QString::number(result.limit);
     else if (result.limit > 0)
         limit = amperes(result.limit);
@@ -292,7 +294,8 @@ QString ResultsPanel::objectText(const ResultRow &result) const
 {
     switch (result.group) {
     case ResultRow::Group::Supply:
-        return tr("Supply");
+        return result.id == SupplyBreakerId ? tr("Supply")
+                                            : tr("Supply %1").arg(terminalName(result.id));
     case ResultRow::Group::Device:
         return m_project.designation(result.id) + u' ' + ratingText(*m_project.device(result.id));
     case ResultRow::Group::Wire: {

@@ -163,6 +163,13 @@ EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *paren
         if (allows({ .kind = UserAction::Kind::Replace, .id = m_menuLoadId }))
             m_simulation->replace(m_menuLoadId);
     });
+    m_penAction = new QAction(this);
+    m_penAction->setObjectName(QStringLiteral("penAction"));
+    connect(m_penAction, &QAction::triggered, this, [this] {
+        const bool broken = !m_simulation->isPenBroken();
+        if (allows({ .kind = UserAction::Kind::SetPenBreak, .on = broken }))
+            m_simulation->setPenBroken(broken);
+    });
     syncEnclosure();
     syncDevices();
     syncBusbars();
@@ -415,6 +422,8 @@ bool EditorScene::event(QEvent *event)
     if (event->type() == QEvent::GraphicsSceneLeave) {
         m_wireCursorOnCanvas = false;
         updateWireOverlays();
+    } else if (event->type() == QEvent::ApplicationPaletteChange) {
+        updateWireOverlays(); // an L2 wire's preview
     }
     return QGraphicsScene::event(event);
 }
@@ -428,7 +437,9 @@ void EditorScene::mousePressEvent(QGraphicsSceneMouseEvent *event)
         const QList<QGraphicsItem *> hits = items(event->scenePos());
         for (QGraphicsItem *hit : hits) {
             const QString id = hit->data(IdKey).toString();
-            if (!m_devices.contains(id) && !m_busbars.contains(id) && !m_loads.contains(id)
+            const bool pen = hit == m_supply && m_project.threePhase()
+                    && m_supply->flags().testFlag(QGraphicsItem::ItemIsSelectable);
+            if (!pen && !m_devices.contains(id) && !m_busbars.contains(id) && !m_loads.contains(id)
                 && !m_wires.contains(id))
                 continue;
             clearSelection();
@@ -453,7 +464,13 @@ void EditorScene::mousePressEvent(QGraphicsSceneMouseEvent *event)
                                             m_earthFaultAction, m_removeFaultAction });
                 m_contextMenu->addSeparator();
             }
-            m_contextMenu->addActions(m_contextActions);
+            if (pen) {
+                m_penAction->setText(m_simulation->isPenBroken() ? tr("Restore PEN")
+                                                                 : tr("PEN break"));
+                m_contextMenu->addAction(m_penAction);
+            } else {
+                m_contextMenu->addActions(m_contextActions);
+            }
             m_contextMenu->popup(event->screenPos());
             event->accept();
             return;
@@ -844,8 +861,9 @@ void EditorScene::updateWireOverlays()
                 ? m_project.endConductor(m_wireStart).value_or(role.value_or(Conductor::L))
                 : role.value_or(Conductor::L);
         // A thin black line wouldn't show on the dark theme.
-        const QColor color = conductor == Conductor::L2 ? Theme::wireEdgeColor(conductor)
-                                                        : Theme::conductorColor(conductor);
+        const bool light = conductor == Conductor::L2 && Theme::currentMode() == Theme::Mode::Dark;
+        const QColor color
+                = light ? Theme::wireEdgeColor(conductor) : Theme::conductorColor(conductor);
         m_wirePreview->setPen(QPen(color, kWirePreviewWidth, Qt::DashLine));
         m_wirePreview->setLine(QLineF(terminalPos(m_wireStart), m_wireCursor));
     }

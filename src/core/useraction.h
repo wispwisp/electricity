@@ -42,7 +42,8 @@ struct UserAction
         Open,
         Save,
         Undo,
-        Redo
+        Redo,
+        SetPenBreak // on
     };
     Kind kind = Kind::New;
     // Each initialized, so that a designated initializer may leave it out.
