@@ -66,6 +66,8 @@ QStringList catalogTranslationSources()
         QT_TRANSLATE_NOOP("Catalog", "Hair dryer"), QT_TRANSLATE_NOOP("Catalog", "Vacuum cleaner"),
         QT_TRANSLATE_NOOP("Catalog", "Oven"), QT_TRANSLATE_NOOP("Catalog", "Dishwasher"),
         QT_TRANSLATE_NOOP("Catalog", "Computer"),
+        QT_TRANSLATE_NOOP("Catalog", "Three-phase cooktop"),
+        QT_TRANSLATE_NOOP("Catalog", "Pump motor"), QT_TRANSLATE_NOOP("Catalog", "Pump"),
         QT_TRANSLATE_NOOP("Catalog", "Underfloor heating"),
         QT_TRANSLATE_NOOP("Catalog", "Floor heating"),
         // NOLINTBEGIN(bugprone-suspicious-missing-comma)
@@ -83,6 +85,12 @@ QStringList catalogTranslationSources()
         QT_TRANSLATE_NOOP("Catalog",
                           "A single wall socket for one appliance. Wire it to a socket line: L, N "
                           "and PE."),
+        QT_TRANSLATE_NOOP("Catalog",
+                          "A 7 kW cooktop on three phases, about 10 A each. Wire it to a 3P "
+                          "breaker: L1, L2, L3, N and PE."),
+        QT_TRANSLATE_NOOP("Catalog",
+                          "A 3 kW three-phase pump. Wire it to a 3P breaker: L1, L2, L3 and PE, "
+                          "no N. It stops if a phase is missing."),
         QT_TRANSLATE_NOOP("Catalog",
                           "Electric underfloor heating, 1.5 kW. Wire it to its own line behind an "
                           "RCD: L, N and PE."),

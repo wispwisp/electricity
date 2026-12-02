@@ -850,7 +850,10 @@ void EditorScene::updateWireOverlays()
     }
     m_wirePreview->setVisible(!m_wireStart.isEmpty());
     if (!m_wireStart.isEmpty()) {
-        const Conductor conductor = m_project.terminalRole(m_wireStart).value_or(Conductor::L);
+        const auto role = m_project.terminalRole(m_wireStart);
+        const Conductor conductor = m_project.threePhase()
+                ? m_project.endConductor(m_wireStart).value_or(role.value_or(Conductor::L))
+                : role.value_or(Conductor::L);
         m_wirePreview->setPen(
                 QPen(Theme::conductorColor(conductor), kWirePreviewWidth, Qt::DashLine));
         m_wirePreview->setLine(QLineF(terminalPos(m_wireStart), m_wireCursor));

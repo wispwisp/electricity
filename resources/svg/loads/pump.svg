@@ -1,0 +1,50 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Generic three-phase pump motor: a finned motor body on the left driving a pump housing on the
+     right. Terminals on the top edge, left to right: L1 (brown), L2 (black), L3 (grey),
+     PE (yellow-green). -->
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny"
+     width="54" height="36" viewBox="0 0 54 36">
+  <!-- Feet -->
+  <rect x="3" y="31.5" width="30" height="3" rx="0.8" fill="#8c9197"/>
+  <!-- Shaft -->
+  <rect x="33" y="24" width="8" height="3.5" fill="#c3c7cc" stroke="#1c1e21" stroke-width="0.6"/>
+  <!-- Motor body with cooling fins -->
+  <rect x="1.5" y="16.5" width="32" height="15" rx="3"
+        fill="#4a4f57" stroke="#e6e8eb" stroke-width="1.5"/>
+  <line x1="8" y1="18" x2="8" y2="30" stroke="#e6e8eb" stroke-width="1"/>
+  <line x1="13.5" y1="18" x2="13.5" y2="30" stroke="#e6e8eb" stroke-width="1"/>
+  <line x1="19" y1="18" x2="19" y2="30" stroke="#e6e8eb" stroke-width="1"/>
+  <line x1="24.5" y1="18" x2="24.5" y2="30" stroke="#e6e8eb" stroke-width="1"/>
+  <!-- Pump housing with an impeller -->
+  <circle cx="44" cy="25.5" r="8.5" fill="#33373d" stroke="#3b8fd9" stroke-width="1.5"/>
+  <line x1="44" y1="19.5" x2="44" y2="31.5" stroke="#3b8fd9" stroke-width="1.2"/>
+  <line x1="38" y1="25.5" x2="50" y2="25.5" stroke="#3b8fd9" stroke-width="1.2"/>
+  <circle cx="44" cy="25.5" r="1.8" fill="#3b8fd9"/>
+  <g id="terminal-L1">
+    <circle cx="9" cy="4.5" r="3" fill="#c3c7cc" stroke="#2a2c30" stroke-width="0.6"/>
+    <line x1="7.2" y1="6.3" x2="10.8" y2="2.7" stroke="#2a2c30" stroke-width="0.9"/>
+    <rect x="5.5" y="9" width="7" height="4" rx="0.8" fill="#8a4b24" stroke="#1c1e21"
+          stroke-width="0.6"/>
+  </g>
+  <g id="terminal-L2">
+    <circle cx="21" cy="4.5" r="3" fill="#c3c7cc" stroke="#2a2c30" stroke-width="0.6"/>
+    <line x1="19.2" y1="6.3" x2="22.8" y2="2.7" stroke="#2a2c30" stroke-width="0.9"/>
+    <rect x="17.5" y="9" width="7" height="4" rx="0.8" fill="#1c1e21" stroke="#c3c7cc"
+          stroke-width="0.6"/>
+  </g>
+  <g id="terminal-L3">
+    <circle cx="33" cy="4.5" r="3" fill="#c3c7cc" stroke="#2a2c30" stroke-width="0.6"/>
+    <line x1="31.2" y1="6.3" x2="34.8" y2="2.7" stroke="#2a2c30" stroke-width="0.9"/>
+    <rect x="29.5" y="9" width="7" height="4" rx="0.8" fill="#8c9197" stroke="#1c1e21"
+          stroke-width="0.6"/>
+  </g>
+  <g id="terminal-PE">
+    <circle cx="45" cy="4.5" r="3" fill="#c3c7cc" stroke="#2a2c30" stroke-width="0.6"/>
+    <line x1="43.2" y1="6.3" x2="46.8" y2="2.7" stroke="#2a2c30" stroke-width="0.9"/>
+    <rect x="41.5" y="9" width="7" height="4" rx="0.8" fill="#2e9a46"/>
+    <polygon points="42.0,13 43.5,13 46.0,9 44.5,9" fill="#e8cf2e"/>
+    <polygon points="45.5,13 47.0,13 48.5,10.6 48.5,9 48.0,9" fill="#e8cf2e"/>
+    <rect x="41.5" y="9" width="7" height="4" rx="0.8" fill="none" stroke="#1c1e21"
+          stroke-width="0.6"/>
+  </g>
+</svg>

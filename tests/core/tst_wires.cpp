@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/catalog.h"
+#include "core/diagram.h"
 #include "core/project.h"
+#include "core/results.h"
+#include "core/simulation.h"
+#include "housepanel.h"
 
 #include <QSignalSpy>
 #include <QtTest>
@@ -34,6 +38,11 @@ private slots:
     void rolesAndCapacity();
     void conductorRule_data();
     void conductorRule();
+    void phaseColoursFollowThePanel();
+    void singlePhaseColoursUnchanged();
+    void housePanelIsValid_data();
+    void housePanelIsValid();
+    void threePhaseLoadsDoNotBreakTheSimulation();
     void addsWireWithStableIdAndSignal();
     void restoresGivenIdAtIndex();
     void refusedWires_data();
@@ -109,6 +118,123 @@ void TestWires::conductorRule()
     QFETCH(QString, to);
     QFETCH(Conductor, expected);
     QCOMPARE(m_project->conductorFor(from, to), expected);
+}
+
+void TestWires::phaseColoursFollowThePanel()
+{
+    Project project(embeddedCatalog());
+    QVERIFY(project.setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    QVERIFY(project.setEnclosure(QString::fromLatin1(Project::ThreePhaseEnclosureId)));
+    QCOMPARE(project.addDevice(preset("breaker-3p-c25", 0, 0)), u"d1"_s);
+    QCOMPARE(project.addDevice(preset("voltage-relay-63", 0, 5)), u"d2"_s);
+    QCOMPARE(project.addDevice(preset("rcd-4p-40-30", 1, 0)), u"d3"_s);
+    QCOMPARE(project.addDevice(preset("breaker-1p-c10", 1, 7)), u"d4"_s);
+    QCOMPARE(project.addDevice(preset("breaker-1p-c16", 1, 8)), u"d5"_s);
+    const LoadType *lamp = embeddedCatalog().loadType(u"ceiling-lamp");
+    QVERIFY(lamp);
+    PlacedLoad placed = loadFromType(*lamp, { 0, 394 });
+    placed.id = u"l1"_s;
+    QCOMPARE(project.addLoad(placed), u"l1"_s);
+
+    const auto draw = [&](const QString &from, const QString &to, Conductor expected) {
+        QCOMPARE(project.conductorFor(from, to), expected);
+        QVERIFY(!project.addWire(Wire{ {}, from, to, 6, expected }).isEmpty());
+    };
+    draw(u"supply:L2"_s, u"d1:3"_s, Conductor::L2);
+    draw(u"d1:4"_s, u"d2:1"_s, Conductor::L2); // the other end of the pole
+    draw(u"d2:2"_s, u"d3:3"_s, Conductor::L2);
+    draw(u"d3:N2"_s, u"nbar:1"_s, Conductor::N);
+    QCOMPARE(project.conductorFor(u"d1:5"_s, u"d3:5"_s), Conductor::L); // nothing on either
+    QVERIFY(!project.addWire(Wire{ {}, u"d3:2"_s, u"d4:1"_s, 6, Conductor::L1 }).isEmpty());
+    draw(u"d4:1"_s, u"d5:1"_s, Conductor::L1); // a jumper takes the phase wire on it
+    QCOMPARE(project.conductorFor(u"d4:2"_s, u"l1:L"_s), Conductor::L);
+    QCOMPARE(project.conductorFor(u"l1:L"_s, u"d4:2"_s), Conductor::L);
+}
+
+void TestWires::singlePhaseColoursUnchanged()
+{
+    QCOMPARE(m_project->addDevice(preset("breaker-1p-c10", 0, 6)), u"d4"_s);
+    QVERIFY(!m_project->addWire(Wire{ {}, u"d1:3"_s, u"d2:1"_s, 6, Conductor::N }).isEmpty());
+    QCOMPARE(m_project->conductorFor(u"d3:1"_s, u"d4:1"_s), Conductor::L);
+    // three-phase would take the N wire on d1:3; here only the roles count
+    QCOMPARE(m_project->conductorFor(u"d1:3"_s, u"d1:1"_s), Conductor::L);
+    QCOMPARE(m_project->conductorFor(u"d1:4"_s, u"d2:N1"_s), Conductor::N);
+    QCOMPARE(m_project->conductorFor(u"supply:N"_s, u"d3:1"_s), Conductor::N);
+}
+
+void TestWires::housePanelIsValid_data()
+{
+    QTest::addColumn<bool>("relays");
+    QTest::addColumn<int>("devices");
+    QTest::addColumn<int>("wires");
+    QTest::newRow("with relays") << true << 11 << 46;
+    QTest::newRow("without relays") << false << 8 << 40;
+}
+
+void TestWires::housePanelIsValid()
+{
+    QFETCH(bool, relays);
+    QFETCH(int, devices);
+    QFETCH(int, wires);
+    Project project(embeddedCatalog());
+    addHousePanel(project, relays);
+    QCOMPARE(project.devices().size(), devices);
+    QCOMPARE(project.loads().size(), 11);
+    QCOMPARE(project.wires().size(), wires);
+    for (const PlacedDevice &d : project.devices())
+        QCOMPARE(project.placement(d), Placement::Fits);
+    for (const PlacedLoad &l : project.loads())
+        QCOMPARE(project.loadPlacement(l), LoadPlacement::Fits);
+    for (const Wire &w : project.wires())
+        QCOMPARE(project.wireCheck(w), WireCheck::Ok);
+
+    const QStringList designations = { u"QF1"_s, u"KV1"_s, u"KV2"_s, u"KV3"_s, u"QD1"_s, u"QF2"_s,
+                                       u"QF3"_s, u"QF4"_s, u"QF5"_s, u"QF6"_s, u"QF7"_s };
+    for (int i = 0; i < 11; ++i) {
+        const QString id = u"d%1"_s.arg(i + 1);
+        QCOMPARE(project.designation(id), project.device(id) ? designations[i] : QString());
+    }
+    QCOMPARE(project.cableWires(u"d6:2"_s, u"l11:L1"_s).size(), 5);
+
+    const auto conductor = [&](const QString &from, const QString &to) {
+        for (const Wire &w : project.wires()) {
+            if (w.from == from && w.to == to)
+                return w.conductor;
+        }
+        qFatal("no wire %s -> %s", qPrintable(from), qPrintable(to));
+    };
+    QCOMPARE(conductor(u"d5:2"_s, u"d6:1"_s), Conductor::L1);
+    QCOMPARE(conductor(u"d7:1"_s, u"d8:1"_s), Conductor::L1);
+    QCOMPARE(conductor(u"d6:3"_s, u"d9:1"_s), Conductor::L2);
+    QCOMPARE(conductor(u"d6:5"_s, u"d10:1"_s), Conductor::L3);
+    QCOMPARE(conductor(u"d7:2"_s, u"l1:L"_s), Conductor::L);
+    QCOMPARE(conductor(u"d6:2"_s, u"l11:L1"_s), Conductor::L1);
+    QCOMPARE(conductor(u"d6:4"_s, u"l11:L2"_s), Conductor::L2);
+    QCOMPARE(conductor(u"d6:6"_s, u"l11:L3"_s), Conductor::L3);
+    QCOMPARE(housePanelOn().size(), 12);
+}
+
+// The simulation still knows only L; a three-phase load must not crash it or its readers.
+void TestWires::threePhaseLoadsDoNotBreakTheSimulation()
+{
+    Project project(embeddedCatalog());
+    addHousePanel(project);
+    const LoadType *pump = embeddedCatalog().loadType(u"pump");
+    QVERIFY(pump);
+    PlacedLoad placed = loadFromType(*pump, { 0, 450 });
+    placed.id = u"l12"_s;
+    QCOMPARE(project.addLoad(placed), u"l12"_s);
+    QCOMPARE(placed.powerFactor, 0.8);
+
+    Simulation simulation(project);
+    simulation.reset(housePanelOn());
+    QVERIFY(simulation.setOn(u"l11"_s, true));
+    QVERIFY(simulation.setOn(u"l12"_s, true));
+    simulation.step(1);
+    QVERIFY(std::isfinite(simulation.loadCurrent(u"l11"_s)));
+    QVERIFY(std::isfinite(simulation.loadCurrent(u"l12"_s)));
+    QVERIFY(!resultRows(project, simulation).isEmpty());
+    QVERIFY(!traceDiagram(project).nodes.isEmpty());
 }
 
 void TestWires::addsWireWithStableIdAndSignal()

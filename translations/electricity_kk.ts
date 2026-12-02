@@ -366,56 +366,81 @@
     </message>
     <message>
         <location filename="../src/core/catalogstrings.cpp" line="69"/>
+        <source>Three-phase cooktop</source>
+        <translation>Үш фазалы плита</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="70"/>
+        <source>Pump motor</source>
+        <translation>Сорғы қозғалтқышы</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="70"/>
+        <source>Pump</source>
+        <translation>Сорғы</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="71"/>
         <source>Underfloor heating</source>
         <translation>Жылы еден</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="70"/>
+        <location filename="../src/core/catalogstrings.cpp" line="72"/>
         <source>Floor heating</source>
         <translation>Жылы еден</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="72"/>
+        <location filename="../src/core/catalogstrings.cpp" line="74"/>
         <source>Joins the top terminal of every module it covers. Drop it on the first breaker of a row and stretch it over the others.</source>
         <translation>Астындағы әр модульдің жоғарғы клеммасын қосады. Оны қатардағы бірінші автоматқа апарып, қалғандарына дейін созыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="75"/>
+        <location filename="../src/core/catalogstrings.cpp" line="77"/>
         <source>An LED ceiling lamp. Wire it to a lighting line: L, N and PE.</source>
         <translation>Жарықдиодты төбе шамы. Жарықтандыру желісіне қосылады: L, N және PE.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="77"/>
+        <location filename="../src/core/catalogstrings.cpp" line="79"/>
         <source>A double wall socket for up to two appliances. Wire it to a socket line: L, N and PE.</source>
         <translation>Екі құрылғыға дейінгі қос қабырға розеткасы. Розетка желісіне қосылады: L, N және PE.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="80"/>
+        <location filename="../src/core/catalogstrings.cpp" line="82"/>
         <source>A 7 kW electric cooktop. It needs its own line: a C32 breaker and 6 mm² wire.</source>
         <translation>7 кВт электр плитасы. Оған жеке желі қажет: C32 автоматы және 6 mm² сым.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="83"/>
+        <location filename="../src/core/catalogstrings.cpp" line="85"/>
         <source>A single wall socket for one appliance. Wire it to a socket line: L, N and PE.</source>
         <translation>Бір құрылғыға арналған бір орынды қабырға розеткасы. Розетка желісіне қосылады: L, N және PE.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="86"/>
+        <location filename="../src/core/catalogstrings.cpp" line="88"/>
+        <source>A 7 kW cooktop on three phases, about 10 A each. Wire it to a 3P breaker: L1, L2, L3, N and PE.</source>
+        <translation>Үш фазаға қосылатын 7 кВт плита, әрқайсысына шамамен 10 А. 3P автоматқа қосылады: L1, L2, L3, N және PE.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="91"/>
+        <source>A 3 kW three-phase pump. Wire it to a 3P breaker: L1, L2, L3 and PE, no N. It stops if a phase is missing.</source>
+        <translation>3 кВт үш фазалы сорғы. 3P автоматқа қосылады: L1, L2, L3 және PE, N-сіз. Бір фаза болмаса, тоқтайды.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/catalogstrings.cpp" line="94"/>
         <source>Electric underfloor heating, 1.5 kW. Wire it to its own line behind an RCD: L, N and PE.</source>
         <translation>Электр жылы еден, 1,5 кВт. УЗО-дан кейінгі жеке желіге қосылады: L, N және PE.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="89"/>
+        <location filename="../src/core/catalogstrings.cpp" line="97"/>
         <source>An appliance. Drop it onto a socket to plug it in.</source>
         <translation>Тұрмыстық құрылғы. Қосу үшін оны розеткаға сүйреңіз.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="90"/>
+        <location filename="../src/core/catalogstrings.cpp" line="98"/>
         <source>Turns the power off when current leaks to earth, for example through a person. Does not protect against overload. Type A also catches leaks from washing machines and other electronics; type AC is the simpler kind.</source>
         <translation>Ток жерге ағып кеткенде, мысалы адам арқылы, қуатты ажыратады. Асқын жүктемеден қорғамайды. A түрі кір жуғыш машиналар мен басқа электроникадан болатын ағуды да сезеді; AC түрі — қарапайымырақ.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="95"/>
+        <location filename="../src/core/catalogstrings.cpp" line="103"/>
         <source>Breaker and RCD in one device: turns off on overload, short circuit and current leakage. Type A also catches leaks from washing machines and other electronics; type AC is the simpler kind.</source>
         <translation>Бір корпустағы автомат пен УЗО: асқын жүктемеде, қысқа тұйықталуда және ток ағуында ажыратылады. A түрі кір жуғыш машиналар мен басқа электроникадан болатын ағуды да сезеді; AC түрі — қарапайымырақ.</translation>
     </message>
@@ -428,7 +453,7 @@
         <translation type="vanished">Бір корпустағы автомат пен УЗО: асқын жүктемеде, қысқа тұйықталуда және ток ағуында ажыратылады.</translation>
     </message>
     <message>
-        <location filename="../src/core/catalogstrings.cpp" line="99"/>
+        <location filename="../src/core/catalogstrings.cpp" line="107"/>
         <source>Turns the power off when the voltage is too high or too low, and back on by itself when it is normal again. Protects appliances from surges.</source>
         <translation>Кернеу тым жоғары немесе тым төмен болғанда қуатты ажыратады, ал кернеу қалыпқа келгенде өзі қайта қосады. Техниканы секірістерден қорғайды.</translation>
     </message>
@@ -644,67 +669,67 @@
         <translation>Бұл клеммалар сыммен жалғанған.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="868"/>
+        <location filename="../src/app/editorscene.cpp" line="871"/>
         <source>This bar hole already has a wire.</source>
         <translation>Шинаның бұл ұясында сым бар.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="870"/>
+        <location filename="../src/app/editorscene.cpp" line="873"/>
         <source>This terminal already holds the comb busbar and a wire.</source>
         <translation>Бұл клеммада тарақ шина мен сым бар.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="871"/>
+        <location filename="../src/app/editorscene.cpp" line="874"/>
         <source>This terminal already has two wires.</source>
         <translation>Бұл клеммаға екі сым қосылып қойған.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="891"/>
+        <location filename="../src/app/editorscene.cpp" line="894"/>
         <source>Devices go on a DIN rail inside the enclosure.</source>
         <translation>Аппараттар қалқан ішіндегі DIN-рейкаға орнатылады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="898"/>
+        <location filename="../src/app/editorscene.cpp" line="901"/>
         <source>A terminal with two wires would be under a comb busbar.</source>
         <translation>Екі сымы бар клемма тарақ шинаның астында қалады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="902"/>
+        <location filename="../src/app/editorscene.cpp" line="905"/>
         <source>No room here: another device is in the way.</source>
         <translation>Мұнда орын жоқ: басқа аппарат кедергі жасайды.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="940"/>
+        <location filename="../src/app/editorscene.cpp" line="943"/>
         <source>The comb busbar goes on a DIN rail inside the enclosure.</source>
         <translation>Тарақ шина қалқан ішіндегі DIN-рейкаға орнатылады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="943"/>
+        <location filename="../src/app/editorscene.cpp" line="946"/>
         <source>Another comb busbar is already there.</source>
         <translation>Мұнда басқа тарақ шина бар.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="946"/>
+        <location filename="../src/app/editorscene.cpp" line="949"/>
         <source>A terminal under the busbar already holds two wires. Remove the jumpers first.</source>
         <translation>Шина астындағы клеммада екі сым бар. Алдымен секіргіштерді алып тастаңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1068"/>
+        <location filename="../src/app/editorscene.cpp" line="1071"/>
         <source>Loads go outside the enclosure.</source>
         <translation>Жүктемелер қалқаннан тыс орналасады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1071"/>
+        <location filename="../src/app/editorscene.cpp" line="1074"/>
         <source>No room here: something is in the way.</source>
         <translation>Мұнда орын жоқ: бірдеңе кедергі жасайды.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1074"/>
+        <location filename="../src/app/editorscene.cpp" line="1077"/>
         <source>This socket already has an appliance.</source>
         <translation>Бұл розеткаға құрылғы қосылып тұр.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1075"/>
+        <location filename="../src/app/editorscene.cpp" line="1078"/>
         <source>This socket already has two appliances.</source>
         <translation>Бұл розеткаға екі құрылғы қосылып қойған.</translation>
     </message>
@@ -1203,12 +1228,12 @@
 <context>
     <name>PaletteWidget</name>
     <message>
-        <location filename="../src/app/palettewidget.cpp" line="221"/>
+        <location filename="../src/app/palettewidget.cpp" line="230"/>
         <source>Usual wire: %1 mm²</source>
         <translation>Әдеттегі сым: %1 mm²</translation>
     </message>
     <message>
-        <location filename="../src/app/palettewidget.cpp" line="238"/>
+        <location filename="../src/app/palettewidget.cpp" line="247"/>
         <location filename="../src/app/partslisttext.cpp" line="119"/>
         <location filename="../src/app/diagramtext.cpp" line="37"/>
         <source>%1 W</source>

@@ -99,12 +99,8 @@ PaletteWidget::PaletteWidget(const Catalog &catalog, QWidget *parent)
         addTopLevelItem(group);
         group->setExpanded(true);
         for (const LoadType &type : m_catalog.loads) {
-            auto *item = new QTreeWidgetItem(group);
-            item->setFlags(Qt::ItemIsEnabled);
-            item->setData(0, LoadTypeRole, type.id);
-            item->setIcon(0,
-                          QIcon(iconCell(loadPicturePath(type.picture), devicePixelRatioF(),
-                                         iconSize())));
+            if (!type.threePhase())
+                addLoadItem(group, type);
         }
     }
     retranslate();
@@ -119,6 +115,15 @@ QTreeWidgetItem *PaletteWidget::newGroup(const QString &name)
     group->setFont(0, bold);
     group->setData(0, Qt::UserRole + 1, name);
     return group;
+}
+
+void PaletteWidget::addLoadItem(QTreeWidgetItem *group, const LoadType &type)
+{
+    auto *item = new QTreeWidgetItem(group);
+    item->setFlags(Qt::ItemIsEnabled);
+    item->setData(0, LoadTypeRole, type.id);
+    item->setIcon(0,
+                  QIcon(iconCell(loadPicturePath(type.picture), devicePixelRatioF(), iconSize())));
 }
 
 void PaletteWidget::addPresetItem(QTreeWidgetItem *group, const Preset &preset)
@@ -162,7 +167,7 @@ void PaletteWidget::setEngineeringDetails(bool shown)
     retranslate();
 }
 
-// The three-phase presets form one group right after Protection, before More.
+// The three-phase presets and loads form one group right after Protection, before More.
 void PaletteWidget::setThreePhase(bool shown)
 {
     if (shown == (m_threePhaseGroup != nullptr))
@@ -181,6 +186,10 @@ void PaletteWidget::setThreePhase(bool shown)
     }
     if (!m_threePhaseGroup)
         return;
+    for (const LoadType &type : m_catalog.loads) {
+        if (type.threePhase())
+            addLoadItem(m_threePhaseGroup, type);
+    }
     insertTopLevelItem(1, m_threePhaseGroup);
     m_threePhaseGroup->setExpanded(true);
     retranslate();

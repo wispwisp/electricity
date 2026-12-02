@@ -53,6 +53,8 @@ qt_add_resources(electricity_lib "pictures" PREFIX "/" BASE "${PROJECT_SOURCE_DI
           "${PROJECT_SOURCE_DIR}/resources/svg/loads/dishwasher.svg"
           "${PROJECT_SOURCE_DIR}/resources/svg/loads/computer.svg"
           "${PROJECT_SOURCE_DIR}/resources/svg/loads/cooktop.svg"
+          "${PROJECT_SOURCE_DIR}/resources/svg/loads/cooktop-3p.svg"
+          "${PROJECT_SOURCE_DIR}/resources/svg/loads/pump.svg"
           "${PROJECT_SOURCE_DIR}/resources/svg/loads/floor-heating.svg"
           "${PROJECT_SOURCE_DIR}/resources/svg/ui/undo.svg"
           "${PROJECT_SOURCE_DIR}/resources/svg/ui/redo.svg"

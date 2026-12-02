@@ -4,6 +4,7 @@
 #include <QTreeWidget>
 
 struct Catalog;
+struct LoadType;
 struct Preset;
 
 // The catalog presets, grouped, and the load types; shown in the Components dock.
@@ -40,6 +41,7 @@ private:
     void retranslate();
     [[nodiscard]] QTreeWidgetItem *newGroup(const QString &name);
     void addPresetItem(QTreeWidgetItem *group, const Preset &preset);
+    void addLoadItem(QTreeWidgetItem *group, const LoadType &type);
     [[nodiscard]] QString toolTipFor(const Preset &preset) const;
     void dragItem(QTreeWidgetItem *item);
 

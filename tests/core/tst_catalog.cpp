@@ -1212,7 +1212,7 @@ void TestCatalog::rejectsInvalidLoads_data()
                  terminals.removeLast();
                  o["terminals"] = terminals;
              }),
-        u"load lamp: terminals must be L, N and PE with matching roles"_s);
+        u"load lamp: terminals must be L, N and PE, or L1, L2, L3, (N) and PE, with matching roles"_s);
     row("mismatched role",
         load(u"lamp"_s,
              [](QJsonObject &o) {
@@ -1222,7 +1222,19 @@ void TestCatalog::rejectsInvalidLoads_data()
                  terminals.replace(0, first);
                  o["terminals"] = terminals;
              }),
-        u"load lamp: terminals must be L, N and PE with matching roles"_s);
+        u"load lamp: terminals must be L, N and PE, or L1, L2, L3, (N) and PE, with matching roles"_s);
+    row("L1 L2 PE",
+        load(u"lamp"_s,
+             [](QJsonObject &o) {
+                 const auto terminal = [](const char *name, const char *role) {
+                     return QJsonObject{ { "name", name }, { "role", role } };
+                 };
+                 o["terminals"] = QJsonArray{ terminal("L1", "L1"), terminal("L2", "L2"),
+                                              terminal("PE", "PE") };
+             }),
+        u"load lamp: terminals must be L, N and PE, or L1, L2, L3, (N) and PE, with matching roles"_s);
+    row("power factor too low", load(u"lamp"_s, [](QJsonObject &o) { o["powerFactor"] = 0.4; }),
+        u"load lamp: powerFactor must be 0.5 to 1"_s);
     row("missing caption", load(u"lamp"_s, [](QJsonObject &o) { o["caption"] = ""; }),
         u"load lamp: missing caption"_s);
     row("no places",
@@ -1265,10 +1277,12 @@ void TestCatalog::loadTypesMatchSpec()
         int power;
         bool plugsIn;
         QSizeF size;
-        QList<QPointF> terminals; // L, N, PE
+        QList<QPointF> terminals; // L, N, PE; or L1, L2, L3, (N), PE
+        LoadConnection connection = LoadConnection::Single;
+        double powerFactor = 1;
     };
     const QList<QPointF> noTerminals;
-    const std::array<Expected, 19> expected = { {
+    const std::array<Expected, 21> expected = { {
             { "ceiling-lamp",
               "Ceiling lamp",
               "Lamp",
@@ -1318,9 +1332,26 @@ void TestCatalog::loadTypesMatchSpec()
               false,
               { 54, 36 },
               { { 18, 4.5 }, { 27, 4.5 }, { 36, 4.5 } } },
+            { "cooktop-3p",
+              "Three-phase cooktop",
+              "Cooktop",
+              7000,
+              false,
+              { 90, 36 },
+              { { 18, 4.5 }, { 31.5, 4.5 }, { 45, 4.5 }, { 58.5, 4.5 }, { 72, 4.5 } },
+              LoadConnection::Star },
+            { "pump",
+              "Pump motor",
+              "Pump",
+              3000,
+              false,
+              { 54, 36 },
+              { { 9, 4.5 }, { 21, 4.5 }, { 33, 4.5 }, { 45, 4.5 } },
+              LoadConnection::Delta,
+              0.8 },
     } };
-    QCOMPARE(catalog.loads.size(), 19);
-    for (int i = 0; i < 19; ++i) {
+    QCOMPARE(catalog.loads.size(), 21);
+    for (int i = 0; i < 21; ++i) {
         const LoadType &l = catalog.loads.at(i);
         const Expected &e = expected[i];
         QCOMPARE(l.id, QString::fromLatin1(e.id));
@@ -1332,12 +1363,29 @@ void TestCatalog::loadTypesMatchSpec()
         QCOMPARE(l.size, e.size);
         QVERIFY(!l.description.isEmpty());
         QCOMPARE(l.terminals.size(), e.terminals.size());
-        const std::array<Conductor, 3> roles = { Conductor::L, Conductor::N, Conductor::PE };
-        const std::array<const char *, 3> names = { "L", "N", "PE" };
+        QCOMPARE(l.connection(), e.connection);
+        QCOMPARE(l.threePhase(), e.connection != LoadConnection::Single);
+        QCOMPARE(l.powerFactor, e.powerFactor);
+        QCOMPARE(l.inPartsList,
+                 std::string_view(e.id) == "ceiling-lamp" || std::string_view(e.id) == "socket"
+                         || std::string_view(e.id) == "single-socket");
+        QList<std::pair<const char *, Conductor>> terminals
+                = { { "L", Conductor::L }, { "N", Conductor::N }, { "PE", Conductor::PE } };
+        if (e.connection == LoadConnection::Star)
+            terminals = { { "L1", Conductor::L1 },
+                          { "L2", Conductor::L2 },
+                          { "L3", Conductor::L3 },
+                          { "N", Conductor::N },
+                          { "PE", Conductor::PE } };
+        else if (e.connection == LoadConnection::Delta)
+            terminals = { { "L1", Conductor::L1 },
+                          { "L2", Conductor::L2 },
+                          { "L3", Conductor::L3 },
+                          { "PE", Conductor::PE } };
         for (int t = 0; t < e.terminals.size(); ++t) {
-            QCOMPARE(l.terminals.at(t).name, QString::fromLatin1(names[t]));
+            QCOMPARE(l.terminals.at(t).name, QString::fromLatin1(terminals[t].first));
             QCOMPARE(l.terminals.at(t).position, e.terminals.at(t));
-            QCOMPARE(l.terminals.at(t).role, std::optional(roles[t]));
+            QCOMPARE(l.terminals.at(t).role, std::optional(terminals[t].second));
         }
         QList<QPointF> places;
         if (l.id == u"socket")

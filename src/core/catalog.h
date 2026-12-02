@@ -116,6 +116,9 @@ struct EnclosureType
 
 inline constexpr int MaxLoadPower = 15000; // W
 
+// The terminals of a wired load: L N PE | L1 L2 L3 N PE | L1 L2 L3 PE
+enum class LoadConnection : std::uint8_t { Single, Star, Delta };
+
 struct LoadType
 {
     QString id, name, description;
@@ -123,12 +126,15 @@ struct LoadType
     QString picture;
     QSizeF size;               // the picture's view box
     int power = 0;             // default W; 0 for the socket
+    double powerFactor = 1;    // default cos φ of a new load
     bool plugsIn = false;      // a plug-in appliance: no terminals, goes into a socket
     bool light = false;        // glows warm when it runs (the ceiling lamp)
     bool burnsOnSurge = false; // burns when on and above BurnVoltage
     bool inPartsList = false;  // bought with the installation (a lamp, a socket): a parts-list row
-    QList<TerminalSpec> terminals; // wired loads: L, N, PE with matching roles
+    QList<TerminalSpec> terminals; // wired loads: by connection(), with matching roles
     QList<QPointF> places;         // the socket's one or two plug places; empty for other loads
+    [[nodiscard]] LoadConnection connection() const; // by the terminals
+    [[nodiscard]] bool threePhase() const { return connection() != LoadConnection::Single; }
 };
 
 struct BusbarType

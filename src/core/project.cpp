@@ -431,8 +431,49 @@ int Project::wireCount(const QString &terminalId) const
             m_wires, [&](const Wire &w) { return w.from == terminalId || w.to == terminalId; }));
 }
 
+std::optional<Conductor> Project::endConductor(const QString &terminal) const
+{
+    const auto role = terminalRole(terminal);
+    if (role && *role != Conductor::L)
+        return role;
+    const auto onTerminal = [&](const QString &id) -> std::optional<Conductor> {
+        for (const Wire &w : m_wires) {
+            const bool tells = w.conductor != Conductor::L && w.conductor != Conductor::PE;
+            if ((w.from == id || w.to == id) && tells)
+                return w.conductor;
+        }
+        return std::nullopt;
+    };
+    if (const auto own = onTerminal(terminal))
+        return own;
+    const PlacedDevice *d = device(terminalObject(terminal));
+    const DeviceType *type = d ? m_catalog.deviceType(d->type) : nullptr;
+    const DeviceVariant *variant = type ? type->variant(d->poles) : nullptr;
+    if (!variant)
+        return std::nullopt;
+    const QString name = terminalName(terminal);
+    for (const ContactSpec &contact : variant->contacts) {
+        if (contact.top == name)
+            return onTerminal(terminalId(d->id, contact.bottom));
+        if (contact.bottom == name)
+            return onTerminal(terminalId(d->id, contact.top));
+    }
+    return std::nullopt;
+}
+
 Conductor Project::conductorFor(const QString &from, const QString &to) const
 {
+    if (threePhase()) {
+        const auto singlePhaseL = [this](const QString &id) {
+            return load(terminalObject(id)) && terminalRole(id) == Conductor::L;
+        };
+        if (singlePhaseL(from) || singlePhaseL(to))
+            return Conductor::L;
+        if (const auto conductor = endConductor(from))
+            return *conductor;
+        if (const auto conductor = endConductor(to))
+            return *conductor;
+    }
     if (const auto role = terminalRole(from))
         return *role;
     return terminalRole(to).value_or(Conductor::L);
@@ -778,7 +819,7 @@ bool Project::setCableLength(QStringView wireId, double length)
 
 PlacedLoad loadFromType(const LoadType &type, QPointF position)
 {
-    return { {}, type.id, position, type.power, {}, 0 };
+    return { {}, type.id, position, type.power, {}, 0, type.powerFactor };
 }
 
 const QList<PlacedLoad> &Project::loads() const

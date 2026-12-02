@@ -19,6 +19,13 @@ const DeviceVariant *DeviceType::variant(QStringView poles) const
     return nullptr;
 }
 
+LoadConnection LoadType::connection() const
+{
+    if (terminals.size() == 5)
+        return LoadConnection::Star;
+    return terminals.size() == 4 ? LoadConnection::Delta : LoadConnection::Single;
+}
+
 const DeviceType *Catalog::deviceType(QStringView id) const
 {
     for (const DeviceType &t : deviceTypes) {
@@ -590,6 +597,27 @@ void loadProducts(const QJsonObject &root, Catalog &catalog, QStringList &errors
     }
 }
 
+// The terminals a wired load may have, with their roles: L N PE, L1 L2 L3 N PE or L1 L2 L3 PE.
+bool hasWiredTerminals(const LoadType &load)
+{
+    using enum Conductor;
+    const auto matches
+            = [&load](std::initializer_list<std::pair<QStringView, Conductor>> expected) {
+                  if (load.terminals.size() != qsizetype(expected.size()))
+                      return false;
+                  qsizetype i = 0;
+                  for (const auto &[name, role] : expected) {
+                      const TerminalSpec &t = load.terminals[i++];
+                      if (t.name != name || t.role != role)
+                          return false;
+                  }
+                  return true;
+              };
+    return matches({ { u"L", L }, { u"N", N }, { u"PE", PE } })
+            || matches({ { u"L1", L1 }, { u"L2", L2 }, { u"L3", L3 }, { u"N", N }, { u"PE", PE } })
+            || matches({ { u"L1", L1 }, { u"L2", L2 }, { u"L3", L3 }, { u"PE", PE } });
+}
+
 void loadLoads(const QJsonObject &root, Catalog &catalog, QStringList &errors)
 {
     QSet<QString> ids;
@@ -603,6 +631,7 @@ void loadLoads(const QJsonObject &root, Catalog &catalog, QStringList &errors)
         load.picture = o.value("picture").toString();
         load.size = { o.value("width").toDouble(), o.value("height").toDouble() };
         load.power = o.value("power").toInt();
+        load.powerFactor = o.value("powerFactor").toDouble(1);
         load.plugsIn = o.value("plugsIn").toBool();
         load.light = o.value("light").toBool();
         load.burnsOnSurge = o.value("burnsOnSurge").toBool();
@@ -639,14 +668,13 @@ void loadLoads(const QJsonObject &root, Catalog &catalog, QStringList &errors)
                 errors << u"%1: a plug-in appliance has no terminals, places or caption"_s.arg(
                         where);
         } else {
-            const QList<TerminalSpec> &t = load.terminals;
-            const bool wired = t.size() == 3 && t[0].name == u"L" && t[0].role == Conductor::L
-                    && t[1].name == u"N" && t[1].role == Conductor::N && t[2].name == u"PE"
-                    && t[2].role == Conductor::PE;
-            if (!wired)
-                errors << u"%1: terminals must be L, N and PE with matching roles"_s.arg(where);
+            if (!hasWiredTerminals(load))
+                errors << u"%1: terminals must be L, N and PE, or L1, L2, L3, (N) and PE, with "
+                          "matching roles"_s.arg(where);
             requireText(load.caption, u"caption"_s, where, errors);
         }
+        if (!(load.powerFactor >= 0.5 && load.powerFactor <= 1))
+            errors << u"%1: powerFactor must be 0.5 to 1"_s.arg(where);
         if (isSocket && (load.places.isEmpty() || load.places.size() > 2))
             errors << u"%1: a socket needs one or two places"_s.arg(where);
         catalog.loads << load;

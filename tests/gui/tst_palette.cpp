@@ -69,6 +69,7 @@ private slots:
     void moreGroupOnlyWithEngineeringDetails();
     void placedMorePresetStaysWhenDetailsTurnOff();
     void threePhaseGroupOnlyWhenAsked();
+    void threePhaseLoadsJoinTheThreePhaseGroup();
 };
 
 void TestPalette::initTestCase()
@@ -480,6 +481,56 @@ void TestPalette::threePhaseGroupOnlyWhenAsked()
     QCOMPARE(topLevel(), (QStringList{ "Protection", "Three-phase", "More", "Loads" }));
     window.findChild<QAction *>("engineeringDetailsAction")->trigger();
     QCOMPARE(topLevel(), (QStringList{ "Protection", "Three-phase", "Loads" }));
+}
+
+void TestPalette::threePhaseLoadsJoinTheThreePhaseGroup()
+{
+    const QStringList loads{ "cooktop-3p", "pump" };
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *tree = window.findChild<PaletteWidget *>("paletteTree");
+    QVERIFY(tree);
+    for (const QString &id : loads)
+        QVERIFY(!loadItem(tree, id));
+
+    tree->setThreePhase(true);
+    QTreeWidgetItem *group = tree->topLevelItem(1);
+    QCOMPARE(group->text(0), QStringLiteral("Three-phase"));
+    QVERIFY(group->childCount() > loads.size());
+    const int first = group->childCount() - int(loads.size());
+    for (int i = 0; i < loads.size(); ++i) {
+        QTreeWidgetItem *item = group->child(first + i);
+        QCOMPARE(item->data(0, PaletteWidget::LoadTypeRole).toString(), loads[i]);
+        QVERIFY(item->data(0, PaletteWidget::PresetIdRole).toString().isEmpty());
+        QVERIFY(!item->icon(0).isNull());
+        const std::unique_ptr<QMimeData> data(tree->mimeData({ item }));
+        QVERIFY(data);
+        QCOMPARE(data->data(PaletteWidget::LoadMimeType), loads[i].toUtf8());
+    }
+    QCOMPARE(group->child(first)->text(0), QStringLiteral("Three-phase cooktop\n7000 W"));
+    QCOMPARE(group->child(first + 1)->text(0), QStringLiteral("Pump motor\n3000 W"));
+    tree->scrollToItem(group->child(group->childCount() - 1));
+    QVERIFY(saveScreenshot(window, "tst_palette", "three-phase-loads"));
+
+    QStringList tooWide;
+    for (const QString &code : QStringList{ "ru", "kk", "en" }) {
+        chooseLanguage(window, code);
+        const QFontMetrics metrics(tree->font());
+        for (int i = first; i < group->childCount(); ++i) {
+            QTreeWidgetItem *item = group->child(i);
+            const int available = tree->visualItemRect(item).width() - tree->iconSize().width() - 8;
+            for (const QString &line : item->text(0).split('\n')) {
+                if (metrics.horizontalAdvance(line) > available)
+                    tooWide << code + ": " + line;
+            }
+        }
+    }
+    QVERIFY2(tooWide.isEmpty(), qPrintable(tooWide.join(u'\n')));
+
+    tree->setThreePhase(false);
+    for (const QString &id : loads)
+        QVERIFY(!loadItem(tree, id));
 }
 
 #include "tst_palette.moc"

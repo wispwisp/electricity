@@ -217,7 +217,12 @@ public:
     // 1 for a bar hole, 2 for other terminals, 0 if absent
     [[nodiscard]] int wireCapacity(const QString &terminalId) const;
     [[nodiscard]] int wireCount(const QString &terminalId) const;
+    // The colour of a wire between these ends: in a three-phase project a single-phase load's L
+    // is brown L, else the first end that tells (endConductor) decides, else the roles
     [[nodiscard]] Conductor conductorFor(const QString &from, const QString &to) const;
+    // What a wire end tells about its conductor: its own L1, L2, L3, N or PE role, else the phase
+    // or N of a wire on it, else of a wire on the other end of the same pole; none otherwise.
+    [[nodiscard]] std::optional<Conductor> endConductor(const QString &terminalId) const;
     // insertion order
     [[nodiscard]] const QList<Wire> &wires() const;
     // nullptr if absent
