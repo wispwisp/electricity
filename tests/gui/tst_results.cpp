@@ -972,6 +972,10 @@ void TestResults::penBreakLeavesNoEmptyLines()
     QVERIFY(live.isBurned(u"l6"));
     QVERIFY(saveScreenshot(*window, "f17-pen-lines", "broken"));
     QVERIFY(noEmptyLines());
+    const QString status = window->statusBar()->currentMessage();
+    QVERIFY2(QRegularExpression(u"^TV burned out at \\d+ V$"_s).match(status).hasMatch(),
+             qPrintable(status));
+    QCOMPARE(log->findItems(status, Qt::MatchExactly).size(), 1);
     QVERIFY(live.setPenBroken(false));
     QVERIFY(saveScreenshot(*window, "f17-pen-lines", "restored"));
     QVERIFY(noEmptyLines());

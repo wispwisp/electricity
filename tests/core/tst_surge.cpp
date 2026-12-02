@@ -164,6 +164,7 @@ private slots:
     void resetRestoresPen();
     void penBreakIsThreePhaseOnly();
     void balancedLoadsKeepCasesSafe();
+    void leakageDuringPenBreakTripsTheRcd();
 
 private:
     // every device and load that can be switched; the relay and the socket refuse
@@ -1043,6 +1044,22 @@ void TestSurge::balancedLoadsKeepCasesSafe()
     for (Conductor phase : { Conductor::L1, Conductor::L2, Conductor::L3 })
         QVERIFY(within(m_simulation->supplyPhaseVoltage(phase), 230));
     QVERIFY(m_simulation->isEnergized(u"l11"));
+}
+
+void TestSurge::leakageDuringPenBreakTripsTheRcd()
+{
+    liveHousePanel(false);
+    QVERIFY(m_simulation->setPenBroken(true));
+    QVERIFY(within(m_simulation->supplyPhaseVoltage(Conductor::L2), 351));
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+
+    QVERIFY(m_simulation->setFault(u"l5"_s, Fault::Leakage)); // a socket on L2
+    QCOMPARE(m_simulation->tripCause(u"d5"), TripCause::Leakage);
+    const QList<SimulationEvent> trips = events(occurred, SimulationEvent::Kind::Tripped);
+    QCOMPARE(trips.size(), 1);
+    QCOMPARE(trips[0].id, u"d5"_s);
+    // 230 V to earth over 1000 Ω; the 351 V to the shifted PE would trip it too, at 0.35 A
+    QVERIFY(within(trips[0].current, 0.23));
 }
 
 QTEST_GUILESS_MAIN(TestSurge)
