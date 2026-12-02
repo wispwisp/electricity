@@ -55,6 +55,10 @@ public:
                 checkShorts();
             }
             mergePhases();
+            if (m_diagram.threePhase) {
+                checkRelays();
+                checkMissingPhases();
+            }
         }
         addNodes();
         // A supply phase joined to N: the diagram is the supply alone.
@@ -208,6 +212,7 @@ private:
             open << fed;
         }
         open.removeIf([](const Fed &fed) { return fed.feeders.isEmpty(); });
+        m_fed = open;
         for (const Fed &fed : std::as_const(open))
             m_under.insert(fed.id, fed.feeders.first().second);
         // A new symbol can be the one parent that other feeders have to share.
@@ -282,6 +287,120 @@ private:
         return true;
     }
 
+    // Merge rule 6: one warning for each set of phases that go past the voltage relays of others.
+    void checkRelays()
+    {
+        QMap<QList<Conductor>, QSet<QString>> skipped; // the phases -> the others' relays
+        QHash<QString, QList<Conductor>> skippedAt;    // where they come together -> the phases
+        const auto compare = [&](const QList<std::pair<Conductor, QStringList>> &passed,
+                                 const QString &id = {}) {
+            QList<Conductor> skipping;
+            QSet<QString> relays;
+            for (const auto &[phase, ids] : passed) {
+                if (ids.isEmpty() && !skipping.contains(phase))
+                    skipping << phase;
+                relays.unite(QSet<QString>(ids.begin(), ids.end()));
+            }
+            if (skipping.isEmpty() || relays.isEmpty())
+                return;
+            skipped[skipping].unite(relays);
+            skippedAt.insert(id, skipping);
+        };
+        // a: where phases come together
+        for (const Fed &fed : std::as_const(m_fed)) {
+            QList<std::pair<Conductor, QStringList>> passed;
+            for (const auto &[phase, feeder] : fed.feeders)
+                passed.append({ phase, relaysTo(phase, feeder) });
+            compare(passed, fed.id);
+        }
+        // b: a phase with loads and no relay anywhere
+        QSet<Conductor> feedsLoads;
+        for (const PlacedLoad &l : m_project.loads()) {
+            for (const int net : feedNets(l))
+                feedsLoads.insert(m_reached.nets[net].phase);
+        }
+        QList<std::pair<Conductor, QStringList>> passed;
+        for (const Walk &w : m_walks) {
+            QStringList relays;
+            for (const PlacedDevice &d : m_wiring.devices) {
+                if (w.feeds(d.id) && m_project.relaySpec(d))
+                    relays << d.id;
+            }
+            if (!relays.isEmpty() || feedsLoads.contains(w.phase()))
+                passed.append({ w.phase(), relays });
+        }
+        compare(passed);
+        for (const auto &[phases, ids] : skipped.asKeyValueRange()) {
+            QStringList relays;
+            for (const PlacedDevice &d : m_wiring.devices) {
+                if (ids.contains(d.id))
+                    relays << d.id;
+            }
+            m_findings.warn(DiagramWarning::Kind::RelaySkipped, relays, phases);
+            const int warning = static_cast<int>(m_findings.warnings.size()) - 1;
+            // Marks the first on each branch, not what comes after it.
+            for (const Fed &fed : std::as_const(m_fed)) {
+                const QString parent = m_under.value(fed.id);
+                QString above = parent;
+                while (!above.isEmpty() && skippedAt.value(above) != phases)
+                    above = m_under.value(above);
+                if (skippedAt.value(fed.id) != phases || !above.isEmpty())
+                    continue;
+                if (m_project.device(fed.id))
+                    m_findings.marked.insert(fed.id);
+                else
+                    m_findings.warnedLines.append({ warning, parent });
+            }
+        }
+    }
+
+    // The voltage relays on the phase's way to what the feeder feeds. One with a wire around it on
+    // that way counts, as it has its own warning.
+    [[nodiscard]] QStringList relaysTo(Conductor phase, const QString &feeder) const
+    {
+        const auto walk = std::ranges::find(m_walks, phase, &Walk::phase);
+        const QStringList way = wayTo(phase, feeder) + QStringList{ QString() };
+        QStringList relays;
+        for (const PlacedDevice &d : m_wiring.devices) {
+            if (m_project.relaySpec(d)
+                && (way.contains(d.id)
+                    || (walk->bypassed(d.id) && way.contains(walk->parentOf(d.id)))))
+                relays << d.id;
+        }
+        return relays;
+    }
+
+    // Merge rule 7. A 1P device or a symbol isn't warned about itself, so it is looked through.
+    void checkMissingPhases()
+    {
+        for (const Fed &fed : std::as_const(m_fed)) {
+            const PlacedDevice *device = m_project.device(fed.id);
+            if (device && !isThreePhase(*device))
+                continue;
+            QList<Conductor> phases;
+            for (const auto &[phase, feeder] : fed.feeders) {
+                if (!phases.contains(phase))
+                    phases << phase;
+            }
+            const QString parent = m_under.value(fed.id);
+            QString above = parent;
+            while (!above.isEmpty() && !isThreePhase(*m_project.device(above)))
+                above = m_under.value(above);
+            const QList<Conductor> fromAbove = above.isEmpty()
+                    ? QList<Conductor>(Phases.begin(), Phases.end())
+                    : phasesThrough({ above });
+            if (std::ranges::all_of(fromAbove,
+                                    [&phases](Conductor phase) { return phases.contains(phase); }))
+                continue;
+            if (device) {
+                m_findings.warn(DiagramWarning::Kind::MissingPhase, { fed.id }, phases);
+                m_findings.marked.insert(fed.id);
+            } else {
+                m_findings.warnLine(DiagramWarning::Kind::MissingPhase, { fed.id }, parent, phases);
+            }
+        }
+    }
+
     // The device that stands for the device's node: one of its symbol's, else itself.
     [[nodiscard]] QString nodeKey(const QString &deviceId) const
     {
@@ -315,6 +434,12 @@ private:
     {
         const LoadType *type = m_project.catalog().loadType(load.type);
         return type && !type->plugsIn && type->threePhase();
+    }
+
+    // 3P or 4P
+    [[nodiscard]] bool isThreePhase(const PlacedDevice &device) const
+    {
+        return variantOf(m_project, device)->contacts.size() >= std::ssize(Phases);
     }
 
     // Trace rule 4: the reached nets that feed the wired load.
@@ -389,9 +514,16 @@ private:
                 m_findings.warnLine(DiagramWarning::Kind::Swapped, { l.id }, feeder);
             } else if (nNet != lNet && m_reached.nets.contains(nNet)
                        && !m_wiring.anchored.contains(nNet)) {
-                // given once for the two nets, however many loads join them
-                m_findings.warnLine(DiagramWarning::Kind::TwoFeeds,
-                                    { feeder, m_reached.nets[nNet].device }, feeder);
+                const Conductor phase = m_reached.nets[lNet].phase;
+                const auto [other, otherFeeder] = m_reached.nets[nNet];
+                if (other != phase) { // Merge rule 8
+                    m_findings.warnLine(DiagramWarning::Kind::BetweenPhases, { l.id }, feeder,
+                                        { phase, other });
+                } else {
+                    // given once for the two nets, however many loads join them
+                    m_findings.warnLine(DiagramWarning::Kind::TwoFeeds, { feeder, otherFeeder },
+                                        feeder);
+                }
             }
         }
     }
@@ -431,6 +563,7 @@ private:
             m_diagram.nodes[node].line = static_cast<int>(m_diagram.lines.size());
             m_diagram.lines.append(
                     lineFor(devices.first(), !feedsDevice, loads, spare ? outputs : netsOf(loads)));
+            m_diagram.lines.last().others = devices.mid(1);
         }
         for (const int child : m_diagram.nodes[node].children)
             addLines(child);
@@ -610,11 +743,19 @@ private:
         QStringList path;
         for (const int net : netsOf(m_diagram.lines[line].loads)) {
             const auto [phase, feeder] = m_reached.nets[net];
-            const auto walk = std::ranges::find(m_walks, phase, &Walk::phase);
-            for (QString id = feeder; !id.isEmpty(); id = walk->parentOf(id))
-                path.append(id);
+            path += wayTo(phase, feeder);
         }
         return path;
+    }
+
+    // The device and those the phase goes through before it.
+    [[nodiscard]] QStringList wayTo(Conductor phase, const QString &deviceId) const
+    {
+        const auto walk = std::ranges::find(m_walks, phase, &Walk::phase);
+        QStringList way;
+        for (QString id = deviceId; !id.isEmpty(); id = walk->parentOf(id))
+            way.append(id);
+        return way;
     }
 
     // The phases the load counts on: a three-phase one a third on each (Merge rule 9), an appliance
@@ -700,6 +841,7 @@ private:
     Reached m_reached;
     std::vector<Walk> m_walks; // by phase
     Diagram m_diagram;
+    QList<Fed> m_fed; // every device a phase reaches, then every such three-phase load
     // What a device or three-phase load hangs under, and a symbol's devices by the one that stands
     // for them (Merge rules 3 and 4)
     QHash<QString, QString> m_under;

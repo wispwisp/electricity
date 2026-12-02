@@ -10,6 +10,8 @@
 #include <QLocale>
 
 #include <algorithm>
+#include <cmath>
+#include <numbers>
 
 using namespace Qt::StringLiterals;
 
@@ -38,6 +40,32 @@ QString powerText(double power)
             .arg(locale.toString(qRound64(power)));
 }
 
+QString kilowattText(double power)
+{
+    return DiagramText::tr("%1 kW").arg(currentLocale().toString(power / 1000, 'f', 1));
+}
+
+QString feedText(const QString &sections, Material material)
+{
+    return DiagramText::tr("Feed %1 mm²").arg(sections)
+            + (material == Material::Aluminium ? u" Al"_s : QString());
+}
+
+// V between two phases, as it is named: 230 -> 400, 220 -> 380
+double phaseToPhaseVoltage(const Project &project)
+{
+    return std::round(project.supplySettings().voltage * std::numbers::sqrt3 / 10) * 10;
+}
+
+// "L1 L2 L3"
+QString phasesText(const QList<Conductor> &phases)
+{
+    QStringList names;
+    for (const Conductor phase : phases)
+        names << phaseName(phase);
+    return names.join(u' ');
+}
+
 QString numbersText(QList<int> numbers)
 {
     std::ranges::sort(numbers);
@@ -59,6 +87,44 @@ QString namesText(const Project &project, const QStringList &devices)
     for (const QString &id : devices)
         names << project.designation(id);
     return names.join(u", "_s);
+}
+
+// "KV1–KV3"; "KV1, KV3" if one between them isn't in the symbol
+QString symbolText(const Project &project, const QStringList &devices)
+{
+    const auto number = [&project](const QString &id) {
+        const QString type = project.device(id)->type;
+        const QString prefix = project.catalog().deviceType(type)->designation;
+        return project.designation(id).sliced(prefix.size()).toInt();
+    };
+    if (devices.size() > 1
+        && number(devices.last()) - number(devices.first()) == devices.size() - 1)
+        return project.designation(devices.first()) + u'–' + project.designation(devices.last());
+    return namesText(project, devices);
+}
+
+// The texts of the devices, in their order: one if they are equal, else each after its designation.
+QStringList symbolTexts(const Project &project, const QStringList &devices,
+                        const QStringList &texts)
+{
+    if (texts.count(texts.first()) == texts.size())
+        return { texts.first() };
+    QStringList named;
+    for (qsizetype i = 0; i < devices.size(); ++i)
+        named << project.designation(devices[i]) + u' ' + texts[i];
+    return named;
+}
+
+QString leakageText(const PlacedDevice &device)
+{
+    QStringList leakage;
+    if (device.parameters.contains(u"residualCurrent"_s))
+        leakage << QCoreApplication::translate("EventText", "%1 mA")
+                           .arg(device.parameters.value(u"residualCurrent"_s).toInt());
+    if (device.parameters.contains(u"rcdType"_s))
+        leakage << QCoreApplication::translate("PartsListText", "type %1")
+                           .arg(device.parameters.value(u"rcdType"_s).toString());
+    return leakage.join(u", "_s);
 }
 
 // The device's designation; the supply's name for ""
@@ -119,58 +185,93 @@ QString cableText(const DiagramCable &cable)
     return parts.join(u'+') + (cable.material == Material::Aluminium ? u" Al"_s : QString());
 }
 
-QStringList deviceLabel(const Project &project, const QString &deviceId)
+QStringList deviceLabel(const Project &project, const QString &deviceId, const QStringList &others)
 {
-    const PlacedDevice &device = *project.device(deviceId);
-    QStringList label{ project.designation(deviceId), ratingText(device) + u' ' + device.poles };
-    QStringList leakage;
-    if (device.parameters.contains(u"residualCurrent"_s))
-        leakage << QCoreApplication::translate("EventText", "%1 mA")
-                           .arg(device.parameters.value(u"residualCurrent"_s).toInt());
-    if (device.parameters.contains(u"rcdType"_s))
-        leakage << QCoreApplication::translate("PartsListText", "type %1")
-                           .arg(device.parameters.value(u"rcdType"_s).toString());
-    if (!leakage.isEmpty())
-        label << leakage.join(u", "_s);
+    const QStringList devices = QStringList{ deviceId } + others;
+    QStringList ratings;
+    QStringList leakages;
+    for (const QString &id : devices) {
+        const PlacedDevice &device = *project.device(id);
+        ratings << ratingText(device) + u' ' + device.poles;
+        leakages << leakageText(device);
+    }
+    QStringList label{ symbolText(project, devices) };
+    // of one type, so all of them have a leakage text or none
+    if (!leakages.first().isEmpty() && symbolTexts(project, devices, ratings).size() > 1
+        && symbolTexts(project, devices, leakages).size() > 1) {
+        for (qsizetype i = 0; i < devices.size(); ++i)
+            ratings[i] += u", "_s + leakages[i];
+        leakages.fill({});
+    }
+    label << symbolTexts(project, devices, ratings);
+    if (!leakages.first().isEmpty())
+        label << symbolTexts(project, devices, leakages);
     return label;
 }
 
 QStringList supplyLines(const Project &project, const Diagram &diagram)
 {
     const QLocale locale = currentLocale();
+    if (diagram.threePhase) {
+        QStringList lines{
+            DiagramText::tr("Supply %1 V").arg(locale.toString(phaseToPhaseVoltage(project)))
+        };
+        if (!diagram.feed.sections.isEmpty())
+            lines << feedText(cableText({ diagram.feed.sections, Material::Copper }),
+                              diagram.feed.material);
+        for (qsizetype i = 0; i < diagram.phasePower.size(); ++i)
+            lines << phaseName(Phases.at(i)) + u' ' + kilowattText(diagram.phasePower[i]) + u", "_s
+                            + currentText(diagram.phaseCurrent[i]);
+        lines << DiagramText::tr("Total %1").arg(kilowattText(diagram.power));
+        return lines;
+    }
     QStringList lines{
         DiagramText::tr("Supply %1 V").arg(locale.toString(project.supplySettings().voltage))
     };
     if (diagram.feedSection > 0)
-        lines << DiagramText::tr("Feed %1 mm²").arg(locale.toString(diagram.feedSection))
-                        + (diagram.feedMaterial == Material::Aluminium ? u" Al"_s : QString());
+        lines << feedText(locale.toString(diagram.feedSection), diagram.feedMaterial);
     lines << DiagramText::tr("Total %1, %2")
                      .arg(powerText(diagram.power), currentText(diagram.current));
     return lines;
 }
 
-QStringList rowHeaders()
+QStringList rowHeaders(bool threePhase)
 {
-    return { DiagramText::tr("Line"),   DiagramText::tr("Purpose"), DiagramText::tr("Cable"),
-             DiagramText::tr("Length"), DiagramText::tr("Power"),   DiagramText::tr("Current") };
+    QStringList headers{ DiagramText::tr("Line"),  DiagramText::tr("Purpose"),
+                         DiagramText::tr("Cable"), DiagramText::tr("Length"),
+                         DiagramText::tr("Power"), DiagramText::tr("Current") };
+    if (threePhase)
+        headers.insert(1, DiagramText::tr("Phase"));
+    return headers;
 }
 
 QStringList lineCells(const Project &project, const DiagramLine &line)
 {
     QString name;
-    if (line.ownBreaker && !line.device.isEmpty())
-        name = project.designation(line.device) + u' ' + ratingText(*project.device(line.device));
-    if (line.loads.isEmpty())
-        return { name, DiagramText::tr("Spare"), {}, {}, {}, {} };
-    QStringList cables;
-    for (const DiagramCable &cable : line.cables)
-        cables << cableText(cable);
-    return { name,
-             loadsText(project, line.loads, line.appliances),
-             cables.join(u", "_s),
-             DiagramText::tr("%1 m").arg(currentLocale().toString(line.length)),
-             powerText(line.power),
-             currentText(line.current) };
+    if (line.ownBreaker && !line.device.isEmpty()) {
+        const QStringList devices = QStringList{ line.device } + line.others;
+        QStringList ratings;
+        for (const QString &id : devices)
+            ratings << ratingText(*project.device(id));
+        const QStringList texts = symbolTexts(project, devices, ratings);
+        name = texts.size() == 1 ? symbolText(project, devices) + u' ' + texts.first()
+                                 : texts.join(u", "_s);
+    }
+    QStringList cells{ name, DiagramText::tr("Spare"), {}, {}, {}, {} };
+    if (!line.loads.isEmpty()) {
+        QStringList cables;
+        for (const DiagramCable &cable : line.cables)
+            cables << cableText(cable);
+        cells = { name,
+                  loadsText(project, line.loads, line.appliances),
+                  cables.join(u", "_s),
+                  DiagramText::tr("%1 m").arg(currentLocale().toString(line.length)),
+                  powerText(line.power),
+                  currentText(line.current) };
+    }
+    if (project.threePhase())
+        cells.insert(1, phasesText(line.phases));
+    return cells;
 }
 
 QString warningText(const Project &project, const Diagram &diagram, const DiagramWarning &warning)
@@ -179,6 +280,11 @@ QString warningText(const Project &project, const Diagram &diagram, const Diagra
     const auto lineName = [&] {
         const DiagramLine &line = diagram.lines[warning.line];
         return loadsText(project, line.loads);
+    };
+    // its loads, or its device or the supply
+    const auto subject = [&] {
+        return project.load(warning.objects.value(0)) ? loadsText(project, warning.objects)
+                                                      : objectsText(project, warning);
     };
     switch (warning.kind) {
     case Kind::Bypassed:
@@ -192,9 +298,7 @@ QString warningText(const Project &project, const Diagram &diagram, const Diagra
                           .arg(feederName(project, warning.objects.value(0)),
                                feederName(project, warning.objects.value(1)));
     case Kind::NoFeed:
-        return (project.load(warning.objects.value(0)) ? loadsText(project, warning.objects)
-                                                       : objectsText(project, warning))
-                + u": "_s + DiagramText::tr("no feed");
+        return subject() + u": "_s + DiagramText::tr("no feed");
     case Kind::NoNeutral:
         return loadsText(project, warning.objects) + u": "_s + DiagramText::tr("no N");
     case Kind::NeutralMismatch: {
@@ -215,12 +319,30 @@ QString warningText(const Project &project, const Diagram &diagram, const Diagra
         return feederName(project, warning.objects.value(0)) + u": "_s
                 + DiagramText::tr("L on the N terminal of %1")
                           .arg(project.designation(warning.objects.value(1)));
-    case Kind::PhasesJoined:
+    case Kind::PhasesJoined: {
+        QString joined = DiagramText::tr("phases %1 joined").arg(phasesText(warning.phases));
+        if (warning.objects.isEmpty())
+            return joined;
+        QStringList feeders;
+        for (const QString &device : warning.objects)
+            feeders << feederName(project, device);
+        return feeders.join(u", "_s) + u": "_s + joined;
+    }
     case Kind::BetweenPhases:
+        return subject() + u": "_s
+                + DiagramText::tr("between phases %1 and %2, %3 V")
+                          .arg(phaseName(warning.phases.value(0)),
+                               phaseName(warning.phases.value(1)),
+                               currentLocale().toString(phaseToPhaseVoltage(project)));
     case Kind::RelaySkipped:
+        return DiagramText::tr("%1 without a voltage relay, the other phases go through %2")
+                .arg(phasesText(warning.phases), namesText(project, warning.objects));
     case Kind::MissingPhase:
+        return subject() + u": "_s
+                + DiagramText::tr("gets only %1").arg(phasesText(warning.phases));
     case Kind::CannotMerge:
-        break;
+        return subject() + u": "_s
+                + DiagramText::tr("the phases come together in a way the diagram can't show");
     }
     return {};
 }

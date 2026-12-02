@@ -149,7 +149,20 @@ DiagramDrawing::DiagramDrawing(const Project &project, Diagram diagram)
         span[node] = columns - first[node];
     };
     place(0, 0);
-    const auto columnX = [](qreal column) { return kHeaderColumnMm + column * kColumnMm; };
+    // A three-phase diagram's columns widen so that a label ends before the mark of the next
+    // column's device, which is half a column or more past the end of the label's own columns.
+    qreal columnWidth = kColumnMm;
+    for (int node = 1; m_diagram.threePhase && node < nodes.size(); ++node) {
+        const QStringList texts = deviceLabel(project, nodes[node].device, nodes[node].others);
+        for (qsizetype i = 0; i < texts.size(); ++i) {
+            const qreal width
+                    = labelSize(texts[i], i == 0 ? kDesignationMm : kTextMm, i == 0).width();
+            const qreal needed = kSymbolWidthMm + 2 * kGapMm + width + kMarkMm;
+            columnWidth = qMax(columnWidth, 2 * needed / (span[node] + 1));
+        }
+    }
+    const auto columnX
+            = [columnWidth](qreal column) { return kHeaderColumnMm + column * columnWidth; };
     const auto nodeX = [&](int node) { return columnX(first[node] + span[node] / 2.0); };
 
     // The warning lines, each after its mark.
@@ -196,7 +209,7 @@ DiagramDrawing::DiagramDrawing(const Project &project, Diagram diagram)
                              device.parameters.contains(u"residualCurrent"_s),
                              project.relaySpec(device).has_value(),
                              type && !type->protection && !type->voltageRelay };
-        const QStringList texts = deviceLabel(project, device.id);
+        const QStringList texts = deviceLabel(project, device.id, nodes[node].others);
         QList<QSizeF> sizes;
         qreal height = 0;
         for (qsizetype i = 0; i < texts.size(); ++i) {
@@ -241,7 +254,7 @@ DiagramDrawing::DiagramDrawing(const Project &project, Diagram diagram)
 
     // The line table: the row headers on the left, then a column per line.
     if (!lines.isEmpty()) {
-        const QStringList headers = rowHeaders();
+        const QStringList headers = rowHeaders(m_diagram.threePhase);
         QList<QStringList> cells;
         for (const DiagramLine &line : lines)
             cells << lineCells(project, line);
@@ -256,7 +269,7 @@ DiagramDrawing::DiagramDrawing(const Project &project, Diagram diagram)
             for (const QStringList &line : cells) {
                 sizes << (line[row].isEmpty() ? QSizeF()
                                               : labelSize(line[row], kTextMm, false,
-                                                          kColumnMm - 2 * kCellPaddingMm));
+                                                          columnWidth - 2 * kCellPaddingMm));
                 height = qMax(height, sizes.last().height());
             }
             const qreal rowHeight = qMax(kMinRowMm, height + 2 * kCellPaddingMm);
@@ -270,7 +283,8 @@ DiagramDrawing::DiagramDrawing(const Project &project, Diagram diagram)
                 addLabel(cells[i][row],
                          QPointF(middle - sizes[i].width() / 2,
                                  rowTop + (rowHeight - sizes[i].height()) / 2),
-                         sizes[i], false, false, Qt::AlignHCenter, kColumnMm - 2 * kCellPaddingMm);
+                         sizes[i], false, false, Qt::AlignHCenter,
+                         columnWidth - 2 * kCellPaddingMm);
             }
             rowTop += rowHeight;
             m_grid << QLineF(0, rowTop, right, rowTop);

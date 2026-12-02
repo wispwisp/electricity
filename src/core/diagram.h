@@ -34,6 +34,7 @@ struct DiagramLine
     double current = 0;         // A; the largest phase's
     bool marked = false;        // a warning concerns it
     QList<Conductor> phases{};  // that feed it; empty if single-phase
+    QStringList others{};       // if a symbol feeds it, the symbol's devices after `device`
 };
 
 struct DiagramNode
@@ -67,8 +68,9 @@ struct DiagramWarning
     };
     Kind kind = Kind::NoFeed;
     QStringList objects{};     // the devices or loads it names (Trace rules); none: the supply
-    int line = -1;             // TwoFeeds, Swapped, NoNeutral, NeutralMismatch, PhasesJoined on a
-                               // load's L, CannotMerge of a load
+    int line = -1;             // TwoFeeds, Swapped, NoNeutral, NeutralMismatch, BetweenPhases,
+                               // PhasesJoined on a load's L, CannotMerge, RelaySkipped and
+                               // MissingPhase of a load
     QStringList bypassed{};    // NeutralMismatch
     QStringList through{};     // NeutralMismatch
     QList<Conductor> phases{}; // the kinds from PhasesJoined on, except CannotMerge

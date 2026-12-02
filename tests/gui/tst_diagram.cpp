@@ -15,7 +15,9 @@
 #include "core/catalog.h"
 #include "core/diagram.h"
 #include "core/project.h"
+#include "core/projectfile.h"
 #include "editorhelpers.h"
+#include "housepanel.h"
 #include "menuclicks.h"
 #include "screenshot.h"
 #include "testsettings.h"
@@ -271,13 +273,13 @@ QRectF labelRect(const DiagramDrawing &drawing, const QString &text)
     return {};
 }
 
-// The first two labels whose rects intersect, "" if none do
-QString overlappingLabels(const DiagramDrawing &drawing)
+// The first two labels whose rects intersect by more than the slack in mm, "" if none do
+QString overlappingLabels(const DiagramDrawing &drawing, qreal slack = 0)
 {
     const QList<DiagramLabel> &labels = drawing.labels();
     for (qsizetype i = 0; i < labels.size(); ++i) {
         for (qsizetype j = i + 1; j < labels.size(); ++j) {
-            if (labels[i].rect.intersects(labels[j].rect))
+            if (labels[i].rect.adjusted(slack, slack, -slack, -slack).intersects(labels[j].rect))
                 return labels[i].text + u" / "_s + labels[j].text;
         }
     }
@@ -502,6 +504,12 @@ private slots:
     void failedExportShowsMessage();
     void worksDuringTutorial();
     void scenarioTutorialPanel();
+    void threePhaseSupplyAndCells();
+    void threePhaseWarningTexts();
+    void symbolLabels();
+    void symbolFeedsALine();
+    void wideLabelsClearTheNextColumn();
+    void threePhaseDiagram();
     void cleanup();
 
 private:
@@ -1396,6 +1404,260 @@ void TestDiagramGui::scenarioTutorialPanel()
     QCOMPARE(diagram().nodes.size(), 1);
     QVERIFY(diagram().lines.isEmpty());
     QVERIFY2(diagram().warnings.isEmpty(), qPrintable(shownWarnings().join(u" | "_s)));
+}
+
+void TestDiagramGui::threePhaseSupplyAndCells()
+{
+    Project p(embeddedCatalog());
+    addHousePanel(p);
+    const Diagram d = traceDiagram(p);
+    QCOMPARE(supplyLines(p, d),
+             QStringList({ u"Supply 400 V"_s, u"Feed 5×6 mm²"_s, u"L1 4.4 kW, 18.9 A"_s,
+                           u"L2 2.5 kW, 10.7 A"_s, u"L3 6.3 kW, 27.5 A"_s, u"Total 13.1 kW"_s }));
+    QCOMPARE(rowHeaders(true),
+             QStringList({ u"Line"_s, u"Phase"_s, u"Purpose"_s, u"Cable"_s, u"Length"_s, u"Power"_s,
+                           u"Current"_s }));
+    const auto cells = [&](const QString &device) {
+        return lineCells(p, d.lines[d.nodes[nodeOf(d, device)].line]);
+    };
+    QCOMPARE(cells(u"d6"_s).mid(0, 4),
+             QStringList({ u"QF2 C16"_s, u"L1 L2 L3"_s, u"Cooktop 1"_s, u"5×2.5"_s }));
+    QCOMPARE(cells(u"d6"_s).mid(5), QStringList({ u"7000 W"_s, u"10.1 A"_s }));
+    QCOMPARE(cells(u"d10"_s).mid(0, 3),
+             QStringList({ u"QF6 C16"_s, u"L3"_s, u"Socket 3 (Kettle, Electric heater)"_s }));
+
+    installLanguage(Language::Russian);
+    QCOMPARE(supplyLines(p, d)[1], u"Провод ввода 5×6 мм²"_s);
+    installLanguage(Language::Kazakh);
+    QCOMPARE(supplyLines(p, d)[1], u"Кіріс сымы 5×6 мм²"_s);
+    installLanguage(Language::English);
+    Wire feed = *p.wire(wireBetween(p, u"supply:L1"_s, u"d1:1"_s));
+    feed.material = Material::Aluminium;
+    QVERIFY(p.updateWire(feed));
+    QCOMPARE(supplyLines(p, traceDiagram(p))[1], u"Feed 5×6 mm² Al"_s);
+
+    SupplySettings supply = p.supplySettings();
+    supply.voltage = 220;
+    QVERIFY(p.setSupplySettings(supply));
+    QCOMPARE(supplyLines(p, d)[0], u"Supply 380 V"_s);
+
+    QVERIFY(p.removeWire(wireBetween(p, u"d10:2"_s, u"l7:L"_s)));
+    const Diagram spare = traceDiagram(p);
+    QCOMPARE(lineCells(p, spare.lines[spare.nodes[nodeOf(spare, u"d10"_s)].line]),
+             QStringList({ u"QF6 C16"_s, u"L3"_s, u"Spare"_s, u""_s, u""_s, u""_s, u""_s }));
+
+    Project empty(embeddedCatalog());
+    QVERIFY(empty.setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    QCOMPARE(supplyLines(empty, traceDiagram(empty)),
+             QStringList({ u"Supply 400 V"_s, u"L1 0.0 kW, 0.00 A"_s, u"L2 0.0 kW, 0.00 A"_s,
+                           u"L3 0.0 kW, 0.00 A"_s, u"Total 0.0 kW"_s }));
+}
+
+void TestDiagramGui::threePhaseWarningTexts()
+{
+    Project p(embeddedCatalog());
+    addHousePanel(p);
+    const Diagram d = traceDiagram(p);
+    constexpr Conductor L1 = Conductor::L1, L2 = Conductor::L2, L3 = Conductor::L3;
+    const auto text = [&](DiagramWarning w, const QList<Conductor> &phases) {
+        w.phases = phases;
+        return warningText(p, d, w);
+    };
+    QCOMPARE(text(W(Kind::PhasesJoined, { u"d8"_s, u"d9"_s }), { L1, L2 }),
+             u"QF4, QF5: phases L1 L2 joined"_s);
+    QCOMPARE(text(W(Kind::PhasesJoined, { u""_s, u"d7"_s }), { L1, L2 }),
+             u"Supply, QF3: phases L1 L2 joined"_s);
+    QCOMPARE(text(W(Kind::PhasesJoined, {}), { L1, L2 }), u"phases L1 L2 joined"_s);
+    QCOMPARE(text(W(Kind::BetweenPhases, { u"l2"_s }), { L1, L2 }),
+             u"Lamp 2: between phases L1 and L2, 400 V"_s);
+    QCOMPARE(text(W(Kind::RelaySkipped, { u"d2"_s, u"d3"_s }), { L3 }),
+             u"L3 without a voltage relay, the other phases go through KV1, KV2"_s);
+    QCOMPARE(text(W(Kind::RelaySkipped, { u"d2"_s }), { L2, L3 }),
+             u"L2 L3 without a voltage relay, the other phases go through KV1"_s);
+    QCOMPARE(text(W(Kind::MissingPhase, { u"d1"_s }), { L1, L3 }), u"QF1: gets only L1 L3"_s);
+    QCOMPARE(text(W(Kind::MissingPhase, { u"l11"_s }), { L1 }), u"Cooktop 1: gets only L1"_s);
+    QCOMPARE(text(W(Kind::CannotMerge, { u"d5"_s }), {}),
+             u"QD1: the phases come together in a way the diagram can't show"_s);
+    QCOMPARE(text(W(Kind::CannotMerge, { u"l11"_s }), {}),
+             u"Cooktop 1: the phases come together in a way the diagram can't show"_s);
+    QCOMPARE(text(W(Kind::LineToNeutral, {}), {}), u"Supply: L joined to N"_s);
+    installLanguage(Language::Kazakh);
+    QCOMPARE(text(W(Kind::RelaySkipped, { u"d2"_s, u"d3"_s }), { L3 }),
+             u"L3 кернеу релесін айналып өтеді, басқа фазалар KV1, KV2 арқылы өтеді"_s);
+    installLanguage(Language::Russian);
+    QCOMPARE(text(W(Kind::RelaySkipped, { u"d2"_s, u"d3"_s }), { L3 }),
+             u"L3 в обход реле напряжения, другие фазы идут через KV1, KV2"_s);
+    installLanguage(Language::English);
+}
+
+void TestDiagramGui::symbolLabels()
+{
+    Project p(embeddedCatalog());
+    addHousePanel(p);
+    QCOMPARE(deviceLabel(p, u"d2"_s, { u"d3"_s, u"d4"_s }),
+             QStringList({ u"KV1–KV3"_s, u"63 A 1P+N"_s }));
+    QCOMPARE(deviceLabel(p, u"d2"_s, { u"d4"_s }), QStringList({ u"KV1, KV3"_s, u"63 A 1P+N"_s }));
+    PlacedDevice relay = *p.device(u"d3");
+    relay.parameters[u"ratedCurrent"_s] = 40;
+    QVERIFY(p.updateDevice(relay));
+    QCOMPARE(deviceLabel(p, u"d2"_s, { u"d3"_s, u"d4"_s }),
+             QStringList(
+                     { u"KV1–KV3"_s, u"KV1 63 A 1P+N"_s, u"KV2 40 A 1P+N"_s, u"KV3 63 A 1P+N"_s }));
+    // the rating lines differ, the leakage lines don't
+    Project rcds(embeddedCatalog());
+    const QString a = addDevice(rcds, u"rcd-2p-40-30"_s, 0, 0);
+    const QString b = addDevice(rcds, u"rcd-2p-40-30"_s, 0, 2);
+    PlacedDevice rcd = *rcds.device(b);
+    rcd.parameters[u"ratedCurrent"_s] = 63;
+    QVERIFY(rcds.updateDevice(rcd));
+    QCOMPARE(deviceLabel(rcds, a, { b }),
+             QStringList({ u"QD1–QD2"_s, u"QD1 40 A 2P"_s, u"QD2 63 A 2P"_s, u"30 mA, type A"_s }));
+    // both differ: one line for each device still
+    rcd.parameters[u"residualCurrent"_s] = 100;
+    QVERIFY(rcds.updateDevice(rcd));
+    QCOMPARE(deviceLabel(rcds, a, { b }),
+             QStringList({ u"QD1–QD2"_s, u"QD1 40 A 2P, 30 mA, type A"_s,
+                           u"QD2 63 A 2P, 100 mA, type A"_s }));
+}
+
+// A pump on three 1P breakers: one symbol, and one line with all three in its Line cell.
+void TestDiagramGui::symbolFeedsALine()
+{
+    Project p(embeddedCatalog());
+    QVERIFY(p.setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    const QString pump = addLoad(p, "pump", QPointF(0, 500));
+    for (int i = 0; i < 3; ++i) {
+        const QString breaker = addDevice(p, u"breaker-1p-c16"_s, 0, i);
+        const QString phase = u":L%1"_s.arg(i + 1);
+        addWire(p, u"supply"_s + phase, breaker + u":1"_s, 0.3, 6);
+        addWire(p, breaker + u":2"_s, pump + phase, LoadWireLength, 2.5);
+    }
+    Diagram d = traceDiagram(p);
+    QCOMPARE(d.lines.size(), 1);
+    QCOMPARE(lineCells(p, d.lines[0]).mid(0, 2), QStringList({ u"QF1–QF3 C16"_s, u"L1 L2 L3"_s }));
+    PlacedDevice breaker = *p.device(u"d2");
+    breaker.parameters[u"ratedCurrent"_s] = 10;
+    QVERIFY(p.updateDevice(breaker));
+    d = traceDiagram(p);
+    QCOMPARE(lineCells(p, d.lines[0])[0], u"QF1 C16, QF2 C10, QF3 C16"_s);
+}
+
+// A symbol of three devices that differ, one column wide, beside a marked breaker.
+void TestDiagramGui::wideLabelsClearTheNextColumn()
+{
+    for (const QString &presetId : { u"voltage-relay-63"_s, u"rcd-2p-40-30"_s }) {
+        Project p(embeddedCatalog());
+        QVERIFY(p.setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+        QVERIFY(p.setEnclosure(QString::fromLatin1(Project::ThreePhaseEnclosureId)));
+        const QString main = addDevice(p, u"breaker-3p-c25"_s, 0, 0);
+        const QString last = addDevice(p, u"breaker-3p-c16"_s, 1, 0);
+        const QString marked = addDevice(p, u"breaker-1p-c16"_s, 0, 9);
+        const QString pump = addLoad(p, "pump", QPointF(0, 500));
+        for (int i = 0; i < 3; ++i) {
+            const QString in = u":%1"_s.arg(2 * i + 1);
+            const QString out = u":%1"_s.arg(2 * i + 2);
+            const QString phase = u":L%1"_s.arg(i + 1);
+            const QString id = addDevice(p, presetId, 0, 3 + 2 * i);
+            addWire(p, u"supply"_s + phase, main + in, 0.3, 6);
+            addWire(p, main + out, id + u":1"_s, 0.3, 6);
+            addWire(p, id + u":2"_s, last + in, 0.3, 6);
+            addWire(p, last + out, pump + phase, LoadWireLength, 2.5);
+            PlacedDevice device = *p.device(id);
+            device.parameters[u"ratedCurrent"_s] = i == 1 ? 63 : 40;
+            if (presetId == u"rcd-2p-40-30"_s)
+                device.parameters[u"residualCurrent"_s] = i == 1 ? 100 : 30;
+            QVERIFY(p.updateDevice(device));
+        }
+        addWire(p, main + u":6"_s, marked + u":1"_s, 0.3, 6);
+        addWire(p, marked + u":1"_s, marked + u":2"_s, 0.3, 6);
+        for (const Language language : { Language::English, Language::Russian, Language::Kazakh }) {
+            installLanguage(language);
+            const DiagramDrawing drawing(p, traceDiagram(p));
+            QCOMPARE(drawing.symbols().size(), 4);
+            QCOMPARE(overlappingLabels(drawing, 0.001), QString());
+            QCOMPARE(labelOutside(drawing), QString());
+            for (const DiagramLabel &label : drawing.labels()) {
+                const QRectF rect = label.rect.adjusted(0.001, 0.001, -0.001, -0.001);
+                for (const QRectF &mark : drawing.marks())
+                    QVERIFY2(!rect.intersects(mark), qPrintable(label.text));
+                for (const DiagramDrawing::Symbol &symbol : drawing.symbols()) {
+                    const QRectF box(symbol.top - QPointF(4, 0), QSizeF(8, 14));
+                    QVERIFY2(!rect.intersects(box), qPrintable(label.text));
+                    // Its own label stays between the bus above it and the bus below it.
+                    if (qAbs(label.rect.left() - symbol.top.x() - 5) < 0.001
+                        && qAbs(rect.center().y() - box.center().y()) < 10)
+                        QVERIFY2(rect.top() > box.top() - 3 && rect.bottom() < box.bottom() + 3,
+                                 qPrintable(label.text));
+                }
+            }
+        }
+        installLanguage(Language::English);
+    }
+}
+
+void TestDiagramGui::threePhaseDiagram()
+{
+    QTemporaryDir folder;
+    const QString file = folder.filePath(u"house.panel"_s);
+    {
+        Project p(embeddedCatalog());
+        addHousePanel(p);
+        QString error;
+        QVERIFY2(saveProject(file, p, {}, error), qPrintable(error));
+    }
+    createWindow();
+    QVERIFY(onModal<QFileDialog>([&](QFileDialog &dialog) { typeInFileDialog(dialog, file); },
+                                 [&] { clickFileAction("openAction"); }));
+    QVERIFY(window->project().threePhase());
+    openDiagram();
+    QVERIFY2(shownWarnings().isEmpty(), qPrintable(shownWarnings().join(u" | "_s)));
+    const DiagramDrawing &drawing = diagramPanel().drawing();
+    const QStringList texts = labelTexts(drawing);
+    for (const QString &text : { u"KV1–KV3"_s, u"63 A 1P+N"_s, u"Supply 400 V"_s, u"Feed 5×6 mm²"_s,
+                                 u"Phase"_s, u"L1 L2 L3"_s })
+        QVERIFY2(texts.contains(text), qPrintable(text));
+    // the lines of one label touch, and their rects can overlap by a rounding error
+    constexpr qreal slack = 0.001;
+    QCOMPARE(overlappingLabels(drawing, slack), QString());
+    QCOMPARE(labelOutside(drawing), QString());
+
+    const QString pdf = folder.filePath(u"house.pdf"_s);
+    exportByButton("diagramPdfButton", "exportDiagramPdfDialog", pdf);
+    QVERIFY(readAll(pdf).startsWith("%PDF"));
+    const DiagramPrint print(window->project(), u"house"_s, QDate::currentDate());
+    const bool portrait = print.orientation() == QPageLayout::Portrait;
+    auto *dock = named<QDockWidget>("diagramDock");
+    for (const auto &[language, tag] :
+         { std::pair{ Language::English, "en" }, std::pair{ Language::Russian, "ru" },
+           std::pair{ Language::Kazakh, "kk" } }) {
+        installLanguage(language);
+        QCoreApplication::sendPostedEvents();
+        QCoreApplication::sendPostedEvents(); // the buttons' new layout
+        QCOMPARE(overlappingLabels(drawing, slack), QString());
+        QCOMPARE(labelOutside(drawing), QString());
+        const QString step = QLatin1String(tag);
+        QVERIFY(saveScreenshot(*window, "f17-diagram", u"tab-"_s + step));
+        const QString png = folder.filePath(step + u".png"_s);
+        exportByButton("diagramPngButton", "exportDiagramPngDialog", png);
+        const QImage page(png);
+        QCOMPARE(page.size(), portrait ? QSize(1654, 2339) : QSize(2339, 1654));
+        QVERIFY(saveScreenshot(QPixmap::fromImage(page), "f17-diagram", u"page-"_s + step));
+    }
+    installLanguage(Language::English);
+    // Docked, a diagram this tall is too small to read, so the user floats it.
+    auto *floatButton = dock->findChild<QAbstractButton *>(u"qt_dockwidget_floatbutton"_s);
+    QVERIFY(floatButton);
+    QTest::mouseClick(floatButton, Qt::LeftButton);
+    QVERIFY(dock->isFloating());
+    dock->resize(1300, 1000);
+    for (const auto &[language, tag] :
+         { std::pair{ Language::English, "en" }, std::pair{ Language::Russian, "ru" },
+           std::pair{ Language::Kazakh, "kk" } }) {
+        installLanguage(language);
+        QCoreApplication::sendPostedEvents();
+        QCoreApplication::sendPostedEvents();
+        QVERIFY(saveScreenshot(*dock, "f17-diagram", u"floating-"_s + QLatin1String(tag)));
+    }
 }
 
 QTEST_MAIN(TestDiagramGui)

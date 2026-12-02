@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <complex>
+#include <tuple>
 
 using namespace Qt::StringLiterals;
 
@@ -313,6 +314,21 @@ private slots:
     void emptyThreePhaseProject();
     void imbalance();
     void mainRatingOfHousePanel();
+    void relaySkippedAtDevice();
+    void relaySkippedByLoadsOnly();
+    void lineBeforeRelaysIsFine();
+    void parallelWireIsOnlyBypassed();
+    void missingPhaseWarnsOnce();
+    void cooktopGetsL1Twice();
+    void lampBetweenPhases();
+    void neutralBypassesFourPoleRcd();
+    void pumpHasNoNeutralWarning();
+    void threePhaseWarningOrder();
+    void pumpBehindRelaysMissingPhase();
+    void pumpBehindBreakersMissingPhase();
+    void relaySkippedAtLoad();
+    void relaysOfEveryPlaceAreNamed();
+    void bypassedRelayElsewhereIsNotPassed();
 };
 
 void TestDiagram::tutorialTree()
@@ -1306,20 +1322,25 @@ void TestDiagram::phaseOnNeutralPole()
     }
 }
 
-// L1 goes through its second pole of QF1 and a second pole of QF2 to QF2's output, which is on L2.
-// No walk takes the two poles, and the net between them is no phase's.
+// L1 goes through the fourth pole of QF1 and the fourth pole of QF2 to QF2's output on L2. No walk
+// takes the two poles, and the net between them is no phase's. Both get all three phases, so
+// MissingPhase marks nothing here.
 void TestDiagram::joinedBehindUnusedPole()
 {
     Project project(embeddedCatalog());
     QVERIFY(project.setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
-    addDevice(project, "breaker-3p-c25", 0, 0);
-    addDevice(project, "breaker-3p-c16", 0, 3);
+    addDevice(project, "breaker-4p-c25", 0, 0);
+    addDevice(project, "breaker-4p-c25", 0, 4);
     addWires(project,
              { { "supply:L1", "d1:1" },
-               { "supply:L1", "d1:3" },
-               { "supply:L2", "d2:1" },
+               { "supply:L1", "d1:7" },
+               { "supply:L2", "d1:3" },
+               { "supply:L3", "d1:5" },
+               { "d1:2", "d2:1" },
                { "d1:4", "d2:3" },
-               { "d2:4", "d2:2" } });
+               { "d1:6", "d2:5" },
+               { "d1:8", "d2:7" },
+               { "d2:8", "d2:4" } });
     const Diagram d = traceDiagram(project);
     QVERIFY(d.warnings.contains(P(Kind::PhasesJoined, {}, { L1, L2 })));
     QCOMPARE(std::ranges::count(d.warnings, Kind::PhasesJoined, &DiagramWarning::kind), 1);
@@ -1596,6 +1617,289 @@ void TestDiagram::mainRatingOfHousePanel()
     Project single(embeddedCatalog());
     relayTutorialPanel(single);
     QCOMPARE(mainRating(single, traceDiagram(single)), single.supplySettings().upstreamRating);
+}
+
+// KV3's phase wires deleted and L3 wired from QF1 straight to QD1.
+void TestDiagram::relaySkippedAtDevice()
+{
+    Project project(embeddedCatalog());
+    addHousePanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"d1:6"_s, u"d4:1"_s)));
+    QVERIFY(project.removeWire(wireBetween(project, u"d4:2"_s, u"d5:5"_s)));
+    addWire(project, u"d1:6"_s, u"d5:5"_s, 0.3, 6);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings,
+             warningList({ P(Kind::RelaySkipped, { u"d2"_s, u"d3"_s }, { L3 }),
+                           W(Kind::NoFeed, { u"d4"_s }) }));
+    // Marked where the phases come together, not at QF2 and the cooktop after it.
+    for (const DiagramNode &node : d.nodes)
+        QCOMPARE(node.marked, node.device == u"d5"_s);
+    QVERIFY(std::ranges::none_of(d.lines, &DiagramLine::marked));
+}
+
+// Each phase feeds its own breaker and lamp, L3 without a relay (call 14 b).
+void TestDiagram::relaySkippedByLoadsOnly()
+{
+    Project project(embeddedCatalog());
+    threePhaseMain(project);
+    addDevice(project, "voltage-relay-63", 0, 3);
+    addDevice(project, "voltage-relay-63", 0, 5);
+    for (const int module : { 0, 1, 2 })
+        addDevice(project, "breaker-1p-c16", 1, module);
+    addWires(project,
+             { { "supply:N", "nbar:1" },
+               { "supply:PE", "pebar:1" },
+               { "d1:2", "d2:1" },
+               { "d1:4", "d3:1" },
+               { "d2:2", "d4:1" },
+               { "d3:2", "d5:1" },
+               { "d1:6", "d6:1" } });
+    for (int i = 0; i < 3; ++i) {
+        const QString lamp = addLoad(project, "ceiling-lamp", QPointF(45 * i, 500));
+        addCable(project, u"d%1:2"_s.arg(4 + i), u"nbar:%1"_s.arg(2 + i), u"pebar:%1"_s.arg(2 + i),
+                 lamp, 15, 1.5);
+    }
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings, warningList({ P(Kind::RelaySkipped, { u"d2"_s, u"d3"_s }, { L3 }) }));
+    QVERIFY(std::ranges::none_of(d.nodes, &DiagramNode::marked));
+    QVERIFY(std::ranges::none_of(d.lines, &DiagramLine::marked));
+}
+
+// A 1P line off QF1, before relays on all three phases.
+void TestDiagram::lineBeforeRelaysIsFine()
+{
+    Project project(embeddedCatalog());
+    addHousePanel(project);
+    const QString breaker = addDevice(project, "breaker-1p-c16", 0, 9);
+    addWire(project, u"d1:6"_s, breaker + u":1"_s, 0.3, 6);
+    const QString socket = addLoad(project, "socket", QPointF(0, 500));
+    addCable(project, breaker + u":2"_s, u"nbar:8"_s, u"pebar:8"_s, socket, 15, 2.5);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(std::ranges::count(d.warnings, Kind::RelaySkipped, &DiagramWarning::kind), 0);
+    QCOMPARE(parentOf(d, breaker).device, u"d1"_s);
+    QCOMPARE(lineOf(d, breaker).phases, PhaseList({ L3 }));
+}
+
+// Call 15.
+void TestDiagram::parallelWireIsOnlyBypassed()
+{
+    Project project(embeddedCatalog());
+    addHousePanel(project);
+    addWire(project, u"d4:1"_s, u"d4:2"_s, 0.3, 6);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings, warningList({ W(Kind::Bypassed, { u"d4"_s }) }));
+    const int symbol = nodeOf(d, u"d4"_s);
+    QCOMPARE(symbol, nodeOf(d, u"d2"_s));
+    QVERIFY(d.nodes[symbol].marked);
+}
+
+void TestDiagram::missingPhaseWarnsOnce()
+{
+    Project project(embeddedCatalog());
+    addHousePanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"supply:L2"_s, u"d1:3"_s)));
+    const Diagram d = traceDiagram(project);
+    QVERIFY(d.warnings.contains(P(Kind::MissingPhase, { u"d1"_s }, { L1, L3 })));
+    QCOMPARE(std::ranges::count(d.warnings, Kind::MissingPhase, &DiagramWarning::kind), 1);
+    QVERIFY(d.nodes[nodeOf(d, u"d1"_s)].marked);
+}
+
+void TestDiagram::cooktopGetsL1Twice()
+{
+    Project project(embeddedCatalog());
+    addHousePanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"d6:4"_s, u"l11:L2"_s)));
+    addWire(project, u"d6:2"_s, u"l11:L2"_s, 15, 2.5);
+    const Diagram d = traceDiagram(project);
+    const int line = d.nodes[nodeOf(d, u"d6"_s)].line;
+    QCOMPARE(d.warnings, warningList({ P(Kind::MissingPhase, { u"l11"_s }, { L1, L3 }, line) }));
+    QVERIFY(d.lines[line].marked);
+}
+
+// Lamp 2's N is on QF5's output, which is on L2.
+void TestDiagram::lampBetweenPhases()
+{
+    Project project(embeddedCatalog());
+    addHousePanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"l1:N"_s, u"l2:N"_s)));
+    addWire(project, u"d9:2"_s, u"l2:N"_s, 15, 1.5);
+    const Diagram d = traceDiagram(project);
+    const int line = d.nodes[nodeOf(d, u"d7"_s)].line;
+    QCOMPARE(d.warnings,
+             warningList({ P(Kind::BetweenPhases, { u"l2"_s }, { L1, L2 }, line),
+                           W(Kind::NoNeutral, { u"l2"_s }, line) }));
+    QCOMPARE(d.lines[line].loads, QStringList({ u"l1"_s, u"l2"_s }));
+    QVERIFY(d.lines[line].marked);
+}
+
+void TestDiagram::neutralBypassesFourPoleRcd()
+{
+    Project project(embeddedCatalog());
+    addHousePanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"nbar:2"_s, u"l1:N"_s)));
+    addWire(project, u"supply:N"_s, u"l1:N"_s, 15, 1.5);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings, warningList({ N(d.nodes[nodeOf(d, u"d7"_s)].line, { u"d5"_s }, {}) }));
+}
+
+// A pump behind QD1 has no N to check.
+void TestDiagram::pumpHasNoNeutralWarning()
+{
+    Project project(embeddedCatalog());
+    addHousePanel(project);
+    const QString breaker = addDevice(project, "breaker-3p-c16", 0, 9);
+    const QString pump = addLoad(project, "pump", QPointF(0, 500));
+    for (const auto &[from, pole, output, phase] :
+         { std::tuple{ u"d8:1"_s, u":1"_s, u":2"_s, u":L1"_s },
+           { u"d11:1"_s, u":3"_s, u":4"_s, u":L2"_s },
+           { u"d10:1"_s, u":5"_s, u":6"_s, u":L3"_s } }) {
+        addWire(project, from, breaker + pole, 0.3, 6);
+        addWire(project, breaker + output, pump + phase, 15, 2.5);
+    }
+    addWire(project, u"pebar:8"_s, pump + u":PE"_s, 15, 2.5);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings, QList<DiagramWarning>());
+    QCOMPARE(lineOf(d, breaker).loads, QStringList({ pump }));
+}
+
+// Merge rule 12: no L2 from the supply, L3 past KV3, and lamp 2's N on QF6's output.
+void TestDiagram::threePhaseWarningOrder()
+{
+    Project project(embeddedCatalog());
+    addHousePanel(project);
+    for (const auto &[from, to] : { std::pair{ "supply:L2", "d1:3" },
+                                    { "d1:6", "d4:1" },
+                                    { "d4:2", "d5:5" },
+                                    { "l1:N", "l2:N" } })
+        QVERIFY(project.removeWire(
+                wireBetween(project, QString::fromLatin1(from), QString::fromLatin1(to))));
+    addWire(project, u"d1:6"_s, u"d5:5"_s, 0.3, 6);
+    addWire(project, u"d10:2"_s, u"l2:N"_s, 15, 1.5);
+    QList<Kind> kinds;
+    for (const DiagramWarning &w : traceDiagram(project).warnings) {
+        if (kinds.isEmpty() || kinds.last() != w.kind)
+            kinds << w.kind;
+    }
+    QCOMPARE(kinds,
+             QList<Kind>({ Kind::RelaySkipped, Kind::MissingPhase, Kind::BetweenPhases,
+                           Kind::NoFeed, Kind::NoNeutral }));
+}
+
+// QF1, KV1-KV3, QF2 and a pump, with a wire from a relay to QF2 removed.
+void TestDiagram::pumpBehindRelaysMissingPhase()
+{
+    for (int missing = 0; missing < 3; ++missing) {
+        Project project(embeddedCatalog());
+        threePhaseMain(project);
+        threeRelays(project);
+        const QString breaker = addDevice(project, "breaker-3p-c16", 1, 0);
+        const QString pump = addLoad(project, "pump", QPointF(0, 500));
+        PhaseList gets;
+        for (int i = 0; i < 3; ++i) {
+            const QString phase = QString::number(i + 1);
+            addWire(project, breaker + u':' + QString::number(2 * i + 2), pump + u":L"_s + phase,
+                    15, 2.5);
+            if (i == missing)
+                continue;
+            gets << Phases[i];
+            addWire(project, u"d%1:2"_s.arg(i + 2), breaker + u':' + QString::number(2 * i + 1),
+                    0.3, 6);
+        }
+        const Diagram d = traceDiagram(project);
+        QCOMPARE(d.warnings, warningList({ P(Kind::MissingPhase, { breaker }, gets) }));
+        QVERIFY(d.nodes[nodeOf(d, breaker)].marked);
+    }
+}
+
+// QF1, three 1P breakers and a pump, with a wire from a 1P breaker to the pump removed.
+void TestDiagram::pumpBehindBreakersMissingPhase()
+{
+    for (int missing = 0; missing < 3; ++missing) {
+        Project project(embeddedCatalog());
+        threePhaseMain(project);
+        const QString pump = addLoad(project, "pump", QPointF(0, 500));
+        PhaseList gets;
+        for (int i = 0; i < 3; ++i) {
+            const QString breaker = addDevice(project, "breaker-1p-c16", 0, 3 + i);
+            addWire(project, u"d1:%1"_s.arg(2 * i + 2), breaker + u":1"_s, 0.3, 6);
+            if (i == missing)
+                continue;
+            gets << Phases[i];
+            addWire(project, breaker + u":2"_s, pump + u":L%1"_s.arg(i + 1), 15, 2.5);
+        }
+        const Diagram d = traceDiagram(project);
+        QCOMPARE(d.warnings.size(), 1);
+        const int line = d.warnings[0].line;
+        QCOMPARE(d.warnings[0], P(Kind::MissingPhase, { pump }, gets, line));
+        QCOMPARE(d.lines[line].loads, QStringList({ pump }));
+        QVERIFY(d.lines[line].marked);
+    }
+}
+
+// A pump's L1 and L2 come through relays, its L3 straight from QF1.
+void TestDiagram::relaySkippedAtLoad()
+{
+    Project project(embeddedCatalog());
+    threePhaseMain(project);
+    threeRelays(project);
+    QVERIFY(project.removeDevice(u"d4"_s));
+    const QString pump = addLoad(project, "pump", QPointF(0, 500));
+    addWire(project, u"d2:2"_s, pump + u":L1"_s, 15, 2.5);
+    addWire(project, u"d3:2"_s, pump + u":L2"_s, 15, 2.5);
+    addWire(project, u"d1:6"_s, pump + u":L3"_s, 15, 2.5);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.lines.size(), 1);
+    QCOMPARE(d.lines[0].loads, QStringList({ pump }));
+    QCOMPARE(d.warnings, warningList({ P(Kind::RelaySkipped, { u"d2"_s, u"d3"_s }, { L3 }, 0) }));
+    QVERIFY(d.lines[0].marked);
+    QVERIFY(std::ranges::none_of(d.nodes, &DiagramNode::marked));
+}
+
+// Two 3P breakers, each with its own relays on L1 and L2 and its L3 straight from QF1.
+void TestDiagram::relaysOfEveryPlaceAreNamed()
+{
+    Project project(embeddedCatalog());
+    threePhaseMain(project);
+    for (const int module : { 3, 5, 7, 9 })
+        addDevice(project, "voltage-relay-63", 0, module);
+    addDevice(project, "breaker-3p-c16", 1, 0);
+    addDevice(project, "breaker-3p-c16", 1, 3);
+    addWires(project,
+             { { "d1:2", "d2:1" },
+               { "d1:4", "d3:1" },
+               { "d1:2", "d4:1" },
+               { "d1:4", "d5:1" },
+               { "d2:2", "d6:1" },
+               { "d3:2", "d6:3" },
+               { "d1:6", "d6:5" },
+               { "d4:2", "d7:1" },
+               { "d5:2", "d7:3" },
+               { "d1:6", "d7:5" } });
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(
+            d.warnings,
+            warningList({ P(Kind::RelaySkipped, { u"d2"_s, u"d3"_s, u"d4"_s, u"d5"_s }, { L3 }) }));
+    for (const DiagramNode &node : d.nodes)
+        QCOMPARE(node.marked, node.device == u"d6"_s || node.device == u"d7"_s);
+}
+
+// L3 is wired past KV3, and a bypassed relay is on another branch of L3.
+void TestDiagram::bypassedRelayElsewhereIsNotPassed()
+{
+    Project project(embeddedCatalog());
+    addHousePanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"d1:6"_s, u"d4:1"_s)));
+    QVERIFY(project.removeWire(wireBetween(project, u"d4:2"_s, u"d5:5"_s)));
+    const QString breaker = addDevice(project, "breaker-1p-c16", 0, 9);
+    const QString relay = addDevice(project, "voltage-relay-63", 0, 10);
+    addWire(project, u"d1:6"_s, u"d5:5"_s, 0.3, 6);
+    addWire(project, u"d1:6"_s, breaker + u":1"_s, 0.3, 6);
+    addWire(project, breaker + u":2"_s, relay + u":1"_s, 0.3, 6);
+    addWire(project, relay + u":1"_s, relay + u":2"_s, 0.3, 6);
+    QCOMPARE(traceDiagram(project).warnings,
+             warningList({ W(Kind::Bypassed, { relay }),
+                           P(Kind::RelaySkipped, { u"d2"_s, u"d3"_s }, { L3 }),
+                           W(Kind::NoFeed, { u"d4"_s }) }));
 }
 
 QTEST_APPLESS_MAIN(TestDiagram)
