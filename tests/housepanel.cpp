@@ -4,6 +4,9 @@
 #include "core/catalog.h"
 #include "core/project.h"
 
+#include <algorithm>
+#include <cmath>
+
 using namespace Qt::StringLiterals;
 
 namespace {
@@ -146,4 +149,26 @@ QStringList housePanelOn()
 {
     return { u"d1"_s,  u"d5"_s,  u"d6"_s, u"d7"_s, u"d8"_s, u"d9"_s,
              u"d10"_s, u"d11"_s, u"l4"_s, u"l6"_s, u"l8"_s, u"l9"_s };
+}
+
+bool within(double actual, double expected)
+{
+    if (std::abs(actual - expected) <= std::max(0.01 * expected, 0.001))
+        return true;
+    qWarning("%.12g, expected %.12g", actual, expected);
+    return false;
+}
+
+void shortenWires(Project &project)
+{
+    SupplySettings supply = project.supplySettings();
+    supply.impedance = MinLoopImpedance;
+    if (!project.setSupplySettings(supply))
+        qFatal("supply settings refused");
+    const QList<Wire> wires = project.wires();
+    for (Wire wire : wires) {
+        wire.length = 0.3;
+        if (!project.updateWire(wire))
+            qFatal("length of %s refused", qPrintable(wire.id));
+    }
 }

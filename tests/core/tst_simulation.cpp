@@ -38,31 +38,6 @@ double baseResistance(double length = 15, double section = 1.5)
     return 2 * wireResistance(1, 2.5) + 2 * wireResistance(length, section) + 2 * Contact;
 }
 
-// Within 1 %: what the loop impedance, the wires and the contacts take off a value worked out by
-// hand without them. An expected 0 allows 1 mA.
-bool within(double actual, double expected)
-{
-    if (std::abs(actual - expected) <= std::max(0.01 * expected, 0.001))
-        return true;
-    qWarning("%.12g, expected %.12g", actual, expected);
-    return false;
-}
-
-// The least loop impedance and 0.3 m of every wire, for within().
-void shortenWires(Project &project)
-{
-    SupplySettings supply = project.supplySettings();
-    supply.impedance = MinLoopImpedance;
-    if (!project.setSupplySettings(supply))
-        qFatal("supply settings refused");
-    const QList<Wire> wires = project.wires();
-    for (Wire wire : wires) {
-        wire.length = 0.3;
-        if (!project.updateWire(wire))
-            qFatal("length of %s refused", qPrintable(wire.id));
-    }
-}
-
 } // namespace
 
 class TestSimulation : public QObject
@@ -101,6 +76,8 @@ private slots:
     void faultsOnThreePhaseLoads_data();
     void faultsOnThreePhaseLoads();
     void singlePhaseLoadBetweenPhasesBurns();
+    void phaseSequenceWithPowerFactor();
+    void singlePhaseSupplyReadings();
 
 private:
     QString addDevice(const char *presetId, int row, int module);
@@ -837,6 +814,42 @@ void TestSimulation::singlePhaseLoadBetweenPhasesBurns()
     QCOMPARE(event.kind, SimulationEvent::Kind::BurnedOut);
     QCOMPARE(event.id, tv);
     QVERIFY(within(event.voltage, 398));
+}
+
+void TestSimulation::phaseSequenceWithPowerFactor()
+{
+    // 10 A each: 2300 W on L1; 1840 W at cos φ 0.8 on L2, its current 36.9° behind L2's −120°
+    QVERIFY(m_project->setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    QCOMPARE(addLoad("cooktop", QPointF(0, 270), 2300), u"l1"_s);
+    QCOMPARE(addLoad("cooktop", QPointF(90, 270), 1840), u"l2"_s);
+    PlacedLoad inductive = *m_project->load(u"l2");
+    inductive.powerFactor = 0.8;
+    QVERIFY(m_project->updateLoad(inductive));
+    addWire(u"supply:L1"_s, u"l1:L"_s, 0.3, 2.5);
+    addWire(u"supply:L2"_s, u"l2:L"_s, 0.3, 2.5);
+    addWire(u"supply:N"_s, u"l1:N"_s, 0.3, 2.5);
+    addWire(u"supply:N"_s, u"l2:N"_s, 0.3, 2.5);
+    shortenWires(*m_project);
+    turnOn({ u"l1"_s, u"l2"_s });
+
+    QVERIFY(within(m_simulation->supplyCurrent(Conductor::L1), 10));
+    QVERIFY(within(m_simulation->supplyCurrent(Conductor::L2), 10));
+    // |10∠0° + 10∠−156.9°|; a swapped phase order or a capacitive load would give about 15 A
+    const double neutral = m_simulation->supplyCurrent(Conductor::N);
+    QVERIFY2(std::abs(neutral - 4.0) <= 0.02 * 4.0, qPrintable(QString::number(neutral)));
+}
+
+void TestSimulation::singlePhaseSupplyReadings()
+{
+    addBaseCircuit("cooktop", 2000);
+    turnOn({ u"d1"_s, u"l1"_s });
+
+    const double current = m_simulation->wireCurrent(wireBetween(u"supply:L", u"d1:1"));
+    QVERIFY(current > 8);
+    QCOMPARE(m_simulation->supplyCurrent(Conductor::L), current);
+    const double voltage = m_simulation->voltageBetween(u"supply:L"_s, u"supply:N"_s);
+    QVERIFY(voltage > 220);
+    QCOMPARE(m_simulation->supplyPhaseVoltage(Conductor::L), voltage);
 }
 
 QTEST_APPLESS_MAIN(TestSimulation)

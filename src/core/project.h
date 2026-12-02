@@ -157,8 +157,8 @@ public:
     static constexpr char DefaultEnclosureId[] = "enclosure-12"; // NOLINT(modernize-avoid-c-arrays)
     static constexpr char DefaultSupplyId[] = "supply-1p";       // NOLINT(modernize-avoid-c-arrays)
     static constexpr char ThreePhaseSupplyId[] = "supply-3p";    // NOLINT(modernize-avoid-c-arrays)
-    static constexpr char ThreePhaseEnclosureId[]
-            = "enclosure-24"; // NOLINT(modernize-avoid-c-arrays)
+    // NOLINTNEXTLINE(modernize-avoid-c-arrays)
+    static constexpr char ThreePhaseEnclosureId[] = "enclosure-24";
 
     explicit Project(const Catalog &catalog, QObject *parent = nullptr);
 

@@ -10,7 +10,6 @@
 #include <QSignalSpy>
 #include <QtTest>
 
-#include <algorithm>
 #include <cmath>
 
 using namespace Qt::StringLiterals;
@@ -188,31 +187,6 @@ bool isLogOnly(Kind kind)
     return kind == Kind::SwitchedOn || kind == Kind::SwitchedOff || kind == Kind::FaultChanged
             || kind == Kind::FaultResistanceSet || kind == Kind::RelayClosed
             || kind == Kind::RelayLostPower;
-}
-
-// Within 1 %: what the loop impedance, the wires and the contacts take off a value worked out by
-// hand without them. An expected 0 allows 1 mA.
-bool within(double actual, double expected)
-{
-    if (std::abs(actual - expected) <= std::max(0.01 * expected, 0.001))
-        return true;
-    qWarning("%.12g, expected %.12g", actual, expected);
-    return false;
-}
-
-// The least loop impedance and 0.3 m of every wire, for within().
-void shortenWires(Project &project)
-{
-    SupplySettings supply = project.supplySettings();
-    supply.impedance = MinLoopImpedance;
-    if (!project.setSupplySettings(supply))
-        qFatal("supply settings refused");
-    const QList<Wire> wires = project.wires();
-    for (Wire wire : wires) {
-        wire.length = 0.3;
-        if (!project.updateWire(wire))
-            qFatal("length of %s refused", qPrintable(wire.id));
-    }
 }
 
 } // namespace
