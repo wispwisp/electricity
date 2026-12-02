@@ -137,6 +137,8 @@ private:
     [[nodiscard]] QRectF enclosureElement(const QString &id) const;
     [[nodiscard]] QPointF railCentre(int row) const;
     void syncEnclosure();
+    // The supply's picture, letters and trip mark, for the project's supply type.
+    void buildSupply();
     void syncDevices();
     void syncBusbars();
     // Captions are translated here, so retranslate() re-syncs too.
@@ -234,7 +236,8 @@ private:
     QUndoStack &m_undoStack;
     PictureItem *m_enclosure;
     PictureItem *m_supply;
-    TripMarkItem *m_supplyMark;
+    QString m_supplyType; // the catalog id buildSupply() last built, "" before the first
+    TripMarkItem *m_supplyMark = nullptr;
     TextItem *m_supplyText;
     QList<TextItem *> m_supplyLetters; // in the order of the supply's terminals
     QList<PictureItem *> m_barCells;

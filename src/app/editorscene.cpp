@@ -100,7 +100,6 @@ EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *paren
     , m_enclosure(new PictureItem(picturePath(project.enclosure().picture),
                                   QStringLiteral("enclosure")))
     , m_supply(new PictureItem(picturePath(project.supply().picture), QStringLiteral("supply")))
-    , m_supplyMark(new TripMarkItem(m_supply))
     , m_supplyText(new TextItem(kSupplyTextPixelSize))
     , m_terminalHighlight(new QGraphicsEllipseItem(-kHighlightRadius, -kHighlightRadius,
                                                    2 * kHighlightRadius, 2 * kHighlightRadius))
@@ -109,21 +108,11 @@ EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *paren
     m_look = look;
     m_enclosure->setFlag(QGraphicsItem::ItemIsSelectable);
     addItem(m_enclosure);
-    m_supplyMark->hide();
     addItem(m_supply);
     addItem(m_supplyText);
-    for (const TerminalSpec &terminal : project.supply().terminals) {
-        auto *letter = new TextItem(DeviceItem::DesignationPixelSize);
-        letter->setData(IdKey, QStringLiteral("supplyLetter"));
-        letter->setText(terminal.name); // a conductor code, not translated
-        addItem(letter);
-        m_supplyLetters << letter;
-    }
     if (m_look == SceneLook::Print) {
         m_enclosure->setPrinted(true);
         m_supplyText->setColor(Qt::black);
-        for (TextItem *letter : std::as_const(m_supplyLetters))
-            letter->setColor(Qt::black);
     }
     const auto addOverlay = [this](QGraphicsItem *overlay, const QString &id) {
         overlay->setData(IdKey, id);
@@ -1261,6 +1250,8 @@ void EditorScene::syncEnclosure()
     addBar(QStringLiteral("nbar"), QStringLiteral("nbar-mount"), enclosure.nBarTerminals);
     addBar(QStringLiteral("pebar"), QStringLiteral("pebar-mount"), enclosure.peBarTerminals);
 
+    if (m_supplyType != m_project.supply().id)
+        buildSupply();
     const qreal supplyHeight = m_supply->boundingRect().height();
     m_supply->setPos(slotRect(0, 0, 1).left(), m_enclosure->y() - kSupplyGap - supplyHeight);
     const QRectF supply = m_supply->sceneBoundingRect();
@@ -1274,6 +1265,30 @@ void EditorScene::syncEnclosure()
     updateSceneRect();
     syncWires();
     placeCurrentLabels(); // the routes moved after the solve that placed the labels
+}
+
+// The picture's item stays, and with it whether the supply is selected and selectable. The mark is
+// new, as it is as large as the picture. A file's supply may trip before its picture is here, so
+// the mark is shown as the simulation has it.
+void EditorScene::buildSupply()
+{
+    const SupplyType &supply = m_project.supply();
+    m_supplyType = supply.id;
+    delete m_supplyMark;
+    m_supply->setPath(picturePath(supply.picture));
+    m_supplyMark = new TripMarkItem(m_supply);
+    m_supplyMark->setVisible(m_simulation->tripCause(SupplyBreakerId) != TripCause::None);
+    qDeleteAll(m_supplyLetters);
+    m_supplyLetters.clear();
+    for (const TerminalSpec &terminal : supply.terminals) {
+        auto *letter = new TextItem(DeviceItem::DesignationPixelSize);
+        letter->setData(IdKey, QStringLiteral("supplyLetter"));
+        letter->setText(terminal.name); // a conductor code, not translated
+        if (m_look == SceneLook::Print)
+            letter->setColor(Qt::black);
+        addItem(letter);
+        m_supplyLetters << letter;
+    }
 }
 
 void EditorScene::addBar(const QString &barId, const QString &mountId, int terminals)

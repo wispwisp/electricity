@@ -67,7 +67,8 @@ constexpr qreal kTripOutlineWidth = 1;
 constexpr qreal kTripBadgeRadius = 4;
 constexpr qreal kDeviceBadgeInset = 5; // from the body's right edge to the badge's centre
 constexpr qreal kDeviceBadgeY = 17;
-const QPointF kSupplyBadgeCentre(49, 14);
+constexpr qreal kSupplyBadgeInset = 5; // from the picture's right edge to the badge's centre
+constexpr qreal kSupplyBadgeY = 14;
 constexpr int kTripBadgePixelSize = 6;
 constexpr qreal kFaultMarkSize = 7;
 constexpr qreal kFaultMarkInset = 1; // from the picture's left and bottom edges
@@ -628,7 +629,7 @@ QRectF TripMarkItem::boundingRect() const
 void TripMarkItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
 {
     drawTripOutline(painter, boundingRect());
-    drawTripBadge(painter, kSupplyBadgeCentre);
+    drawTripBadge(painter, QPointF(boundingRect().right() - kSupplyBadgeInset, kSupplyBadgeY));
 }
 
 QVariant DeviceItem::itemChange(GraphicsItemChange change, const QVariant &value)

@@ -64,7 +64,8 @@ private:
     void updateSupply();
     // False if the user cancelled, or chose Save and it did not happen.
     bool maybeSave();
-    void newProject();
+    // A three-phase one has the L1 L2 L3 N PE supply and the 24-module enclosure.
+    void newProject(bool threePhase = false);
     void openFile(const QString &path);
     // The window's project takes the source's contents with these switches on, a fresh simulation
     // and no undo history or status-bar conditions; path is the file it came from, "" if none.
@@ -109,6 +110,7 @@ private:
     ResultsPanel *m_results = nullptr;
     QMenu *m_fileMenu = nullptr;
     QAction *m_newAction = nullptr;
+    QAction *m_newThreePhaseAction = nullptr;
     QAction *m_openAction = nullptr;
     QMenu *m_recentMenu = nullptr;
     QAction *m_saveAction = nullptr;

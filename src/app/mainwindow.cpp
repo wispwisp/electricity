@@ -299,6 +299,11 @@ MainWindow::MainWindow(QWidget *parent)
         if (allows({ .kind = UserAction::Kind::New }))
             newProject();
     });
+    m_newThreePhaseAction = addFileAction(QStringLiteral("newThreePhaseAction"), QKeySequence());
+    connect(m_newThreePhaseAction, &QAction::triggered, this, [this] {
+        if (allows({ .kind = UserAction::Kind::New }))
+            newProject(true);
+    });
     m_openAction = addFileAction(QStringLiteral("openAction"), QKeySequence(Qt::CTRL | Qt::Key_O));
     connect(m_openAction, &QAction::triggered, this, [this] {
         if (!allows({ .kind = UserAction::Kind::Open }) || !maybeSave())
@@ -575,6 +580,7 @@ void MainWindow::startTutorial(int step)
         m_tutorialDock->setWindowTitle(tr("Tutorial"));
     }
     setFilePath(QString());
+    m_palette->setThreePhase(false); // before the tutorial rings an entry of it
     m_tutorial->start(step);
 }
 
@@ -629,6 +635,7 @@ void MainWindow::retranslateUi()
 {
     m_fileMenu->setTitle(tr("File"));
     m_newAction->setText(tr("New"));
+    m_newThreePhaseAction->setText(tr("New three-phase panel"));
     m_openAction->setText(tr("Open…"));
     m_recentMenu->setTitle(tr("Open Recent"));
     m_saveAction->setText(tr("Save"));
@@ -756,11 +763,16 @@ bool MainWindow::maybeSave()
     return box.clickedButton() == discardButton;
 }
 
-void MainWindow::newProject()
+void MainWindow::newProject(bool threePhase)
 {
     if (!maybeSave())
         return;
-    takeOver(Project(m_project->catalog()), {}, QString());
+    Project project(m_project->catalog());
+    if (threePhase) {
+        project.setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId));
+        project.setEnclosure(QString::fromLatin1(Project::ThreePhaseEnclosureId));
+    }
+    takeOver(project, {}, QString());
 }
 
 // A file that can't be opened leaves the window's project as it was.
@@ -795,6 +807,7 @@ void MainWindow::takeOver(const Project &source, const QStringList &on, const QS
     clearTransientState();
     simulation().reset(on);
     m_project->replace(source);
+    m_palette->setThreePhase(m_project->threePhase());
     m_undoStack->clear();
     setFilePath(path);
     showIdleText();
