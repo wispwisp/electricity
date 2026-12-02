@@ -109,6 +109,10 @@ public:
     // Searches the nets at this depth; whether a device was entered.
     bool advance(Step step, int depth);
 
+    // After the walks: a pole of the device that no phase took has its ends in these nets. Warns if
+    // it joins a net of this phase to another phase or to N (Merge rule 2).
+    void checkFreePole(const QString &deviceId, int net, int other);
+
     [[nodiscard]] Conductor phase() const { return m_phase; }
     [[nodiscard]] bool hasNetsAt(int depth) const { return m_netsAt.contains(depth); }
     [[nodiscard]] bool feeds(const QString &deviceId) const { return m_parent.contains(deviceId); }
@@ -127,6 +131,9 @@ private:
     // Adds the device under the input's feeder, and its output to the nets to search if the phase
     // goes on from it.
     void feed(const QString &deviceId, int input, int output);
+
+    // This phase and the other, in order.
+    [[nodiscard]] QList<Conductor> phasesWith(Conductor other) const;
 
     // Merge rule 2: the device's output (the supply's terminal for "") is another phase's net.
     void joinPhases(int net, const QString &deviceId);

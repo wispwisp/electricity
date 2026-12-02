@@ -71,7 +71,7 @@ struct DiagramWarning
                                // load's L, CannotMerge of a load
     QStringList bypassed{};    // NeutralMismatch
     QStringList through{};     // NeutralMismatch
-    QList<Conductor> phases{}; // the kinds from PhasesJoined on
+    QList<Conductor> phases{}; // the kinds from PhasesJoined on, except CannotMerge
     friend bool operator==(const DiagramWarning &, const DiagramWarning &) = default;
 };
 

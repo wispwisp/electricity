@@ -294,6 +294,10 @@ private slots:
     void joinedAtSupply();
     void joinedAtDifferentDepths();
     void joinedWithOneFedFromBelow();
+    void secondPoleJoinsPhases4P();
+    void secondPoleJoinsPhases3P();
+    void phaseOnNeutralPole();
+    void symbolNeedsEqualPoles();
     void outputOnAnotherSupplyPhase();
     void feedFromBelowThreePhase();
     void phaseOnNBarGoesNoFurther();
@@ -1239,6 +1243,86 @@ void TestDiagram::joinedWithOneFedFromBelow()
     QCOMPARE(lineOf(d, u"d11"_s).phases, PhaseList({ L2 }));
 }
 
+// L1 is on two poles of a 4P breaker, the second one's output on L2's.
+void TestDiagram::secondPoleJoinsPhases4P()
+{
+    Project project(embeddedCatalog());
+    QVERIFY(project.setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    addDevice(project, "breaker-4p-c25", 0, 0);
+    addWires(project,
+             { { "supply:L1", "d1:1" },
+               { "supply:L1", "d1:7" },
+               { "supply:L2", "d1:3" },
+               { "supply:L3", "d1:5" },
+               { "d1:8", "d1:4" } });
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.warnings, warningList({ P(Kind::PhasesJoined, { u"d1"_s }, { L1, L2 }) }));
+    QVERIFY(nodeOf(d, u"d1"_s) > 0);
+    QVERIFY(d.nodes[nodeOf(d, u"d1"_s)].marked);
+}
+
+void TestDiagram::secondPoleJoinsPhases3P()
+{
+    Project project(embeddedCatalog());
+    QVERIFY(project.setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    addDevice(project, "breaker-3p-c25", 0, 0);
+    addWires(project,
+             { { "supply:L1", "d1:1" },
+               { "supply:L1", "d1:5" },
+               { "supply:L2", "d1:3" },
+               { "d1:6", "d1:4" } });
+    const Diagram d = traceDiagram(project);
+    QVERIFY(d.warnings.contains(P(Kind::PhasesJoined, { u"d1"_s }, { L1, L2 })));
+    QCOMPARE(std::ranges::count(d.warnings, Kind::PhasesJoined, &DiagramWarning::kind), 1);
+    QVERIFY(d.nodes[nodeOf(d, u"d1"_s)].marked);
+}
+
+// L1 is also on the pole of a 4P breaker that feeds the N bar, without and with the supply's N
+// there.
+void TestDiagram::phaseOnNeutralPole()
+{
+    Project project(embeddedCatalog());
+    QVERIFY(project.setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    addDevice(project, "breaker-4p-c25", 0, 0);
+    addWires(project,
+             { { "supply:L1", "d1:1" },
+               { "supply:L1", "d1:7" },
+               { "supply:L2", "d1:3" },
+               { "supply:L3", "d1:5" },
+               { "d1:8", "nbar:1" },
+               { "supply:PE", "pebar:1" } });
+    const QString lamp = addLoad(project, "ceiling-lamp", QPointF(0, 500));
+    addCable(project, u"d1:2"_s, u"nbar:2"_s, u"pebar:2"_s, lamp, 15, 1.5);
+    for (const bool supplyN : { false, true }) {
+        if (supplyN)
+            addWire(project, u"supply:N"_s, u"nbar:3"_s, 0.3, 6);
+        const Diagram d = traceDiagram(project);
+        QVERIFY(d.warnings.contains(W(Kind::LineToNeutral, { u"d1"_s })));
+        QCOMPARE(std::ranges::count(d.warnings, Kind::LineToNeutral, &DiagramWarning::kind), 1);
+        QVERIFY(d.nodes[nodeOf(d, u"d1"_s)].marked);
+    }
+}
+
+// A pump on a 1P, a 2P and a 1P breaker.
+void TestDiagram::symbolNeedsEqualPoles()
+{
+    Project project(embeddedCatalog());
+    threePhaseMain(project);
+    addDevice(project, "breaker-1p-c16", 1, 0);
+    addDevice(project, "breaker-2p-c40", 1, 1);
+    addDevice(project, "breaker-1p-c16", 1, 3);
+    const QString pump = addLoad(project, "pump", QPointF(0, 500));
+    addWires(project, { { "d1:2", "d2:1" }, { "d1:4", "d3:1" }, { "d1:6", "d4:1" } });
+    addWire(project, u"d2:2"_s, pump + u":L1"_s, 15, 2.5);
+    addWire(project, u"d3:2"_s, pump + u":L2"_s, 15, 2.5);
+    addWire(project, u"d4:2"_s, pump + u":L3"_s, 15, 2.5);
+    const Diagram d = traceDiagram(project);
+    QVERIFY(nodeOf(d, u"d2"_s) > 0);
+    QCOMPARE(d.warnings,
+             warningList({ W(Kind::CannotMerge, { pump }, d.nodes[nodeOf(d, u"d2"_s)].line) }));
+    QVERIFY(d.nodes[nodeOf(d, u"d2"_s)].others.isEmpty());
+}
+
 void TestDiagram::outputOnAnotherSupplyPhase()
 {
     Project project(embeddedCatalog());
@@ -1281,6 +1365,9 @@ void TestDiagram::phaseOnNBarGoesNoFurther()
     const Diagram d = traceDiagram(project);
     QVERIFY(!d.warnings.isEmpty());
     QCOMPARE(d.warnings.first(), W(Kind::LineToNeutral, { u"d7"_s }));
+    // QD1's and the RCBO's N poles, with an end on the bar, aren't named too.
+    QCOMPARE(std::ranges::count(d.warnings, Kind::LineToNeutral, &DiagramWarning::kind), 1);
+    QCOMPARE(std::ranges::count(d.warnings, Kind::PhaseOnNeutral, &DiagramWarning::kind), 0);
     QCOMPARE(parentOf(d, rcbo).device, u"d5"_s);
     QCOMPARE(d.nodes[nodeOf(d, rcbo)].phases, PhaseList({ L2 }));
 }

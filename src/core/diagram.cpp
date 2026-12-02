@@ -50,6 +50,8 @@ public:
             onNeutral = !w.takeSupply() || onNeutral;
         if (!onNeutral) {
             tracePhases();
+            if (m_diagram.threePhase)
+                checkFreePoles();
             mergePhases();
         }
         addNodes();
@@ -105,6 +107,17 @@ private:
             }
         }
         return false;
+    }
+
+    // Merge rule 2 for the poles no phase took: a phase can also be wired to a second pole.
+    void checkFreePoles()
+    {
+        for (const Edge &pole : freePoles()) {
+            for (Walk &w : m_walks) {
+                w.checkFreePole(pole.device, pole.a, pole.b);
+                w.checkFreePole(pole.device, pole.b, pole.a);
+            }
+        }
     }
 
     void addFeed()
@@ -204,7 +217,9 @@ private:
         const QString parent = nodeKey(m_under.value(members.first()));
         const PlacedDevice &model = *m_project.device(members.first());
         const auto fits = [&](const QString &id) {
-            return m_project.device(id)->type == model.type && nodeKey(m_under.value(id)) == parent;
+            const PlacedDevice &device = *m_project.device(id);
+            return device.type == model.type && device.poles == model.poles
+                    && nodeKey(m_under.value(id)) == parent;
         };
         if (!std::ranges::all_of(members, fits))
             return false;
@@ -411,11 +426,11 @@ private:
         QString device;
     };
 
-    // Trace rule 7's N graph: every device contact that no phase has taken (Merge rule 10).
-    [[nodiscard]] QList<Edge> neutralEdges() const
+    // Every device contact that no phase has taken: Trace rule 7's N graph (Merge rule 10).
+    [[nodiscard]] QList<Edge> freePoles() const
     {
         QList<Edge> edges;
-        for (const PlacedDevice &d : m_project.devices()) {
+        for (const PlacedDevice &d : m_wiring.devices) {
             const DeviceVariant *variant = variantOf(m_project, d);
             if (!variant)
                 continue;
@@ -453,7 +468,7 @@ private:
     // Trace rule 7 for every line, in order.
     void checkNeutral()
     {
-        const QList<Edge> edges = neutralEdges();
+        const QList<Edge> edges = freePoles();
         const int supplyN = m_wiring.nets.of(u"supply:N"_s);
         for (int line = 0; line < m_diagram.lines.size(); ++line) {
             QStringList withoutN;

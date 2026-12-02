@@ -190,6 +190,26 @@ bool Walk::advance(Step step, int depth)
     return m_parent.size() > before;
 }
 
+void Walk::checkFreePole(const QString &deviceId, int net, int other)
+{
+    const auto own = m_reached.nets.constFind(net);
+    if (own == m_reached.nets.constEnd() || own->phase != m_phase)
+        return;
+    const auto joined = m_reached.nets.constFind(other);
+    if (joined != m_reached.nets.constEnd()) {
+        if (joined->phase == m_phase)
+            return;
+        m_findings.warn(DiagramWarning::Kind::PhasesJoined, { deviceId },
+                        phasesWith(joined->phase));
+    } else {
+        // A net of the phase that is itself joined to N has its warning already.
+        if (!m_wiring.anchored.contains(other) || m_wiring.anchored.contains(net))
+            return;
+        warnNeutral(other, deviceId);
+    }
+    m_findings.marked.insert(deviceId);
+}
+
 bool Walk::feedsFrom(const QString &deviceId) const
 {
     return std::ranges::any_of(m_parent, [&](const QString &parent) { return parent == deviceId; });
@@ -274,10 +294,15 @@ void Walk::feed(const QString &deviceId, int input, int output)
     m_netsAt[m_depth].append(output);
 }
 
+QList<Conductor> Walk::phasesWith(Conductor other) const
+{
+    return { std::min(other, m_phase), std::max(other, m_phase) };
+}
+
 void Walk::joinPhases(int net, const QString &deviceId)
 {
     const auto [phase, other] = m_reached.nets.value(net);
-    const QList<Conductor> phases{ std::min(phase, m_phase), std::max(phase, m_phase) };
+    const QList<Conductor> phases = phasesWith(phase);
     QStringList objects;
     if (!deviceId.isEmpty())
         objects = other == deviceId ? QStringList{ deviceId } : QStringList{ other, deviceId };
