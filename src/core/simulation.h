@@ -53,24 +53,28 @@ struct SimulationEvent
         CutOff, // a voltage relay opened on a bad voltage
         Surge,
         BurnedOut,
+        LiveCases, // a PEN break puts a dangerous voltage on the PE, so on every metal case
         // log-only, emitted by logged() alone
         SwitchedOn, // a device or load the user switched on (not a reset)
         SwitchedOff,
         FaultChanged,       // fault: the new one, None removes it
         FaultResistanceSet, // resistance
         RelayClosed,        // a voltage relay closing after its power-up delay; voltage: its input
-        RelayLostPower // a waiting or closed relay losing power (a cut-off one: Cleared CutOff)
+        RelayLostPower, // a waiting or closed relay losing power (a cut-off one: Cleared CutOff)
+        PenBroken,
+        PenRestored
     };
     Kind kind = Kind::Tripped;
     // Cleared: the condition it ends, Tripped, Overloaded (a wire's or an RCD's heat), Dangerous,
-    // CutOff, Surge or BurnedOut
+    // CutOff, Surge, BurnedOut or LiveCases
     Kind ends = Kind::Tripped;
     QString id;                        // a device, SupplyBreakerId, a wire or a load
     TripCause cause = TripCause::None; // Tripped
     double current = 0; // A: at the trip (residual for Leakage), in the wire or RCD, or through
                         // the person (Dangerous leakage)
     // V: touch voltage (Dangerous); the relay's input (CutOff; Cleared CutOff: as it closes again,
-    // 0 if it lost power); the supply's (Surge, Cleared Surge); across the load (BurnedOut)
+    // 0 if it lost power); the supply's (Surge, Cleared Surge); across the load (BurnedOut);
+    // from the PE to earth (LiveCases)
     double voltage = 0;
     double limit = 0; // A: In, IΔn or the wire's ampacity; V: the relay limit crossed (CutOff)
     double time = 0;  // s, elapsed() when it happened
@@ -79,10 +83,10 @@ struct SimulationEvent
 };
 
 // The live circuit of a project: on/off settings, trips, faults, heat, voltage relays and burned
-// loads by object id, the surge and the latest solve (ADR 0008, 0029, 0030, 0032). Solves at once,
-// after every Project::changed() and after every setting that changes; instant trips, relays
-// opening and loads burning happen inside the solve. Heat, thermal trips, relay delays and the
-// surge's end move only with step().
+// loads by object id, the surge, the PEN and the latest solve (ADR 0008, 0029, 0030, 0032). Solves
+// at once, after every Project::changed() and after every setting that changes; instant trips,
+// relays opening and loads burning happen inside the solve. Heat, thermal trips, relay delays and
+// the surge's end move only with step().
 class Simulation : public QObject
 {
     Q_OBJECT
@@ -146,6 +150,10 @@ public:
     [[nodiscard]] double relayVoltage(QStringView deviceId) const;
     bool startSurge(); // false (nothing changes) during a surge
     [[nodiscard]] bool isSurging() const;
+    // Breaks or restores the PEN upstream of the N–PE split, then solves; false (nothing changes)
+    // in a single-phase project and if it already is so. reset() restores it.
+    bool setPenBroken(bool broken);
+    [[nodiscard]] bool isPenBroken() const;
     [[nodiscard]] double supplyVoltage() const; // SurgeVoltage during a surge, else the set one
     // it draws nothing until replaced, though loadVoltage still reads and its fault still acts
     [[nodiscard]] bool isBurned(QStringView loadId) const;
@@ -202,6 +210,8 @@ private:
     // a Cleared event; false if it wasn't tripped
     bool clearTrip(const QString &id);
     void storeResults();
+    // the LiveCases condition of a broken PEN, from the settled voltages
+    void judgeLiveCases();
     void emitEvents();
     // the thermal trips due first within seconds, all at one moment, which seconds becomes; their
     // time is left to set
@@ -227,6 +237,8 @@ private:
     QHash<QString, WireHeat> m_wireHeat;
     QSet<QString> m_burned;            // loads
     std::optional<double> m_surgeLeft; // simulated s until the surge ends; none without one
+    bool m_penBroken = false;
+    std::optional<long> m_liveCases; // V, rounded, as last reported; none while the cases are safe
     QHash<QString, VoltageRelay> m_relays;
     QSet<QString> m_overloaded;  // RCDs
     double m_elapsed = 0;        // simulated s

@@ -709,15 +709,17 @@ void MainWindow::updateSupply()
     m_surgeAction->setChecked(simulation().isSurging());
 }
 
-// The newest condition whose object still exists, else "Ready".
+// The newest condition with a text whose object still exists, else "Ready".
 void MainWindow::showIdleText()
 {
     QString text = tr("Ready");
     for (const auto &condition : std::views::reverse(std::as_const(m_conditions))) {
         const QString id = condition.id;
-        if (id == SupplyBreakerId || m_project->device(id) || m_project->wire(id)
-            || m_project->load(id)) {
-            text = eventText(*m_project, condition);
+        const QString started = eventText(*m_project, condition);
+        if (!started.isEmpty()
+            && (id == SupplyBreakerId || m_project->device(id) || m_project->wire(id)
+                || m_project->load(id))) {
+            text = started;
             break;
         }
     }

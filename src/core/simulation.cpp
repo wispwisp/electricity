@@ -191,6 +191,8 @@ void Simulation::reset(const QStringList &on)
     m_relays.clear();
     m_burned.clear();
     m_surgeLeft.reset();
+    m_penBroken = false;
+    m_liveCases.reset();
     m_dangerous.clear();
     m_events.clear();
     m_elapsed = 0;
@@ -434,6 +436,24 @@ bool Simulation::isSurging() const
     return m_surgeLeft.has_value();
 }
 
+bool Simulation::setPenBroken(bool broken)
+{
+    if (!m_project.threePhase() || m_penBroken == broken)
+        return false;
+    m_penBroken = broken;
+    m_events.append({ .kind = broken ? SimulationEvent::Kind::PenBroken
+                                     : SimulationEvent::Kind::PenRestored,
+                      .id = SupplyBreakerId.toString(),
+                      .time = m_elapsed });
+    solve();
+    return true;
+}
+
+bool Simulation::isPenBroken() const
+{
+    return m_penBroken;
+}
+
 double Simulation::supplyVoltage() const
 {
     return isSurging() ? SurgeVoltage : m_project.supplySettings().voltage;
@@ -494,11 +514,14 @@ void Simulation::solveNetwork()
                 branches.append({ n, ReferenceNode, 1 / impedance });
                 injected[n] = sourceVoltage(*t.role, supplyVoltage()) / impedance;
             }
-        } else {
+        } else if (!m_penBroken) {
             // N and PE are bonded to the reference at the source (TN-C-S)
             branches.append({ n, ReferenceNode, 1 / ContactResistance });
         }
     }
+    // upstream of the split, so N and PE stay joined to each other
+    if (m_penBroken)
+        branches.append({ node(u"supply:N"_s), node(u"supply:PE"_s), 1 / ContactResistance });
     for (const Wire &w : m_project.wires())
         branches.append({ node(w.from), node(w.to), 1 / resistance(w) });
     for (const Busbar &b : m_project.busbars()) {
@@ -843,6 +866,27 @@ void Simulation::storeResults()
                               .time = m_elapsed });
     }
     m_dangerous = dangerous;
+    judgeLiveCases();
+}
+
+void Simulation::judgeLiveCases()
+{
+    const double volts = std::abs(voltage(u"supply:PE"_s));
+    const bool live = m_penBroken && volts > TouchVoltageLimit;
+    const std::optional<long> before
+            = std::exchange(m_liveCases, live ? std::optional(std::lround(volts)) : std::nullopt);
+    if (m_liveCases == before)
+        return;
+    if (live)
+        m_events.append({ .kind = SimulationEvent::Kind::LiveCases,
+                          .id = SupplyBreakerId.toString(),
+                          .voltage = volts,
+                          .time = m_elapsed });
+    else
+        m_events.append({ .kind = SimulationEvent::Kind::Cleared,
+                          .ends = SimulationEvent::Kind::LiveCases,
+                          .id = SupplyBreakerId.toString(),
+                          .time = m_elapsed });
 }
 
 void Simulation::emitEvents()

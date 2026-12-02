@@ -14,6 +14,7 @@
 #include "core/project.h"
 #include "core/simulation.h"
 #include "editorhelpers.h"
+#include "housepanel.h"
 #include "menuclicks.h"
 #include "screenshot.h"
 #include "testsettings.h"
@@ -152,6 +153,7 @@ private slots:
     void scenarioOverloadAndShort();
     void goneLoadsLineKeepsItsName();
     void clickOnGoneObjectKeepsTheSelection();
+    void penBreakLeavesNoEmptyLines();
 
 private:
     void frame();
@@ -947,6 +949,32 @@ void TestResults::clickOnGoneObjectKeepsTheSelection()
 
     clickRow(named<QTableWidget>("logTable"), 0);
     QCOMPARE(scene->selectedDeviceId(), u"d5"_s);
+}
+
+void TestResults::penBreakLeavesNoEmptyLines()
+{
+    createWindow();
+    addHousePanel(window->project(), false);
+    turnDetailsOn();
+    Simulation &live = window->simulation();
+    for (const QString &id : housePanelOn())
+        QVERIFY2(live.setOn(id, true), qPrintable(id));
+    auto *log = named<QTableWidget>("logTable");
+    const auto noEmptyLines = [&] {
+        for (int row = 0; row < log->rowCount(); ++row) {
+            if (log->item(row, 1)->text().isEmpty())
+                return false;
+        }
+        return !window->statusBar()->currentMessage().isEmpty();
+    };
+
+    QVERIFY(live.setPenBroken(true));
+    QVERIFY(live.isBurned(u"l6"));
+    QVERIFY(saveScreenshot(*window, "f17-pen-lines", "broken"));
+    QVERIFY(noEmptyLines());
+    QVERIFY(live.setPenBroken(false));
+    QVERIFY(saveScreenshot(*window, "f17-pen-lines", "restored"));
+    QVERIFY(noEmptyLines());
 }
 
 QTEST_MAIN(TestResults)

@@ -157,6 +157,7 @@ QString startText(const Project &project, const Subject &subject, const Simulati
         return EventText::tr("%1 burned out at %2 V")
                 .arg(subject.name)
                 .arg(std::lround(event.voltage));
+    case Kind::LiveCases:
     case Kind::Cleared:
     case Kind::SwitchedOn:
     case Kind::SwitchedOff:
@@ -164,6 +165,8 @@ QString startText(const Project &project, const Subject &subject, const Simulati
     case Kind::FaultResistanceSet:
     case Kind::RelayClosed:
     case Kind::RelayLostPower:
+    case Kind::PenBroken:
+    case Kind::PenRestored:
         break;
     }
     return {};

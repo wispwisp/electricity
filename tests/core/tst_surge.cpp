@@ -4,7 +4,9 @@
 #include "core/project.h"
 #include "core/simulation.h"
 #include "core/voltagerelay.h"
+#include "housepanel.h"
 
+#include <QElapsedTimer>
 #include <QSignalSpy>
 #include <QtTest>
 
@@ -109,6 +111,14 @@ QList<SimulationEvent> events(const QSignalSpy &spy, SimulationEvent::Kind kind)
     return list;
 }
 
+QList<SimulationEvent::Kind> kinds(const QSignalSpy &spy)
+{
+    QList<SimulationEvent::Kind> list;
+    for (const QList<QVariant> &arguments : spy)
+        list << arguments.at(0).value<SimulationEvent>().kind;
+    return list;
+}
+
 } // namespace
 
 class TestSurge : public QObject
@@ -146,6 +156,14 @@ private slots:
     void burnSurvivesRemoveAndUndo();
     void pauseHoldsTheSurge();
     void resetEndsSurgeAndBurns();
+    void penBreakShiftsTheNeutral();
+    void relaysSaveFromPenBreak();
+    void relaysCycleForAnHour();
+    void liveCasesFollowTheVoltage();
+    void restorePenClearsLiveCases();
+    void resetRestoresPen();
+    void penBreakIsThreePhaseOnly();
+    void balancedLoadsKeepCasesSafe();
 
 private:
     // every device and load that can be switched; the relay and the socket refuse
@@ -155,6 +173,10 @@ private:
     // relayCircuit with everything on, the relay closed and a short circuit on l1, whose wires
     // are this long
     void shortBehindClosedRelay(double length);
+    // the house panel with short wires and housePanelOn(), its relays, if any, closed
+    void liveHousePanel(bool relays);
+    // V from the supply's PE to earth, the reference: an unknown terminal reads 0 V
+    [[nodiscard]] double casesVoltage() const;
     // Gmin draws at most Gmin · 230 V from each terminal, besides rounding.
     [[nodiscard]] bool near(double actual, double expected) const;
 
@@ -200,6 +222,24 @@ void TestSurge::shortBehindClosedRelay(double length)
     QCOMPARE(m_simulation->relayState(u"d2"), RelayState::Closed);
     QVERIFY(m_project->setCableLength(m_project->cableWires(u"d3:2"_s, u"l1:L"_s).first(), length));
     QVERIFY(m_simulation->setFault(u"l1"_s, Fault::ShortCircuit));
+}
+
+void TestSurge::liveHousePanel(bool relays)
+{
+    addHousePanel(*m_project, relays);
+    shortenWires(*m_project);
+    for (const QString &id : housePanelOn())
+        QVERIFY2(m_simulation->setOn(id, true), qPrintable(id));
+    if (!relays)
+        return;
+    m_simulation->step(5);
+    for (const char16_t *relay : { u"d2", u"d3", u"d4" })
+        QCOMPARE(m_simulation->relayState(relay), RelayState::Closed);
+}
+
+double TestSurge::casesVoltage() const
+{
+    return m_simulation->voltageBetween(u"supply:PE"_s, u"earth"_s);
 }
 
 bool TestSurge::near(double actual, double expected) const
@@ -828,6 +868,181 @@ void TestSurge::resetEndsSurgeAndBurns()
     QVERIFY(m_simulation->isEnergized(u"l2"));
     QVERIFY(m_simulation->loadVoltage(u"l2") < 231);
     QVERIFY(events(occurred, SimulationEvent::Kind::BurnedOut).isEmpty());
+}
+
+void TestSurge::penBreakShiftsTheNeutral()
+{
+    using Kind = SimulationEvent::Kind;
+    liveHousePanel(false);
+    QVERIFY(casesVoltage() < 0.1);
+    const double start = m_simulation->elapsed();
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+    QSignalSpy logged(m_simulation.get(), &Simulation::logged);
+
+    QVERIFY(m_simulation->setPenBroken(true));
+    QVERIFY(m_simulation->isPenBroken());
+    QCOMPARE(kinds(logged), (QList<Kind>{ Kind::PenBroken, Kind::BurnedOut, Kind::LiveCases }));
+    QCOMPARE(kinds(occurred), (QList<Kind>{ Kind::BurnedOut, Kind::LiveCases }));
+
+    const SimulationEvent burn = events(occurred, Kind::BurnedOut).first();
+    QCOMPARE(burn.id, u"l6"_s);
+    QVERIFY(within(burn.voltage, 344));
+    QVERIFY(m_simulation->isBurned(u"l6"));
+
+    // with the TV gone
+    QVERIFY(within(m_simulation->supplyPhaseVoltage(Conductor::L1), 266));
+    QVERIFY(within(m_simulation->supplyPhaseVoltage(Conductor::L2), 351));
+    QVERIFY(within(m_simulation->supplyPhaseVoltage(Conductor::L3), 133));
+    const SimulationEvent live = events(occurred, Kind::LiveCases).first();
+    QCOMPARE(live.id, u"supply"_s);
+    QVERIFY(within(live.voltage, 133));
+    QCOMPARE(live.time, start);
+    QCOMPARE(live.voltage, casesVoltage());
+
+    // the voltage reaches the cases through the PE, past the RCD
+    QVERIFY(m_simulation->isOn(u"d5"));
+    QCOMPARE(m_simulation->tripCause(u"d5"), TripCause::None);
+}
+
+void TestSurge::relaysSaveFromPenBreak()
+{
+    liveHousePanel(true);
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+
+    QVERIFY(m_simulation->setPenBroken(true));
+    m_simulation->step(1);
+    QVERIFY(events(occurred, SimulationEvent::Kind::BurnedOut).isEmpty());
+    QVERIFY(!m_simulation->isBurned(u"l6"));
+    QStringList opened;
+    for (const SimulationEvent &e : events(occurred, SimulationEvent::Kind::CutOff))
+        opened << e.id;
+    QVERIFY2(opened.contains(u"d2"_s) && opened.contains(u"d3"_s), qPrintable(opened.join(u' ')));
+    QVERIFY(m_simulation->relayState(u"d2") != RelayState::Closed);
+    QVERIFY(m_simulation->relayState(u"d3") != RelayState::Closed);
+}
+
+// A guard against an endless loop, not a benchmark.
+void TestSurge::relaysCycleForAnHour()
+{
+    liveHousePanel(true);
+    QVERIFY(m_simulation->setPenBroken(true));
+    QSignalSpy logged(m_simulation.get(), &Simulation::logged);
+    const double start = m_simulation->elapsed();
+
+    QElapsedTimer timer;
+    timer.start();
+    m_simulation->step(3600);
+    const qint64 elapsed = timer.elapsed();
+    QVERIFY2(elapsed < 20000, qPrintable(QString::number(elapsed)));
+    QVERIFY(std::abs(m_simulation->elapsed() - (start + 3600)) < 1e-6);
+    QVERIFY(events(logged, SimulationEvent::Kind::RelayClosed).size() > 1); // they do cycle
+    QVERIFY(events(logged, SimulationEvent::Kind::BurnedOut).isEmpty());
+    for (const PlacedLoad &l : m_project->loads())
+        QVERIFY2(!m_simulation->isBurned(l.id), qPrintable(l.id));
+}
+
+void TestSurge::liveCasesFollowTheVoltage()
+{
+    using Kind = SimulationEvent::Kind;
+    liveHousePanel(false);
+    QVERIFY(m_simulation->setPenBroken(true));
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+
+    // the same voltage again
+    QVERIFY(m_simulation->setOn(u"d11"_s, false));
+    QCOMPARE(occurred.count(), 0);
+
+    // 2000 W each on L1 and L3: half of |230∠0° + 230∠120°|
+    QVERIFY(m_simulation->setOn(u"l8"_s, false));
+    QCOMPARE(kinds(occurred), (QList<Kind>{ Kind::LiveCases }));
+    QCOMPARE(events(occurred, Kind::LiveCases).first().id, u"supply"_s);
+    QVERIFY(within(events(occurred, Kind::LiveCases).first().voltage, 115));
+
+    // nothing left to pull the N away from earth
+    occurred.clear();
+    QVERIFY(m_simulation->setOn(u"d1"_s, false));
+    QCOMPARE(kinds(occurred), (QList<Kind>{ Kind::Cleared }));
+    QCOMPARE(events(occurred, Kind::Cleared).first().ends, Kind::LiveCases);
+    QCOMPARE(events(occurred, Kind::Cleared).first().id, u"supply"_s);
+    QVERIFY(m_simulation->isPenBroken());
+
+    occurred.clear();
+    QVERIFY(m_simulation->setOn(u"d1"_s, true));
+    QCOMPARE(kinds(occurred), (QList<Kind>{ Kind::LiveCases }));
+}
+
+void TestSurge::restorePenClearsLiveCases()
+{
+    using Kind = SimulationEvent::Kind;
+    liveHousePanel(false);
+    QVERIFY(m_simulation->setPenBroken(true));
+    QVERIFY(casesVoltage() > TouchVoltageLimit);
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+    QSignalSpy logged(m_simulation.get(), &Simulation::logged);
+
+    QVERIFY(m_simulation->setPenBroken(false));
+    QVERIFY(!m_simulation->isPenBroken());
+    QCOMPARE(kinds(logged), (QList<Kind>{ Kind::PenRestored, Kind::Cleared }));
+    QCOMPARE(kinds(occurred), (QList<Kind>{ Kind::Cleared }));
+    const SimulationEvent cleared = events(occurred, Kind::Cleared).first();
+    QCOMPARE(cleared.ends, Kind::LiveCases);
+    QCOMPARE(cleared.id, u"supply"_s);
+    QVERIFY(casesVoltage() < 0.1);
+    for (Conductor phase : { Conductor::L1, Conductor::L2, Conductor::L3 })
+        QVERIFY(within(m_simulation->supplyPhaseVoltage(phase), 230));
+    QVERIFY(m_simulation->isBurned(u"l6")); // until replaced
+}
+
+void TestSurge::resetRestoresPen()
+{
+    liveHousePanel(false);
+    QVERIFY(m_simulation->setPenBroken(true));
+    const QStringList on = m_simulation->switchedOn();
+    Project copy(embeddedCatalog());
+    copy.replace(*m_project);
+    QSignalSpy logged(m_simulation.get(), &Simulation::logged);
+
+    m_simulation->reset(on);
+    QVERIFY(!m_simulation->isPenBroken());
+    m_project->replace(copy);
+    QCOMPARE(logged.count(), 0);
+    QVERIFY(casesVoltage() < 0.1);
+    QVERIFY(within(m_simulation->supplyPhaseVoltage(Conductor::L2), 230));
+    QVERIFY(m_simulation->isEnergized(u"l6"));
+}
+
+void TestSurge::penBreakIsThreePhaseOnly()
+{
+    QSignalSpy solved(m_simulation.get(), &Simulation::solved);
+    QSignalSpy logged(m_simulation.get(), &Simulation::logged);
+    QVERIFY(!m_simulation->setPenBroken(true));
+    QVERIFY(!m_simulation->isPenBroken());
+    QCOMPARE(solved.count(), 0);
+    QCOMPARE(logged.count(), 0);
+
+    QVERIFY(m_project->setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    solved.clear();
+    QVERIFY(!m_simulation->setPenBroken(false)); // not broken
+    QVERIFY(m_simulation->setPenBroken(true));
+    QVERIFY(!m_simulation->setPenBroken(true)); // already is
+    QCOMPARE(solved.count(), 1);
+    QCOMPARE(kinds(logged), (QList{ SimulationEvent::Kind::PenBroken }));
+}
+
+void TestSurge::balancedLoadsKeepCasesSafe()
+{
+    addHousePanel(*m_project, false);
+    shortenWires(*m_project);
+    for (const char *id : { "d1", "d5", "d6", "l11" })
+        QVERIFY(m_simulation->setOn(QString::fromLatin1(id), true));
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+
+    QVERIFY(m_simulation->setPenBroken(true));
+    QCOMPARE(occurred.count(), 0);
+    QVERIFY(casesVoltage() < 1);
+    for (Conductor phase : { Conductor::L1, Conductor::L2, Conductor::L3 })
+        QVERIFY(within(m_simulation->supplyPhaseVoltage(phase), 230));
+    QVERIFY(m_simulation->isEnergized(u"l11"));
 }
 
 QTEST_GUILESS_MAIN(TestSurge)

@@ -189,6 +189,8 @@ void ResultsPanel::appendLog(const SimulationEvent &event)
         if (entry.name.isEmpty())
             return;
     }
+    if (logText(m_project, entry).isEmpty())
+        return;
     m_entries.append(entry);
     const int row = m_log->rowCount();
     m_log->insertRow(row);
