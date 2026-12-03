@@ -53,7 +53,7 @@ struct SimulationEvent
         CutOff, // a voltage relay opened on a bad voltage
         Surge,
         BurnedOut,
-        LiveCases, // a PEN break puts a dangerous voltage on the PE, so on every metal case
+        LiveCases, // a PEN break puts a dangerous voltage on metal cases, through their PE
         // log-only, emitted by logged() alone
         SwitchedOn, // a device or load the user switched on (not a reset)
         SwitchedOff,
@@ -74,7 +74,7 @@ struct SimulationEvent
                         // the person (Dangerous leakage)
     // V: touch voltage (Dangerous); the relay's input (CutOff; Cleared CutOff: as it closes again,
     // 0 if it lost power); the supply's (Surge, Cleared Surge); across the load (BurnedOut);
-    // from the PE to earth (LiveCases)
+    // from a case to earth, the highest at the wired loads' PE (LiveCases)
     double voltage = 0;
     double limit = 0; // A: In, IΔn or the wire's ampacity; V: the relay limit crossed (CutOff)
     double time = 0;  // s, elapsed() when it happened

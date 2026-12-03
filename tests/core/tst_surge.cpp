@@ -161,6 +161,7 @@ private slots:
     void relaysCycleForAnHour();
     void liveCasesFollowTheVoltage();
     void restorePenClearsLiveCases();
+    void casesWithoutPeAreNotLive();
     void resetRestoresPen();
     void penBreakIsThreePhaseOnly();
     void balancedLoadsKeepCasesSafe();
@@ -898,7 +899,7 @@ void TestSurge::penBreakShiftsTheNeutral()
     QCOMPARE(live.id, u"supply"_s);
     QVERIFY(within(live.voltage, 133));
     QCOMPARE(live.time, start);
-    QCOMPARE(live.voltage, casesVoltage());
+    QVERIFY(near(live.voltage, casesVoltage()));
 
     // the voltage reaches the cases through the PE, past the RCD
     QVERIFY(m_simulation->isOn(u"d5"));
@@ -992,6 +993,31 @@ void TestSurge::restorePenClearsLiveCases()
     for (Conductor phase : { Conductor::L1, Conductor::L2, Conductor::L3 })
         QVERIFY(within(m_simulation->supplyPhaseVoltage(phase), 230));
     QVERIFY(m_simulation->isBurned(u"l6")); // until replaced
+}
+
+// Without the supply's PE wire the N shifts as before, but nothing brings it to the cases.
+void TestSurge::casesWithoutPeAreNotLive()
+{
+    using Kind = SimulationEvent::Kind;
+    liveHousePanel(false);
+    Wire pe;
+    for (const Wire &w : m_project->wires()) {
+        if (w.from == u"supply:PE" || w.to == u"supply:PE")
+            pe = w;
+    }
+    QVERIFY(m_project->removeWire(pe.id));
+    QSignalSpy occurred(m_simulation.get(), &Simulation::occurred);
+
+    QVERIFY(m_simulation->setPenBroken(true));
+    QVERIFY(within(casesVoltage(), 133));
+    QVERIFY(m_simulation->voltageBetween(u"l3:PE"_s, u"earth"_s) < 0.1);
+    QCOMPARE(kinds(occurred), (QList<Kind>{ Kind::BurnedOut }));
+
+    // the wire comes back
+    occurred.clear();
+    QVERIFY(!m_project->addWire(pe).isEmpty());
+    QCOMPARE(kinds(occurred), (QList<Kind>{ Kind::LiveCases }));
+    QVERIFY(within(events(occurred, Kind::LiveCases).first().voltage, 133));
 }
 
 void TestSurge::resetRestoresPen()

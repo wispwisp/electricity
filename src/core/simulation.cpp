@@ -871,7 +871,10 @@ void Simulation::storeResults()
 
 void Simulation::judgeLiveCases()
 {
-    const double volts = std::abs(voltage(u"supply:PE"_s));
+    // at the loads, as the supply's PE need not reach them
+    double volts = 0;
+    for (const PlacedLoad &l : m_project.loads())
+        volts = std::max(volts, std::abs(voltage(terminalId(l.id, u"PE"_s))));
     const bool live = m_penBroken && volts > TouchVoltageLimit;
     const std::optional<long> before
             = std::exchange(m_liveCases, live ? std::optional(std::lround(volts)) : std::nullopt);

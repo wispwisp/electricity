@@ -80,9 +80,9 @@ Black L2 has a light edge, in the wire and in its preview.
   to the reference go, and one tie joins N to PE. The sources keep the reference,
   so N and PE shift together by the imbalance. The house has no earth rod, the
   worst case. Burning, relays and RCDs follow with no special rule.
-- **Event kinds:** `LiveCases` (PE above 50 V with the PEN broken) is a
-  condition, ended by `Cleared`, and comes after `BurnedOut`, before the log-only
-  kinds.
+- **Event kinds:** `LiveCases` (a wired load's PE terminal above 50 V with the PEN
+  broken; the highest one counts) is a condition, ended by `Cleared`, and comes
+  after `BurnedOut`, before the log-only kinds.
   `PenBroken` and `PenRestored` are log-only and come last.
 - The cases are judged on settled voltages. In the house panel with relays, KV3
   closes every 5 simulated seconds and drops out in the same solve, so no "metal
@@ -185,9 +185,6 @@ having an N pole (rule 10).
   - a three-phase load without N (the pump) behind separate 2P RCDs, one per
     phase, gets no warning, though the RCDs trip as soon as it runs, which the
     simulation shows.
-- The "metal cases" warning is judged at `supply:PE`, so on a panel whose PE isn't
-  connected to the supply it overstates: it gives the voltage there while the
-  cases are at 0 V.
 - A relay on one phase only gives the skipped relay warning on purpose (rule 6b).
 - With the PEN still broken, relays reconnect after their delays and cut off
   again, as real ones do.
