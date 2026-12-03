@@ -34,6 +34,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSettings>
 #include <QStatusBar>
 #include <QTemporaryDir>
 #include <QTest>
@@ -262,11 +263,14 @@ private:
     EditorScene *scene = nullptr;
     PaletteWidget *palette = nullptr;
     TutorialController *controller = nullptr;
+    QTemporaryDir qtSettings;
 };
 
 void TestTutorial::initTestCase()
 {
     useTemporarySettings();
+    // Qt's file dialog keeps its own state in the native settings, which stay out of the user's.
+    QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, qtSettings.path());
     Settings::saveLanguage(Language::English);
     setupApplication(*qApp);
 }
