@@ -179,6 +179,7 @@ private slots:
     void noHintOnHalfBuiltPanel();
     void penBreakFromSupplyMenu();
     void supplyMenuOnlyWithDetails();
+    void penRestoredWithoutDetails();
     void supplyMenuWhileTripped();
     void upstreamBreakerCaption();
     void supplyConditionsEndOnTheirOwn();
@@ -1184,6 +1185,26 @@ void TestThreePhase::supplyMenuOnlyWithDetails()
     QVERIFY(scene->isSupplySelected());
     QTest::keyClick(named<QMenu>("deviceContextMenu"), Qt::Key_Escape);
     clickMenuAction("settingsMenu", "engineeringDetailsAction");
+    QCOMPARE(openSupplyMenu(), QStringList());
+}
+
+// The PEN can still be restored after the engineering details are turned off.
+void TestThreePhase::penRestoredWithoutDetails()
+{
+    openHouse(false);
+    clickMenuAction("settingsMenu", "engineeringDetailsAction");
+    choosePen(u"PEN break"_s);
+    clickMenuAction("settingsMenu", "engineeringDetailsAction");
+    QVERIFY(window->simulation().isPenBroken());
+    QCOMPARE(openSupplyMenu(), QStringList{ u"Restore PEN"_s });
+    QVERIFY(!scene->isSupplySelected());
+    auto *menu = named<QMenu>("deviceContextMenu");
+    QVERIFY(saveScreenshot(*menu, u"f17-pen"_s, u"menu-without-details"_s));
+    QTest::keyClick(menu, Qt::Key_Escape);
+
+    choosePen(u"Restore PEN"_s);
+    QVERIFY(!window->simulation().isPenBroken());
+    QVERIFY(settledScreenshot(u"f17-pen"_s, u"restored-without-details"_s));
     QCOMPARE(openSupplyMenu(), QStringList());
 }
 

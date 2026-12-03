@@ -73,9 +73,9 @@ Black L2 has a light edge, in the wire and in its preview.
 ### PEN break
 
 - It is live state in `Simulation`, like the surge: not saved, not undoable,
-  cleared by New and Open, only in three-phase projects. It is started and ended
-  in the supply's context menu with engineering details on, through the gate
-  action `SetPenBreak`, which the tutorial refuses.
+  cleared by New and Open, only in three-phase projects. It is started in the
+  supply's context menu with engineering details on, and ended there with them on
+  or off, through the gate action `SetPenBreak`, which the tutorial refuses.
 - **Node model:** the break is upstream of the TN-C-S split. The ties of N and PE
   to the reference go, and one tie joins N to PE. The sources keep the reference,
   so N and PE shift together by the imbalance. The house has no earth rod, the

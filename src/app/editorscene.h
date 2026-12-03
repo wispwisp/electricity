@@ -90,7 +90,7 @@ public:
     [[nodiscard]] bool isEnclosureSelected() const;
     [[nodiscard]] bool isSupplySelected() const;
     // Off also deselects the supply. On, a right-click on a three-phase one shows a menu that
-    // breaks or restores the PEN.
+    // breaks or restores the PEN. While it is broken, that menu shows when off too.
     void setSupplySelectable(bool selectable);
     // Selects the device, busbar, wire, load or (while selectable) the supply with this id, alone;
     // any other id leaves the selection as it is.

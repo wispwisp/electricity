@@ -441,7 +441,8 @@ void EditorScene::mousePressEvent(QGraphicsSceneMouseEvent *event)
         for (QGraphicsItem *hit : hits) {
             const QString id = hit->data(IdKey).toString();
             const bool pen = hit == m_supply && m_project.threePhase()
-                    && m_supply->flags().testFlag(QGraphicsItem::ItemIsSelectable);
+                    && (m_supply->flags().testFlag(QGraphicsItem::ItemIsSelectable)
+                        || m_simulation->isPenBroken());
             if (!pen && !m_devices.contains(id) && !m_busbars.contains(id) && !m_loads.contains(id)
                 && !m_wires.contains(id))
                 continue;
