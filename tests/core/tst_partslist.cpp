@@ -211,6 +211,7 @@ private slots:
     void mixedCableCountsAsWires();
     void aluminiumKeptApart();
     void panelWireTotals();
+    void oneBrownRowForLAndL1();
     void productBrandsSorted();
     void csvTextFormat();
     void busbarRowsGroupedByLength();
@@ -530,6 +531,26 @@ void TestPartsList::panelWireTotals()
                  { 10, Conductor::L, Material::Copper, 0.7 },
                  { 10, Conductor::N, Material::Copper, 1.2 },
                  { 10, Conductor::PE, Material::Copper, 0.6 } });
+}
+
+// Both are brown, so a shop sells one wire for them.
+void TestPartsList::oneBrownRowForLAndL1()
+{
+    Project project(embeddedCatalog());
+    QVERIFY(project.setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    addDevice(project, "breaker-3p-c25", 0, 0);
+    addDevice(project, "breaker-1p-c16", 0, 3);
+    addDevice(project, "breaker-1p-c16", 0, 4);
+    addWire(project, u"d2:1"_s, u"d3:1"_s, 0.2, 6); // before L1 reaches them
+    addWire(project, u"supply:L1"_s, u"d1:1"_s, 0.5, 6);
+    addWire(project, u"supply:L2"_s, u"d1:3"_s, 0.6, 6);
+    addWire(project, u"supply:L3"_s, u"d1:5"_s, 0.7, 6);
+    QCOMPARE(project.wires()[0].conductor, Conductor::L);
+    QCOMPARE(project.wires()[1].conductor, Conductor::L1);
+    checkWires(project,
+               { { 6, Conductor::L, Material::Copper, 0.7 },
+                 { 6, Conductor::L2, Material::Copper, 0.6 },
+                 { 6, Conductor::L3, Material::Copper, 0.7 } });
 }
 
 void TestPartsList::productBrandsSorted()

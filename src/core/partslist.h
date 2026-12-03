@@ -29,7 +29,7 @@ struct PartsRow
     int cores = 0;              // Cable: its wires
     double section = 0;         // Cable, Wire: mm²
     Material material = Material::Copper; // Cable, Wire
-    Conductor conductor = Conductor::L;   // Wire: its colour
+    Conductor conductor = Conductor::L;   // Wire: its colour; L for L1 too
     double length = 0;                    // Cable, Wire: m, the exact sum
     std::optional<Product> product{};     // Enclosure, Device, Busbar, Load: the brand's product
 };

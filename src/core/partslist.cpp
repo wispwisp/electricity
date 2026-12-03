@@ -137,7 +137,9 @@ void addCableAndWireRows(const Project &project, QList<PartsRow> &rows)
     std::map<std::tuple<double, int, Material>, double> cables; // section, cores, material
     std::map<std::tuple<double, Conductor, Material>, double> wires;
     const auto addWire = [&wires](const Wire &w) {
-        wires[{ w.section, w.conductor, w.material }] += w.length;
+        // L1 is brown like L, so one row holds both.
+        const Conductor colour = w.conductor == Conductor::L1 ? Conductor::L : w.conductor;
+        wires[{ w.section, colour, w.material }] += w.length;
     };
     QSet<QString> counted;
     for (const Wire &w : project.wires()) {
