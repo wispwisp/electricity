@@ -114,7 +114,7 @@ void typeInFileDialog(QFileDialog &dialog, const QString &path)
 {
     QVERIFY(QTest::qWaitForWindowActive(&dialog));
     auto *edit = qobject_cast<QLineEdit *>(dialog.focusWidget());
-    QVERIFY(edit);
+    QVERIFY(edit && QTest::qWaitFor([edit] { return edit->hasFocus(); }));
     typeText(edit, path);
     QTest::keyClick(edit, Qt::Key_Return);
 }
