@@ -246,9 +246,10 @@ QJsonObject goodRelay()
 }
 
 // Makes the fixture's breaker a voltage relay with terminals 1, 2, N1, N2.
+// Compilers disagree on QJsonArray{ QJsonArray{ ... } } (nest or copy), hence the QJsonValue.
 QByteArray withRelay(const QByteArray &json, const QJsonObject &relay,
-                     const QJsonArray &contacts = QJsonArray{ QJsonArray{ "1", "2" } },
-                     const QJsonArray &links = QJsonArray{ QJsonArray{ "N1", "N2" } })
+                     const QJsonArray &contacts = QJsonArray{ QJsonValue(QJsonArray{ "1", "2" }) },
+                     const QJsonArray &links = QJsonArray{ QJsonValue(QJsonArray{ "N1", "N2" }) })
 {
     return patchedFirst(json, u"deviceTypes"_s, [&](QJsonObject &type) {
         type["voltageRelay"] = relay;
@@ -390,7 +391,8 @@ void TestCatalog::loadsDeviceContacts()
     QVERIFY(plain.catalog.deviceType(u"breaker")->variant(u"1P")->contacts.isEmpty());
 
     CatalogSources sources = fixture();
-    sources.devices = withContacts(sources.devices, QJsonArray{ QJsonArray{ "1", "2" } });
+    sources.devices
+            = withContacts(sources.devices, QJsonArray{ QJsonValue(QJsonArray{ "1", "2" }) });
     const CatalogLoad load = loadCatalog(sources);
     QVERIFY2(load.errors.isEmpty(), qPrintable(load.errors.join(u'\n')));
     QCOMPARE(load.catalog.deviceType(u"breaker")->variant(u"1P")->contacts,
@@ -460,19 +462,21 @@ void TestCatalog::rejectsInvalidCatalog_data()
     row(
             "contact not a pair",
             [](CatalogSources &s) {
-                s.devices = withContacts(s.devices, QJsonArray{ QJsonArray{ "1" } });
+                s.devices = withContacts(s.devices, QJsonArray{ QJsonValue(QJsonArray{ "1" }) });
             },
             u"device type breaker 1P: a contact joins two terminals"_s);
     row(
             "contact unknown terminal",
             [](CatalogSources &s) {
-                s.devices = withContacts(s.devices, QJsonArray{ QJsonArray{ "1", "9" } });
+                s.devices
+                        = withContacts(s.devices, QJsonArray{ QJsonValue(QJsonArray{ "1", "9" }) });
             },
             u"device type breaker 1P: contact terminal 9 unknown"_s);
     row(
             "contact to itself",
             [](CatalogSources &s) {
-                s.devices = withContacts(s.devices, QJsonArray{ QJsonArray{ "1", "1" } });
+                s.devices
+                        = withContacts(s.devices, QJsonArray{ QJsonValue(QJsonArray{ "1", "1" }) });
             },
             u"device type breaker 1P: contact joins 1 to itself"_s);
     row(
@@ -497,15 +501,17 @@ void TestCatalog::rejectsInvalidCatalog_data()
     row(
             "link unknown terminal",
             [](CatalogSources &s) {
-                s.devices = withRelay(s.devices, goodRelay(), QJsonArray{ QJsonArray{ "1", "2" } },
-                                      QJsonArray{ QJsonArray{ "N1", "X9" } });
+                s.devices = withRelay(s.devices, goodRelay(),
+                                      QJsonArray{ QJsonValue(QJsonArray{ "1", "2" }) },
+                                      QJsonArray{ QJsonValue(QJsonArray{ "N1", "X9" }) });
             },
             u"link terminal X9 unknown"_s);
     row(
             "terminal in contact and link",
             [](CatalogSources &s) {
-                s.devices = withRelay(s.devices, goodRelay(), QJsonArray{ QJsonArray{ "1", "2" } },
-                                      QJsonArray{ QJsonArray{ "1", "N2" } });
+                s.devices = withRelay(s.devices, goodRelay(),
+                                      QJsonArray{ QJsonValue(QJsonArray{ "1", "2" }) },
+                                      QJsonArray{ QJsonValue(QJsonArray{ "1", "N2" }) });
             },
             u"terminal 1 is in two contacts"_s);
     row(
@@ -515,8 +521,9 @@ void TestCatalog::rejectsInvalidCatalog_data()
     row(
             "voltage relay without link",
             [](CatalogSources &s) {
-                s.devices = withRelay(s.devices, goodRelay(), QJsonArray{ QJsonArray{ "1", "2" } },
-                                      QJsonArray{});
+                s.devices
+                        = withRelay(s.devices, goodRelay(),
+                                    QJsonArray{ QJsonValue(QJsonArray{ "1", "2" }) }, QJsonArray{});
             },
             u"device type breaker 1P: a voltage relay needs a link for its N"_s);
     row(
