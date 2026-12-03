@@ -242,7 +242,7 @@ private:
         QStringList members;
         QList<std::pair<Conductor, QString>> skipping;
         for (const auto &f : fed.feeders) {
-            if (!f.second.isEmpty() && phasesThrough({ f.second }).size() == 1)
+            if (isSinglePhase(f.second))
                 members << f.second;
             else
                 skipping << f;
@@ -252,12 +252,9 @@ private:
         const QString parent = nodeKey(m_under.value(members.first()));
         const PlacedDevice &model = *m_project.device(members.first());
         const auto fits = [&](const QString &id) {
-            const PlacedDevice &device = *m_project.device(id);
-            return device.type == model.type && device.poles == model.poles
+            return isSameModel(*m_project.device(id), model)
                     && nodeKey(m_under.value(id)) == parent;
         };
-        if (!std::ranges::all_of(members, fits))
-            return false;
         // A phase may skip voltage relays, which has its own warning, but nothing else.
         if (!skipping.isEmpty() && !m_project.relaySpec(model))
             return false;
@@ -270,10 +267,28 @@ private:
                     members << id;
             }
         }
-        // The whole symbol: with those the members are already in one with.
+        if (!makeSymbol(members))
+            return false;
+        m_under.insert(fed.id, nodeKey(members.first()));
+        return true;
+    }
+
+    // Makes the single-phase devices one node. If they don't share a parent, what they hang under
+    // has to become one first, and so on upwards; nothing changes if it can't.
+    bool makeSymbol(const QStringList &members)
+    {
+        const PlacedDevice &model = *m_project.device(members.first());
         QSet<QString> keys;
-        for (const QString &id : std::as_const(members))
+        QStringList parents;
+        QSet<QString> parentKeys;
+        for (const QString &id : members) {
+            if (!isSameModel(*m_project.device(id), model))
+                return false;
             keys.insert(nodeKey(id));
+            parents << m_under.value(id);
+            parentKeys.insert(nodeKey(parents.last()));
+        }
+        // The whole symbol: with those the members are already in one with.
         QStringList symbol;
         for (const QString &id : std::as_const(m_reached.devices)) {
             if (keys.contains(nodeKey(id)))
@@ -281,10 +296,24 @@ private:
         }
         if (phasesThrough(symbol).size() < symbol.size()) // two devices of one phase
             return false;
+        const bool parentsFit = std::ranges::all_of(
+                parents, [this](const QString &id) { return isSinglePhase(id); });
+        if (parentKeys.size() > 1 && !(parentsFit && makeSymbol(parents)))
+            return false;
         for (const QString &id : std::as_const(symbol))
             m_symbol.insert(id, symbol.first());
-        m_under.insert(fed.id, symbol.first());
         return true;
+    }
+
+    static bool isSameModel(const PlacedDevice &a, const PlacedDevice &b)
+    {
+        return a.type == b.type && a.poles == b.poles;
+    }
+
+    // Whether it is a device, not the supply, that carries one phase.
+    [[nodiscard]] bool isSinglePhase(const QString &deviceId) const
+    {
+        return !deviceId.isEmpty() && phasesThrough({ deviceId }).size() == 1;
     }
 
     // Merge rule 6: one warning for each set of phases that go past the voltage relays of others.

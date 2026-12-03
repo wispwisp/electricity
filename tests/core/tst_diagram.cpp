@@ -218,6 +218,43 @@ void threeRelays(Project &project)
     addWires(project, { { "d1:2", "d2:1" }, { "d1:4", "d3:1" }, { "d1:6", "d4:1" } });
 }
 
+// Breakers 1P C32 d2, d3, d4 on L1, L2 and L3 from QF1, or from the supply without it, the relays
+// d5, d6, d7 under them, then QD1 4P d8 and a 1P breaker on each phase, d9, d10, d11.
+void breakersThenRelays(Project &project, bool withMain)
+{
+    threePhaseMain(project);
+    for (const int module : { 3, 4, 5 })
+        addDevice(project, "breaker-1p-c32", 0, module);
+    for (const int module : { 6, 8, 10 })
+        addDevice(project, "voltage-relay-63", 0, module);
+    addDevice(project, "rcd-4p-40-30", 1, 0);
+    for (const int module : { 4, 5, 6 })
+        addDevice(project, "breaker-1p-c16", 1, module);
+    if (withMain) {
+        addWires(project, { { "d1:2", "d2:1" }, { "d1:4", "d3:1" }, { "d1:6", "d4:1" } });
+    } else {
+        if (!project.removeDevice(u"d1"_s))
+            qFatal("no QF1");
+        addWires(project,
+                 { { "supply:L1", "d2:1" }, { "supply:L2", "d3:1" }, { "supply:L3", "d4:1" } });
+    }
+    addWires(project,
+             { { "d2:2", "d5:1" },
+               { "d3:2", "d6:1" },
+               { "d4:2", "d7:1" },
+               { "supply:N", "d5:N1" },
+               { "d5:N1", "d6:N1" },
+               { "d6:N1", "d7:N1" },
+               { "d5:2", "d8:1" },
+               { "d6:2", "d8:3" },
+               { "d7:2", "d8:5" },
+               { "d7:N2", "d8:N1" },
+               { "d8:N2", "nbar:1" },
+               { "d8:2", "d9:1" },
+               { "d8:4", "d10:1" },
+               { "d8:6", "d11:1" } });
+}
+
 // The devices of a node: its own and the symbol's others.
 QStringList devicesOf(const DiagramNode &node)
 {
@@ -333,6 +370,8 @@ private slots:
     void missingPhaseBehindThreePoleSymbol();
     void missingPhaseUnderOnePole();
     void relayOfASkippingPhaseIsNotNamed();
+    void breakersAheadOfRelays();
+    void breakerMissingAheadOfARelay();
 };
 
 void TestDiagram::tutorialTree()
@@ -1981,6 +2020,47 @@ void TestDiagram::relayOfASkippingPhaseIsNotNamed()
     QCOMPARE(d.warnings,
              warningList({ P(Kind::RelaySkipped, { u"d4"_s }, { L1 }, line),
                            P(Kind::MissingPhase, { pump }, { L1, L3 }, line) }));
+}
+
+void TestDiagram::breakersAheadOfRelays()
+{
+    for (const bool withMain : { true, false }) {
+        Project project(embeddedCatalog());
+        breakersThenRelays(project, withMain);
+        const Diagram d = traceDiagram(project);
+        QCOMPARE(d.warnings, QList<DiagramWarning>());
+        QVERIFY(std::ranges::none_of(d.nodes, &DiagramNode::marked));
+        const int breakers = nodeOf(d, u"d2"_s);
+        const int relays = nodeOf(d, u"d5"_s);
+        const int rcd = nodeOf(d, u"d8"_s);
+        QVERIFY(breakers > 0 && relays > 0 && rcd > 0);
+        QCOMPARE(parentOf(d, u"d2"_s).device, withMain ? u"d1"_s : QString());
+        QCOMPARE(parentOf(d, u"d2"_s).children, QList<int>({ breakers }));
+        QCOMPARE(devicesOf(d.nodes[breakers]), QStringList({ u"d2"_s, u"d3"_s, u"d4"_s }));
+        QCOMPARE(d.nodes[breakers].phases, PhaseList({ L1, L2, L3 }));
+        QCOMPARE(d.nodes[breakers].children, QList<int>({ relays }));
+        QCOMPARE(devicesOf(d.nodes[relays]), QStringList({ u"d5"_s, u"d6"_s, u"d7"_s }));
+        QCOMPARE(d.nodes[relays].phases, PhaseList({ L1, L2, L3 }));
+        QCOMPARE(d.nodes[relays].children, QList<int>({ rcd }));
+        QCOMPARE(d.nodes[rcd].children,
+                 QList<int>({ nodeOf(d, u"d9"_s), nodeOf(d, u"d10"_s), nodeOf(d, u"d11"_s) }));
+    }
+}
+
+// L3 goes to KV3 without its 1P breaker.
+void TestDiagram::breakerMissingAheadOfARelay()
+{
+    for (const bool withMain : { true, false }) {
+        Project project(embeddedCatalog());
+        breakersThenRelays(project, withMain);
+        QVERIFY(project.removeDevice(u"d4"_s));
+        addWire(project, withMain ? u"d1:6"_s : u"supply:L3"_s, u"d7:1"_s, 0.3, 6);
+        const Diagram d = traceDiagram(project);
+        QCOMPARE(d.warnings, warningList({ W(Kind::CannotMerge, { u"d8"_s }) }));
+        QVERIFY(d.nodes[nodeOf(d, u"d8"_s)].marked);
+        for (const DiagramNode &node : d.nodes)
+            QVERIFY(node.others.isEmpty());
+    }
 }
 
 QTEST_APPLESS_MAIN(TestDiagram)

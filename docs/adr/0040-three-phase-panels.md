@@ -125,10 +125,13 @@ having an N pole (rule 10).
 3. **Tree.** One node per device any walk takes, with its phases. Its parent is
    its feeder, if that is the same node in all its phases.
 4. **Symbol.** If not, the feeders that carry a single phase become one node,
-   "KV1–KV3", when they have the same type and poles and share a parent. Any
-   other feeder must be that parent, which is allowed only for voltage relays: a
-   relay bypassed there joins the symbol. Two devices of one phase are never in
-   one symbol. A three-phase load is treated the same way.
+   "KV1–KV3", when they have the same type and poles and share a parent. If their
+   parents differ and each carries a single phase, the parents become a symbol
+   first, by the same rule and as far up as needed: 1P breakers ahead of the relays
+   are "QF2–QF4" above "KV1–KV3". Nothing is joined unless all the levels can be.
+   With a common parent, any other feeder must be that parent, which is allowed
+   only for voltage relays: a relay bypassed there joins the symbol. Two devices of
+   one phase are never in one symbol. A three-phase load is treated the same way.
 5. **CannotMerge.** Anything else is named and marked, and drawn under its first
    phase's feeder, never guessed.
 6. **RelaySkipped.** Either (a) of the phases that come together at a device or
@@ -176,8 +179,6 @@ having an N pole (rule 10).
 - The diagram warns less precisely in these cases:
   - a joint between two spare outputs may name a neighbouring breaker;
   - one LineToNeutral keeps the safety net quiet about a second phase–N short;
-  - a 1P breaker ahead of each relay plus a 4P RCD, a valid layout, gives
-    CannotMerge;
   - where no other phase's relay is left to name, RelaySkipped says that the
     other phases go through a relay of the skipping phase. Other warnings come
     with it.
