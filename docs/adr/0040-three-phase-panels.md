@@ -182,6 +182,12 @@ having an N pole (rule 10).
   - where no other phase's relay is left to name, RelaySkipped says that the
     other phases go through a relay of the skipping phase. Other warnings come
     with it.
+  - a three-phase load without N (the pump) behind separate 2P RCDs, one per
+    phase, gets no warning, though the RCDs trip as soon as it runs, which the
+    simulation shows.
+- The "metal cases" warning is judged at `supply:PE`, so on a panel whose PE isn't
+  connected to the supply it overstates: it gives the voltage there while the
+  cases are at 0 V.
 - A relay on one phase only gives the skipped relay warning on purpose (rule 6b).
 - With the PEN still broken, relays reconnect after their delays and cut off
   again, as real ones do.
