@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# A Windows-only QSKIP at the start of a test leaves the rest of it unreachable (ADR 0041).
+# A Windows-only QSKIP at the start of a test leaves the rest of it unreachable (C4702), and Qt
+# doesn't mark qFatal() noreturn on MSVC, so helpers ending in it seem to lack a return (C4715).
+# ADR 0041.
 if(MSVC)
-    add_compile_options(/wd4702)
+    add_compile_options(/wd4702 /wd4715)
 endif()
 
 function(add_core_test name)
