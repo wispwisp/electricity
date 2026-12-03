@@ -119,7 +119,10 @@ jobs:
       - name: Build
         run: cmake --build build-release -- -k 0
 
+      # Without a console Qt Test writes to the debugger on Windows, and the log stays empty.
       - name: Test
+        env:
+          QT_FORCE_STDERR_LOGGING: 1
         run: ctest --test-dir build-release --output-on-failure
 
       - name: Check DLL dependencies
