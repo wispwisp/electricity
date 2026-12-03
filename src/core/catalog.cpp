@@ -673,7 +673,7 @@ void loadLoads(const QJsonObject &root, Catalog &catalog, QStringList &errors)
                           "matching roles"_s.arg(where);
             requireText(load.caption, u"caption"_s, where, errors);
         }
-        if (!(load.powerFactor >= 0.5 && load.powerFactor <= 1))
+        if (load.powerFactor < 0.5 || load.powerFactor > 1)
             errors << u"%1: powerFactor must be 0.5 to 1"_s.arg(where);
         if (isSocket && (load.places.isEmpty() || load.places.size() > 2))
             errors << u"%1: a socket needs one or two places"_s.arg(where);
