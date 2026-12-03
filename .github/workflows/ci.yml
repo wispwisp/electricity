@@ -115,8 +115,9 @@ jobs:
       - name: Configure
         run: cmake --preset release
 
+      # -k 0 goes on after a failure, so one run lists every compile error.
       - name: Build
-        run: cmake --build build-release
+        run: cmake --build build-release -- -k 0
 
       - name: Test
         run: ctest --test-dir build-release --output-on-failure
