@@ -285,9 +285,9 @@ QMimeData *PaletteWidget::mimeData(const QList<QTreeWidgetItem *> &items) const
         }
         if (id.isEmpty())
             continue;
-        auto *data = new QMimeData;
-        data->setData(format, id.toUtf8());
-        return data;
+        auto *mime = new QMimeData;
+        mime->setData(format, id.toUtf8());
+        return mime;
     }
     return nullptr;
 }

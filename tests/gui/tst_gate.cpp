@@ -59,10 +59,10 @@ class MovingGate : public RecordingGate
 public:
     QString refusal(UserAction &action) override
     {
-        const QString answer = RecordingGate::refusal(action);
+        const QString reply = RecordingGate::refusal(action);
         if (action.kind == Kind::PlaceLoad && action.socket.isEmpty())
             action.position = QPointF(0, 270);
-        return answer;
+        return reply;
     }
 };
 

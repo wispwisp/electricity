@@ -289,7 +289,6 @@ void TstTutorial::loadsEveryActionKind()
     QCOMPARE(load.steps[0].title, u"T"_s);
     QCOMPARE(load.steps[0].result, QString());
 
-    using Kind = TutorialAction::Kind;
     const std::array kinds = { Kind::PlaceDevice, Kind::PlaceLoad, Kind::Plug,     Kind::Wire,
                                Kind::DeleteWire,  Kind::Switch,    Kind::SetFault, Kind::Replace,
                                Kind::Surge,       Kind::Wait,      Kind::Save };

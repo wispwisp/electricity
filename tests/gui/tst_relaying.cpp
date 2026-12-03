@@ -646,13 +646,13 @@ void TestRelaying::roadmapScenarioSurgeBurnsAndReplaceRepairs()
 
 void TestRelaying::scenarioInRussianAndKazakh()
 {
-    struct Language
+    struct LanguageCase
     {
         const char *action;
         const char *code;
     };
-    for (const Language &language :
-         { Language{ "languageAction_ru", "ru" }, Language{ "languageAction_kk", "kk" } }) {
+    for (const LanguageCase &language :
+         { LanguageCase{ "languageAction_ru", "ru" }, LanguageCase{ "languageAction_kk", "kk" } }) {
         restartWindow();
         chooseLanguage(language.action);
         burnElectronics();

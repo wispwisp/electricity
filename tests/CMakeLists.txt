@@ -1,4 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# A Windows-only QSKIP at the start of a test leaves the rest of it unreachable (ADR 0041).
+if(MSVC)
+    add_compile_options(/wd4702)
+endif()
+
 function(add_core_test name)
     qt_add_executable(${name} ${ARGN})
     target_link_libraries(${name} PRIVATE panelcore Qt6::Test)

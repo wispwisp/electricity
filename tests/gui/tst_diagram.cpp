@@ -1393,8 +1393,8 @@ void TestDiagramGui::scenarioTutorialPanel()
 
     // 8. File -> New empties the diagram; the tutorial locks New, so it is skipped first
     QVERIFY(onModal<QMessageBox>(
-            [](QMessageBox &box) {
-                QTest::mouseClick(box.button(QMessageBox::Yes), Qt::LeftButton);
+            [](QMessageBox &question) {
+                QTest::mouseClick(question.button(QMessageBox::Yes), Qt::LeftButton);
             },
             [&] { QTest::mouseClick(named<QPushButton>("tutorialSkipButton"), Qt::LeftButton); },
             "skipTutorialBox"));

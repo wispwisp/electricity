@@ -584,8 +584,8 @@ void MainWindow::startTutorial(int step)
             clearTransientState();
             showIdleText();
         });
-        connect(m_tutorial, &TutorialController::stepChanged, this, [this](int step) {
-            Settings::saveTutorialStep(step);
+        connect(m_tutorial, &TutorialController::stepChanged, this, [this](int newStep) {
+            Settings::saveTutorialStep(newStep);
             m_results->clearLog();
         });
         connect(m_tutorial, &TutorialController::skipRequested, this, [this] {

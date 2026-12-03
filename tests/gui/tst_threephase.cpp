@@ -490,12 +490,12 @@ QPoint TestThreePhase::at(int row, int module, int modules) const
 void TestThreePhase::supplyPictureShowsTheBlackLead()
 {
     const QString path = picturePath(u"supply-3p.svg"_s);
-    for (const auto &[palette, theme] : { std::pair{ Theme::darkPalette(), u"dark"_s },
+    for (const auto &[colours, theme] : { std::pair{ Theme::darkPalette(), u"dark"_s },
                                           std::pair{ Theme::lightPalette(), u"light"_s } }) {
         for (const int height : { 32, 460 }) {
             const QPixmap picture = svgPixmap(path, height);
             QPixmap shown(picture.size() + QSize(16, 16));
-            shown.fill(palette.color(QPalette::Window));
+            shown.fill(colours.color(QPalette::Window));
             QPainter painter(&shown);
             painter.drawPixmap(8, 8, picture);
             painter.end();
