@@ -83,7 +83,7 @@ struct Diagram
     QList<DiagramNode> nodes; // nodes[0] is the supply
     QList<DiagramLine> lines;
     QList<DiagramWarning> warnings;
-    double feedSection = 0; // mm²; 0 if nothing is wired to supply:L
+    double feedSection = 0; // mm²; 0 if three-phase or if nothing is wired to supply:L
     Material feedMaterial = Material::Copper;
     double power = 0;   // W, every line
     double current = 0; // A; 0 if three-phase
