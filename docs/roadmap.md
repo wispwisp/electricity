@@ -31,7 +31,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F14 | Panel printout | ☑ |
 | F15 | Single-line diagram | ☑ |
 | F16 | Catalog extension | ☑ |
-| F17 | Three-phase panels | ☐ |
+| F17 | Three-phase panels | ☑ |
 | F18 | Release: About, licenses, packaging | ☐ |
 
 ---
@@ -396,6 +396,8 @@ would; a 50 mA leakage trips a 30 mA RCD and not a 100 mA one.
 - Supply fault "PEN break" (upstream of the TN-C-S split, so N and PE both
   lose the star point), triggered from the supply block's context menu in
   engineer details; stored as simulation state, not in the file.
+
+Design: [docs/superpowers/specs/2026-12-02-f17-three-phase-design.md](superpowers/specs/2026-12-02-f17-three-phase-design.md); decisions in [0040](adr/0040-three-phase-panels.md).
 
 **Scenario test:** build a three-phase panel from a fixture with unbalanced
 single-phase loads, assert per-phase and neutral currents; trigger the

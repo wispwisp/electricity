@@ -14,7 +14,7 @@
 #include <utility>
 
 // traceDiagram()'s walks: the phases followed through the wiring (Trace rules 1-3 of ADR 0038's
-// plan, Merge rules 1 and 2).
+// plan, Merge rules 1 and 2 of ADR 0040).
 
 // nullptr if the catalog lacks it
 [[nodiscard]] const DeviceVariant *variantOf(const Project &project, const PlacedDevice &device);

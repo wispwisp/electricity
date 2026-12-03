@@ -25,8 +25,8 @@ std::complex<double> complexPower(const PlacedLoad &load)
     return { static_cast<double>(load.power), load.power * tanPhi };
 }
 
-// Trace rules 4-9: the diagram of what the walks found, merged by the Merge rules of
-// docs/superpowers/plans/2026-12-02-f17-three-phase.md. With one walk these change nothing.
+// Trace rules 4-9: the diagram of what the walks found, merged by the Merge rules of ADR 0040. With
+// one walk these change nothing.
 class Trace
 {
 public:
