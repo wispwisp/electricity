@@ -152,6 +152,7 @@ private:
     QAction *m_lightAction = nullptr;
     QMenu *m_helpMenu = nullptr;
     QAction *m_tutorialAction = nullptr;
+    QAction *m_aboutAction = nullptr;
     QDockWidget *m_tutorialDock = nullptr;
     TutorialController *m_tutorial = nullptr;
     // The busiest and the quietest phase, if the balance hint is due.

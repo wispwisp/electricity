@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 add_library(electricity_lib STATIC mainwindow.cpp mainwindow.h theme.cpp theme.h appsetup.cpp appsetup.h
     language.cpp language.h settings.cpp settings.h
-    languagedialog.cpp languagedialog.h svgpixmap.cpp svgpixmap.h palettewidget.cpp palettewidget.h
+    aboutdialog.cpp aboutdialog.h languagedialog.cpp languagedialog.h svgpixmap.cpp svgpixmap.h palettewidget.cpp palettewidget.h
     editcommands.cpp editcommands.h sceneitems.cpp sceneitems.h editorscene.cpp editorscene.h
     canvasview.cpp canvasview.h propertiespanel.cpp propertiespanel.h resultspanel.cpp resultspanel.h sectiontext.cpp sectiontext.h partslisttext.cpp partslisttext.h
     panelprint.cpp panelprint.h partslistpanel.cpp partslistpanel.h diagrampanel.cpp diagrampanel.h filesuffix.cpp filesuffix.h
@@ -14,6 +14,18 @@ qt_add_resources(electricity_lib "fonts" PREFIX "/fonts"
     BASE "${PROJECT_SOURCE_DIR}/resources/fonts"
     FILES "${PROJECT_SOURCE_DIR}/resources/fonts/DejaVuSans.ttf"
           "${PROJECT_SOURCE_DIR}/resources/fonts/DejaVuSans-Bold.ttf")
+set_source_files_properties("${PROJECT_SOURCE_DIR}/LICENSE" PROPERTIES QT_RESOURCE_ALIAS GPL-3.0.txt)
+set_source_files_properties("${PROJECT_SOURCE_DIR}/resources/licenses/LGPL-3.0.txt" PROPERTIES QT_RESOURCE_ALIAS LGPL-3.0.txt)
+set_source_files_properties("${PROJECT_SOURCE_DIR}/resources/fonts/LICENSE-DejaVu.txt" PROPERTIES QT_RESOURCE_ALIAS DejaVu.txt)
+set_source_files_properties("${PROJECT_SOURCE_DIR}/resources/licenses/qt-third-party.txt" PROPERTIES QT_RESOURCE_ALIAS qt-third-party.txt)
+set_source_files_properties("${PROJECT_SOURCE_DIR}/resources/licenses/linux-libraries.txt" PROPERTIES QT_RESOURCE_ALIAS linux-libraries.txt)
+qt_add_resources(electricity_lib "licenses" PREFIX "/licenses"
+    BASE "${PROJECT_SOURCE_DIR}"
+    FILES "${PROJECT_SOURCE_DIR}/LICENSE"
+          "${PROJECT_SOURCE_DIR}/resources/licenses/LGPL-3.0.txt"
+          "${PROJECT_SOURCE_DIR}/resources/fonts/LICENSE-DejaVu.txt"
+          "${PROJECT_SOURCE_DIR}/resources/licenses/qt-third-party.txt"
+          "${PROJECT_SOURCE_DIR}/resources/licenses/linux-libraries.txt")
 qt_add_resources(electricity_lib "pictures" PREFIX "/" BASE "${PROJECT_SOURCE_DIR}/resources"
     FILES "${PROJECT_SOURCE_DIR}/resources/svg/devices/breaker-1p.svg"
           "${PROJECT_SOURCE_DIR}/resources/svg/devices/breaker-2p.svg"

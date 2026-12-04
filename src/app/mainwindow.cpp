@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/mainwindow.h"
+#include "app/aboutdialog.h"
 
 #include "app/actiongate.h"
 #include "app/canvasview.h"
@@ -507,6 +508,12 @@ MainWindow::MainWindow(QWidget *parent)
         if (maybeSave())
             startTutorial(0);
     });
+    m_aboutAction = m_helpMenu->addAction(QString());
+    m_aboutAction->setObjectName(QStringLiteral("aboutAction"));
+    connect(m_aboutAction, &QAction::triggered, this, [this] {
+        AboutDialog dialog(this);
+        dialog.exec();
+    });
 
     retranslateUi();
 
@@ -705,6 +712,7 @@ void MainWindow::retranslateUi()
     m_languageMenu->setTitle(tr("Language"));
     m_helpMenu->setTitle(tr("Help"));
     m_tutorialAction->setText(tr("Tutorial"));
+    m_aboutAction->setText(tr("About"));
     m_dock->setWindowTitle(tr("Components"));
     m_propertiesDock->setWindowTitle(tr("Properties"));
     m_resultsDock->setWindowTitle(tr("Results"));
