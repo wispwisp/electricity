@@ -32,7 +32,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F15 | Single-line diagram | ☑ |
 | F16 | Catalog extension | ☑ |
 | F17 | Three-phase panels | ☑ |
-| F18 | Release: About, licenses, packaging | ☐ |
+| F18 | Release: About, licenses, packaging | ☑ |
 
 ---
 
@@ -410,8 +410,8 @@ and touch voltage on PE; screenshots.
 [0019](adr/0019-build-ci-distribution.md)).
 
 - About dialog (version, GPL notice, Qt LGPL notice and source link, DejaVu
-  license), app icon (original SVG), Windows version resource, user README
-  in three languages, release workflow on tags.
+  license), app icon (original SVG), Windows version resource, README in
+  English with build instructions (owner, 2026-12-04), release workflow on tags.
 
 **Scenario test:** open About, assert license texts and version are present;
 screenshot. CI release dry run.
