@@ -67,6 +67,26 @@ add_test(NAME qt_version_pin_matches_ci
          COMMAND ${CMAKE_COMMAND} -DQt6_VERSION=${ci_qt_version} -P ${PROJECT_SOURCE_DIR}/cmake/QtVersion.cmake)
 set_tests_properties(qt_version_pin_matches_ci PROPERTIES LABELS cmake)
 
+# Every bundled or attributed Qt package linked into the app needs its notice (ADR 0002).
+add_test(NAME qt_notices_check_reports_missing
+         COMMAND ${CMAKE_COMMAND} -DSBOM_DIR=${CMAKE_CURRENT_SOURCE_DIR}/notices
+                 -DNOTICES=${CMAKE_CURRENT_SOURCE_DIR}/notices/notices.txt
+                 -P ${PROJECT_SOURCE_DIR}/cmake/CheckQtNotices.cmake)
+set_tests_properties(qt_notices_check_reports_missing PROPERTIES
+    PASS_REGULAR_EXPRESSION "missing: Gui_Attribution_md4c"
+    FAIL_REGULAR_EXPRESSION "BundledLibjpeg|catch2|Gui_Attribution_zlib")
+add_test(NAME qt_notices_check_needs_sbom
+         COMMAND ${CMAKE_COMMAND} -DSBOM_DIR=${CMAKE_CURRENT_BINARY_DIR}/no-sbom
+                 -DNOTICES=${CMAKE_CURRENT_SOURCE_DIR}/notices/notices.txt
+                 -P ${PROJECT_SOURCE_DIR}/cmake/CheckQtNotices.cmake)
+set_tests_properties(qt_notices_check_needs_sbom PROPERTIES PASS_REGULAR_EXPRESSION "no Qt SBOM")
+add_test(NAME qt_notices_cover_sbom
+         COMMAND ${CMAKE_COMMAND} -DSBOM_DIR=${QT6_INSTALL_PREFIX}/sbom
+                 -DNOTICES=${PROJECT_SOURCE_DIR}/resources/licenses/qt-third-party.txt
+                 -P ${PROJECT_SOURCE_DIR}/cmake/CheckQtNotices.cmake)
+set_tests_properties(qt_notices_check_reports_missing qt_notices_check_needs_sbom
+                     qt_notices_cover_sbom PROPERTIES LABELS licenses)
+
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # tst_version links libstdc++ dynamically (only the app gets -static-libstdc++),
     # so the release dependency check must reject it.
