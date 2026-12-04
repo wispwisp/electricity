@@ -8,7 +8,8 @@ namespace {
 
 quint16 u16(const QByteArray &data, int at)
 {
-    return static_cast<quint8>(data[at]) | (static_cast<quint8>(data[at + 1]) << 8);
+    return static_cast<quint16>(static_cast<quint8>(data[at])
+                                | (static_cast<quint8>(data[at + 1]) << 8));
 }
 
 quint32 u32(const QByteArray &data, int at)
