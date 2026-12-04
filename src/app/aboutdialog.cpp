@@ -75,7 +75,9 @@ AboutDialog::AboutDialog(QWidget *parent)
                   + paragraph(tr("Source code: %1").arg(link(source)))
                   + paragraph(tr("Uses Qt %1 under the GNU LGPL v3.").arg(qt)
                               + QStringLiteral("<br>")
-                              + tr("Qt source code: %1").arg(link(qtSource)))
+                              + tr("Qt source code: %1").arg(link(qtSource))
+                              + QStringLiteral("<br>Qt: Copyright (C) The Qt Company Ltd. and "
+                                               "other contributors."))
                   + paragraph(tr("Font: DejaVu Sans, DejaVu Fonts License")));
 
     auto *head = new QVBoxLayout;
@@ -91,7 +93,7 @@ AboutDialog::AboutDialog(QWidget *parent)
     auto *licenseText = new QPlainTextEdit(this);
     licenseText->setObjectName(QStringLiteral("licenseText"));
     licenseText->setReadOnly(true);
-    licenseText->setLineWrapMode(QPlainTextEdit::NoWrap);
+    licenseText->setLineWrapMode(QPlainTextEdit::WidgetWidth);
     QFont mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
     licenseText->setFont(mono);
     struct License

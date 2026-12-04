@@ -12,15 +12,17 @@ Requirements:
 - On Linux, the X11/xcb development packages listed in `.github/workflows/ci.yml`.
 - On Windows, run the commands from a Visual Studio x64 developer prompt.
 
+Set `CMAKE_PREFIX_PATH` to the Qt install prefix (`QT_PREFIX` above) first:
+`export CMAKE_PREFIX_PATH=<dir>` on Linux, `set CMAKE_PREFIX_PATH=<dir>` in the
+Windows prompt.
+
 Configure, build and test:
 
 ```
-CMAKE_PREFIX_PATH=<dir> cmake --preset dev
+cmake --preset dev
 cmake --build build
 ctest --test-dir build
 ```
-
-`<dir>` is the Qt install prefix (`QT_PREFIX` above).
 
 Release build:
 

@@ -93,6 +93,7 @@ private slots:
     void cleanup();
     void appIconHasEverySize();
     void aboutShowsVersionAndLinks();
+    void aboutShowsQtCopyright();
     void licensesShowEveryText();
     void aboutOpensDuringTheTutorial();
     void aboutInKazakh();
@@ -182,6 +183,16 @@ void TestAbout::aboutShowsVersionAndLinks()
                               + "/submodules/"));
         QVERIFY(body.contains(QStringLiteral("DejaVu Fonts License")));
         QVERIFY(saveScreenshot(dialog, QStringLiteral("about"), QStringLiteral("tab")));
+    }));
+}
+
+void TestAbout::aboutShowsQtCopyright()
+{
+    QVERIFY(openAbout([&](AboutDialog &dialog) {
+        QVERIFY(named<QLabel>(dialog, "aboutText")
+                        ->text()
+                        .contains(QStringLiteral(
+                                "Qt: Copyright (C) The Qt Company Ltd. and other contributors.")));
     }));
 }
 

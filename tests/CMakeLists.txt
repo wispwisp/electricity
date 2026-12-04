@@ -49,6 +49,14 @@ set_tests_properties(tst_icofile PROPERTIES LABELS tools)
 add_test(NAME makeico_rejects_missing_svg
          COMMAND makeico ${CMAKE_CURRENT_BINARY_DIR}/nonexistent.svg ${CMAKE_CURRENT_BINARY_DIR}/out.ico)
 set_tests_properties(makeico_rejects_missing_svg PROPERTIES LABELS tools WILL_FAIL TRUE)
+add_test(NAME makeico_writes_app_icon
+         COMMAND makeico ${PROJECT_SOURCE_DIR}/resources/svg/ui/app-icon.svg
+                 ${CMAKE_CURRENT_BINARY_DIR}/app-icon-test.ico)
+add_test(NAME makeico_output_is_an_ico
+         COMMAND ${CMAKE_COMMAND} -DFILE=${CMAKE_CURRENT_BINARY_DIR}/app-icon-test.ico
+                 -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ico_header.cmake)
+set_tests_properties(makeico_output_is_an_ico PROPERTIES DEPENDS makeico_writes_app_icon)
+set_tests_properties(makeico_writes_app_icon makeico_output_is_an_ico PROPERTIES LABELS tools)
 
 add_test(NAME qt_version_pin_accepts_pinned
          COMMAND ${CMAKE_COMMAND} -DQt6_VERSION=6.12.0 -P ${PROJECT_SOURCE_DIR}/cmake/QtVersion.cmake)
@@ -85,7 +93,26 @@ add_test(NAME qt_notices_cover_sbom
                  -DNOTICES=${PROJECT_SOURCE_DIR}/resources/licenses/qt-third-party.txt
                  -P ${PROJECT_SOURCE_DIR}/cmake/CheckQtNotices.cmake)
 set_tests_properties(qt_notices_check_reports_missing qt_notices_check_needs_sbom
-                     qt_notices_cover_sbom PROPERTIES LABELS licenses)
+                     qt_notices_cover_sbom PROPERTIES LABELS licenses)# The regex tests above ignore the exit code, so these check that the failure is a real one.
+add_test(NAME qt_notices_check_fails_on_missing
+         COMMAND ${CMAKE_COMMAND} -DSBOM_DIR=${CMAKE_CURRENT_SOURCE_DIR}/notices
+                 -DNOTICES=${CMAKE_CURRENT_SOURCE_DIR}/notices/notices.txt
+                 -P ${PROJECT_SOURCE_DIR}/cmake/CheckQtNotices.cmake)
+add_test(NAME qt_notices_check_reports_missing_bundled
+         COMMAND ${CMAKE_COMMAND} -DSBOM_DIR=${CMAKE_CURRENT_SOURCE_DIR}/notices/bundled
+                 -DNOTICES=${CMAKE_CURRENT_SOURCE_DIR}/notices/bundled/notices.txt
+                 -P ${PROJECT_SOURCE_DIR}/cmake/CheckQtNotices.cmake)
+set_tests_properties(qt_notices_check_reports_missing_bundled PROPERTIES
+    PASS_REGULAR_EXPRESSION "missing: BundledHarfbuzz")
+add_test(NAME qt_notices_check_fails_on_missing_bundled
+         COMMAND ${CMAKE_COMMAND} -DSBOM_DIR=${CMAKE_CURRENT_SOURCE_DIR}/notices/bundled
+                 -DNOTICES=${CMAKE_CURRENT_SOURCE_DIR}/notices/bundled/notices.txt
+                 -P ${PROJECT_SOURCE_DIR}/cmake/CheckQtNotices.cmake)
+set_tests_properties(qt_notices_check_fails_on_missing
+                     qt_notices_check_fails_on_missing_bundled PROPERTIES WILL_FAIL TRUE)
+set_tests_properties(qt_notices_check_fails_on_missing qt_notices_check_reports_missing_bundled
+                     qt_notices_check_fails_on_missing_bundled PROPERTIES LABELS licenses)
+
 # Without these two failures the check would pass while checking nothing.
 add_test(NAME qt_notices_check_needs_qtbase_sbom
          COMMAND ${CMAKE_COMMAND} -DSBOM_DIR=${CMAKE_CURRENT_SOURCE_DIR}/notices/svg-only
@@ -120,9 +147,25 @@ add_test(NAME release_notes_reject_suffix
 set_tests_properties(release_notes_reject_other_tag release_notes_reject_tag_without_v
                      release_notes_reject_suffix PROPERTIES
     PASS_REGULAR_EXPRESSION "does not match the project version")
+# The regex tests ignore the exit code; the twins check it. The last one is the CI path.
+add_test(NAME release_notes_exit_nonzero_on_other_tag
+         COMMAND ${CMAKE_COMMAND} -DTAG=v9.9.9 -P ${release_notes_script})
+add_test(NAME release_notes_exit_nonzero_on_tag_without_v
+         COMMAND ${CMAKE_COMMAND} -DTAG=${PROJECT_VERSION} -P ${release_notes_script})
+add_test(NAME release_notes_exit_nonzero_on_suffix
+         COMMAND ${CMAKE_COMMAND} -DTAG=v${PROJECT_VERSION}-rc1 -P ${release_notes_script})
+set_tests_properties(release_notes_exit_nonzero_on_other_tag
+                     release_notes_exit_nonzero_on_tag_without_v
+                     release_notes_exit_nonzero_on_suffix PROPERTIES WILL_FAIL TRUE)
+add_test(NAME release_notes_write_file_for_matching_tag
+         COMMAND ${CMAKE_COMMAND} -DTAG=v${PROJECT_VERSION}
+                 -DOUT=${CMAKE_CURRENT_BINARY_DIR}/release-notes-test.md -P ${release_notes_script})
 set_tests_properties(release_notes_accept_matching_tag release_notes_dry_run
                      release_notes_reject_other_tag release_notes_reject_tag_without_v
-                     release_notes_reject_suffix PROPERTIES LABELS scripts)
+                     release_notes_reject_suffix release_notes_exit_nonzero_on_other_tag
+                     release_notes_exit_nonzero_on_tag_without_v
+                     release_notes_exit_nonzero_on_suffix
+                     release_notes_write_file_for_matching_tag PROPERTIES LABELS scripts)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # tst_version links libstdc++ dynamically (only the app gets -static-libstdc++),

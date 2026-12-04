@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/mainwindow.h"
-#include "app/aboutdialog.h"
 
+#include "app/aboutdialog.h"
 #include "app/actiongate.h"
 #include "app/canvasview.h"
 #include "app/currenttext.h"
