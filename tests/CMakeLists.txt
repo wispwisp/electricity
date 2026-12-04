@@ -86,6 +86,19 @@ add_test(NAME qt_notices_cover_sbom
                  -P ${PROJECT_SOURCE_DIR}/cmake/CheckQtNotices.cmake)
 set_tests_properties(qt_notices_check_reports_missing qt_notices_check_needs_sbom
                      qt_notices_cover_sbom PROPERTIES LABELS licenses)
+# Without these two failures the check would pass while checking nothing.
+add_test(NAME qt_notices_check_needs_qtbase_sbom
+         COMMAND ${CMAKE_COMMAND} -DSBOM_DIR=${CMAKE_CURRENT_SOURCE_DIR}/notices/svg-only
+                 -DNOTICES=${CMAKE_CURRENT_SOURCE_DIR}/notices/notices.txt
+                 -P ${PROJECT_SOURCE_DIR}/cmake/CheckQtNotices.cmake)
+set_tests_properties(qt_notices_check_needs_qtbase_sbom PROPERTIES
+    LABELS licenses PASS_REGULAR_EXPRESSION "no qtbase SBOM in")
+add_test(NAME qt_notices_check_needs_packages
+         COMMAND ${CMAKE_COMMAND} -DSBOM_DIR=${CMAKE_CURRENT_SOURCE_DIR}/notices/no-packages
+                 -DNOTICES=${CMAKE_CURRENT_SOURCE_DIR}/notices/notices.txt
+                 -P ${PROJECT_SOURCE_DIR}/cmake/CheckQtNotices.cmake)
+set_tests_properties(qt_notices_check_needs_packages PROPERTIES
+    LABELS licenses PASS_REGULAR_EXPRESSION "no linked Qt packages in")
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # tst_version links libstdc++ dynamically (only the app gets -static-libstdc++),

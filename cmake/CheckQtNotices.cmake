@@ -6,6 +6,11 @@ file(GLOB sboms "${SBOM_DIR}/qtbase-*.spdx" "${SBOM_DIR}/qtsvg-*.spdx")
 if(NOT sboms)
     message(FATAL_ERROR "no Qt SBOM in ${SBOM_DIR}")
 endif()
+set(qtbase_sboms ${sboms})
+list(FILTER qtbase_sboms INCLUDE REGEX "/qtbase-[^/]*$")
+if(NOT qtbase_sboms)
+    message(FATAL_ERROR "no qtbase SBOM in ${SBOM_DIR}")
+endif()
 
 # The Qt modules and plugins linked into electricity on Linux and Windows.
 set(linked_targets Core Gui Widgets Svg PrintSupport DBus XcbQpaPrivate QXcbIntegrationPlugin
@@ -26,6 +31,9 @@ foreach(sbom IN LISTS sboms)
 endforeach()
 # Only the jpeg image format plugin links libjpeg, and the app excludes image format plugins.
 list(FILTER packages EXCLUDE REGEX "^BundledLibjpeg")
+if(NOT packages)
+    message(FATAL_ERROR "no linked Qt packages in ${SBOM_DIR}")
+endif()
 
 file(READ "${NOTICES}" notices)
 set(missing "")
