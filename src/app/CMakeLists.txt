@@ -66,6 +66,18 @@ qt_add_resources(electricity_lib "pictures" PREFIX "/" BASE "${PROJECT_SOURCE_DI
 
 qt_add_executable(electricity WIN32 main.cpp)
 target_link_libraries(electricity PRIVATE electricity_lib)
+if(WIN32)
+    # The executable's icon is made from the same SVG as the window icon.
+    add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/electricity.ico
+        COMMAND makeico ${PROJECT_SOURCE_DIR}/resources/svg/ui/app-icon.svg
+                ${CMAKE_CURRENT_BINARY_DIR}/electricity.ico
+        DEPENDS makeico ${PROJECT_SOURCE_DIR}/resources/svg/ui/app-icon.svg
+        VERBATIM)
+    configure_file(electricity.rc.in ${CMAKE_CURRENT_BINARY_DIR}/electricity.rc @ONLY)
+    target_sources(electricity PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/electricity.rc)
+    set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/electricity.rc PROPERTIES
+        OBJECT_DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/electricity.ico)
+endif()
 # Release binary carries its own C++ runtime (ADR 0019).
 target_link_options(electricity PRIVATE
     "$<$<AND:$<CXX_COMPILER_ID:GNU>,$<CONFIG:Release>>:-static-libstdc++;-static-libgcc>")

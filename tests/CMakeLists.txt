@@ -39,6 +39,17 @@ add_core_test(tst_partslist core/tst_partslist.cpp)
 add_core_test(tst_diagram core/tst_diagram.cpp housepanel.cpp)
 target_include_directories(tst_diagram PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
+# Neither a core nor a GUI test: it checks the build tool that makes the Windows icon.
+qt_add_executable(tst_icofile tools/tst_icofile.cpp)
+target_link_libraries(tst_icofile PRIVATE icofile Qt6::Test)
+target_compile_definitions(tst_icofile PRIVATE
+    APP_ICON_SVG="${PROJECT_SOURCE_DIR}/resources/svg/ui/app-icon.svg")
+add_test(NAME tst_icofile COMMAND tst_icofile)
+set_tests_properties(tst_icofile PROPERTIES LABELS tools)
+add_test(NAME makeico_rejects_missing_svg
+         COMMAND makeico ${CMAKE_CURRENT_BINARY_DIR}/nonexistent.svg ${CMAKE_CURRENT_BINARY_DIR}/out.ico)
+set_tests_properties(makeico_rejects_missing_svg PROPERTIES LABELS tools WILL_FAIL TRUE)
+
 add_test(NAME qt_version_pin_accepts_pinned
          COMMAND ${CMAKE_COMMAND} -DQt6_VERSION=6.12.0 -P ${PROJECT_SOURCE_DIR}/cmake/QtVersion.cmake)
 add_test(NAME qt_version_pin_rejects_other
