@@ -14,6 +14,8 @@
 #include <QTabWidget>
 #include <QVBoxLayout>
 
+#include <array>
+
 namespace {
 
 constexpr int kIconSize = 64;
@@ -92,17 +94,18 @@ AboutDialog::AboutDialog(QWidget *parent)
     licenseText->setLineWrapMode(QPlainTextEdit::NoWrap);
     QFont mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
     licenseText->setFont(mono);
-    const struct
+    struct License
     {
         QString name;
         const char *resource;
-    } licenses[] = {
-        { QStringLiteral("GNU General Public License v3"), ":/licenses/GPL-3.0.txt" },
-        { QStringLiteral("GNU Lesser General Public License v3"), ":/licenses/LGPL-3.0.txt" },
-        { QStringLiteral("DejaVu Fonts License"), ":/licenses/DejaVu.txt" },
-        { tr("Third-party code in Qt"), ":/licenses/qt-third-party.txt" },
-        { tr("Libraries linked on Linux"), ":/licenses/linux-libraries.txt" },
     };
+    const std::array<License, 5> licenses = { {
+            { QStringLiteral("GNU General Public License v3"), ":/licenses/GPL-3.0.txt" },
+            { QStringLiteral("GNU Lesser General Public License v3"), ":/licenses/LGPL-3.0.txt" },
+            { QStringLiteral("DejaVu Fonts License"), ":/licenses/DejaVu.txt" },
+            { tr("Third-party code in Qt"), ":/licenses/qt-third-party.txt" },
+            { tr("Libraries linked on Linux"), ":/licenses/linux-libraries.txt" },
+    } };
     for (const auto &license : licenses) {
         auto *item = new QListWidgetItem(license.name, list);
         item->setData(Qt::UserRole, QString::fromLatin1(license.resource));
