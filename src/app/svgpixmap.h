@@ -17,6 +17,9 @@ QString loadPicturePath(const QString &picture);
 QPixmap svgPixmap(const QString &path, int height, qreal devicePixelRatio = 1.0);
 // Square icon of `size` logical pixels with pixmaps at 1x and 2x.
 QIcon svgIcon(const QString &path, int size);
+// The application icon: pixmaps of :/svg/ui/app-icon.svg from 16 to 256 px (no icon-engine plugin
+// is linked, so the SVG cannot be loaded by QIcon itself).
+QIcon appIcon();
 // One renderer per path, created on first use and kept for the process.
 QSvgRenderer &svgRenderer(const QString &path);
 // The drawn part of a comb busbar's cell picture: as wide as the cell, from the top of its "rail"

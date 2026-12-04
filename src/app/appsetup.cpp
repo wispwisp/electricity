@@ -5,6 +5,7 @@
 #include "app/languagedialog.h"
 #include "app/mainwindow.h"
 #include "app/settings.h"
+#include "app/svgpixmap.h"
 #include "app/theme.h"
 #include "core/tutorial.h"
 #include "core/version.h"
@@ -34,6 +35,7 @@ void setupApplication(QApplication &app)
     font.setFamily(QStringLiteral("DejaVu Sans"));
     QApplication::setFont(font);
 
+    QApplication::setWindowIcon(appIcon());
     applySavedPreferences();
     app.setApplicationVersion(appVersion());
 }

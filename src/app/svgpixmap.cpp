@@ -45,6 +45,14 @@ QIcon svgIcon(const QString &path, int size)
     return icon;
 }
 
+QIcon appIcon()
+{
+    QIcon icon;
+    for (const int size : { 16, 24, 32, 48, 64, 128, 256 })
+        icon.addPixmap(svgPixmap(QStringLiteral(":/svg/ui/app-icon.svg"), size));
+    return icon;
+}
+
 QSvgRenderer &svgRenderer(const QString &path)
 {
     static std::map<QString, std::unique_ptr<QSvgRenderer>> renderers;
