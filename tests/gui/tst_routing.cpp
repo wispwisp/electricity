@@ -1,0 +1,295 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/appsetup.h"
+#include "app/canvasview.h"
+#include "app/editorscene.h"
+#include "app/mainwindow.h"
+#include "app/panelprint.h"
+#include "app/sceneitems.h"
+#include "app/settings.h"
+#include "app/theme.h"
+#include "core/project.h"
+#include "editorhelpers.h"
+#include "housepanel.h"
+#include "screenshot.h"
+#include "testsettings.h"
+
+#include <QAction>
+#include <QDate>
+#include <QMap>
+#include <QTest>
+#include <QToolBar>
+
+#include <algorithm>
+#include <memory>
+
+using namespace Qt::StringLiterals;
+
+namespace {
+
+bool orthogonal(const QPolygonF &route)
+{
+    for (qsizetype i = 1; i < route.size(); ++i) {
+        if (route[i].x() != route[i - 1].x() && route[i].y() != route[i - 1].y())
+            return false;
+    }
+    return route.size() >= 2;
+}
+
+// Two wires running along the same line, without their first and last segment: the stubs that
+// two wires on one terminal share.
+bool routesOverlap(const QPolygonF &a, const QPolygonF &b)
+{
+    for (qsizetype i = 2; i < a.size() - 1; ++i) {
+        const QRectF s = QRectF(a[i - 1], a[i]).normalized();
+        for (qsizetype j = 2; j < b.size() - 1; ++j) {
+            const QRectF t = QRectF(b[j - 1], b[j]).normalized();
+            const bool sameRow = s.height() == 0 && t.height() == 0 && s.top() == t.top()
+                    && std::min(s.right(), t.right()) > std::max(s.left(), t.left());
+            const bool sameColumn = s.width() == 0 && t.width() == 0 && s.left() == t.left()
+                    && std::min(s.bottom(), t.bottom()) > std::max(s.top(), t.top());
+            if (sameRow || sameColumn)
+                return true;
+        }
+    }
+    return false;
+}
+
+}
+
+class TestRouting : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void init();
+    void cleanup();
+    void tutorialPanelRoutes();
+    void housePanelRoutes();
+    void tutorialPanelWiresDontOverlap();
+    void housePanelWiresDontOverlap();
+    void layoutSpeed();
+
+private:
+    [[nodiscard]] WireItem *wireItem(const QString &id) const;
+    [[nodiscard]] QString wireBetween(const QString &a, const QString &b) const;
+    [[nodiscard]] QMap<QString, QPolygonF> routesByEnds() const;
+    void checkRoutes();
+    void checkNoOverlaps();
+    void clickWireButton();
+    void clickTerminal(const QString &id);
+    void clickWire(const QString &id);
+
+    std::unique_ptr<MainWindow> window;
+    CanvasView *canvas = nullptr;
+    EditorScene *scene = nullptr;
+};
+
+WireItem *TestRouting::wireItem(const QString &id) const
+{
+    return dynamic_cast<WireItem *>(sceneItem(scene, id));
+}
+
+QString TestRouting::wireBetween(const QString &a, const QString &b) const
+{
+    for (const Wire &w : window->project().wires()) {
+        if ((w.from == a && w.to == b) || (w.from == b && w.to == a))
+            return w.id;
+    }
+    return {};
+}
+
+QMap<QString, QPolygonF> TestRouting::routesByEnds() const
+{
+    QMap<QString, QPolygonF> routes;
+    for (const Wire &wire : window->project().wires()) {
+        QPolygonF route = wireItem(wire.id)->route();
+        QString a = wire.from;
+        QString b = wire.to;
+        if (b < a) {
+            std::swap(a, b);
+            std::reverse(route.begin(), route.end());
+        }
+        routes.insert(a + u'|' + b, route);
+    }
+    return routes;
+}
+
+void TestRouting::checkRoutes()
+{
+    const Project &project = window->project();
+    for (const Wire &wire : project.wires()) {
+        const QPolygonF route = wireItem(wire.id)->route();
+        QVERIFY2(orthogonal(route), qPrintable(wire.id));
+        QCOMPARE(route.first(), scene->terminalPos(wire.from));
+        QCOMPARE(route.last(), scene->terminalPos(wire.to));
+        for (const PlacedDevice &device : project.devices())
+            QVERIFY2(!crossesInside(route, scene->slotRect(device.row, device.module,
+                                                           project.moduleWidth(device))),
+                     qPrintable(wire.id + u" crosses "_s + device.id));
+        QVERIFY2(!crossesInside(route, sceneItem(scene, u"supply"_s)->sceneBoundingRect()),
+                 qPrintable(wire.id));
+        for (const PlacedLoad &load : project.loads())
+            if (load.socket.isEmpty())
+                QVERIFY2(!crossesInside(route, project.loadOutline(load)),
+                         qPrintable(wire.id + u" crosses "_s + load.id));
+    }
+}
+
+QString points(const QPolygonF &route)
+{
+    QStringList parts;
+    for (const QPointF &p : route)
+        parts << u"(%1,%2)"_s.arg(p.x()).arg(p.y());
+    return parts.join(u' ');
+}
+
+void TestRouting::checkNoOverlaps()
+{
+    const Project &project = window->project();
+    for (const Wire &wire : project.wires()) {
+        const QPolygonF route = wireItem(wire.id)->route();
+        for (const Wire &other : project.wires()) {
+            if (other.id == wire.id)
+                continue;
+            const QPolygonF otherRoute = wireItem(other.id)->route();
+            QVERIFY2(!routesOverlap(route, otherRoute),
+                     qPrintable(wire.id + u' ' + points(route) + u" on "_s + other.id + u' '
+                                + points(otherRoute)));
+        }
+    }
+}
+
+void TestRouting::clickWireButton()
+{
+    auto *toolbar = window->findChild<QToolBar *>(u"editToolBar"_s);
+    QVERIFY(toolbar);
+    auto *action = window->findChild<QAction *>(u"wireAction"_s);
+    QVERIFY(action);
+    QWidget *button = toolbar->widgetForAction(action);
+    QVERIFY(button);
+    QTest::mouseClick(button, Qt::LeftButton);
+}
+
+void TestRouting::clickTerminal(const QString &id)
+{
+    QTest::mouseClick(canvas->viewport(), Qt::LeftButton, {},
+                      viewportPoint(canvas, scene->terminalPos(id)));
+}
+
+// Clicks the midpoint of the longest segment that no other wire covers.
+void TestRouting::clickWire(const QString &id)
+{
+    WireItem *item = wireItem(id);
+    QVERIFY(item);
+    const QPolygonF route = item->route();
+    QList<QLineF> segments;
+    for (qsizetype i = 1; i < route.size(); ++i)
+        segments << QLineF(route[i - 1], route[i]);
+    std::ranges::stable_sort(segments, std::ranges::greater{}, &QLineF::length);
+    for (const QLineF &segment : segments) {
+        const QPoint pos = viewportPoint(canvas, segment.center());
+        if (!canvas->viewport()->rect().contains(pos))
+            continue;
+        // The pixel the view hit-tests a click with.
+        const QRectF pixel = canvas->mapToScene(QRect(pos, QSize(1, 1))).boundingRect();
+        QStringList wires;
+        for (QGraphicsItem *hit : scene->items(pixel)) {
+            if (dynamic_cast<WireItem *>(hit))
+                wires << hit->data(0).toString();
+        }
+        if (wires == QStringList{ id }) {
+            QTest::mouseClick(canvas->viewport(), Qt::LeftButton, {}, pos);
+            return;
+        }
+    }
+    QFAIL(qPrintable(id + " has no segment midpoint free of other wires"));
+}
+
+void TestRouting::initTestCase()
+{
+    useTemporarySettings();
+    Settings::saveLanguage(Language::English);
+    setupApplication(*qApp);
+}
+
+void TestRouting::init()
+{
+    window = std::make_unique<MainWindow>();
+    window->show();
+    window->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+    canvas = window->findChild<CanvasView *>(QStringLiteral("canvasView"));
+    QVERIFY(canvas);
+    scene = qobject_cast<EditorScene *>(canvas->scene());
+    QVERIFY(scene);
+}
+
+void TestRouting::cleanup()
+{
+    window.reset();
+    Theme::apply(Theme::Mode::Dark);
+}
+
+void TestRouting::tutorialPanelRoutes()
+{
+    Project &project = window->project();
+    addRelayTutorialPanel(project);
+    addTutorialLoads(project);
+    canvas->fitToPanel();
+    checkRoutes();
+    QVERIFY(saveScreenshot(*window, u"f19"_s, u"tutorial-panel"_s));
+    QCOMPARE(PanelPrint(project, u"F19"_s, QDate(2026, 12, 17))
+                     .writePng(QStringLiteral(SCREENSHOT_DIR "/f19-tutorial-printout.png")),
+             QString());
+}
+
+void TestRouting::housePanelRoutes()
+{
+    Project &project = window->project();
+    addHousePanel(project);
+    canvas->fitToPanel();
+    checkRoutes();
+    QVERIFY(saveScreenshot(*window, u"f19"_s, u"house-panel"_s));
+    QCOMPARE(PanelPrint(project, u"F19"_s, QDate(2026, 12, 17))
+                     .writePng(QStringLiteral(SCREENSHOT_DIR "/f19-house-printout.png")),
+             QString());
+}
+
+void TestRouting::tutorialPanelWiresDontOverlap()
+{
+    Project &project = window->project();
+    addRelayTutorialPanel(project);
+    addTutorialLoads(project);
+    canvas->fitToPanel();
+    checkNoOverlaps();
+}
+
+void TestRouting::housePanelWiresDontOverlap()
+{
+    addHousePanel(window->project());
+    canvas->fitToPanel();
+    checkNoOverlaps();
+}
+
+void TestRouting::layoutSpeed()
+{
+    Project &project = window->project();
+    addHousePanel(project);
+    QString id;
+    for (const Wire &wire : project.wires()) {
+        if (wire.to.startsWith(u'l')) {
+            id = wire.id;
+            break;
+        }
+    }
+    QVERIFY(!id.isEmpty());
+    bool flip = false;
+    QBENCHMARK {
+        QVERIFY(project.setCableLength(id, flip ? 15 : 16));
+        flip = !flip;
+    }
+}
+
+QTEST_MAIN(TestRouting)
+#include "tst_routing.moc"
