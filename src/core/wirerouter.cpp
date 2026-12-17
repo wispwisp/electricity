@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <functional>
 #include <limits>
+#include <numeric>
 #include <optional>
 #include <tuple>
 #include <vector>
@@ -14,10 +15,9 @@
 
 namespace {
 
-constexpr double Pitch = 4.5;       // grid spacing, so neighbouring wires run 4.5 apart
-constexpr double Clearance = 1.5;   // kept free around every obstacle
-constexpr int BoundsPadding = 10;   // pitches of free room around everything
-constexpr double OutsideFactor = 3; // step cost multiplier outside the preferred area
+constexpr double Pitch = 4.5;     // grid spacing, so neighbouring wires run 4.5 apart
+constexpr double Clearance = 1.5; // kept free around every obstacle
+constexpr int BoundsPadding = 10; // pitches of free room around everything
 constexpr double BendCost = 3 * Pitch;
 constexpr double SharedLaneCost = 40 * Pitch; // along or bending on a node an earlier route used
 constexpr double CrossingCost = Pitch;        // straight across a node an earlier route used
@@ -119,7 +119,7 @@ std::optional<int> endNode(const Grid &grid, const RouteEnd &end)
 
 // A* over (node, axis of arrival) states, numbered node * 2 + axis. Returns the nodes from start
 // to goal, or an empty list if the goal can't be reached.
-std::vector<int> findPath(const Grid &grid, const QRectF &preferred, int start, int goal)
+std::vector<int> findPath(const Grid &grid, int start, int goal)
 {
     struct Step
     {
@@ -130,29 +130,10 @@ std::vector<int> findPath(const Grid &grid, const QRectF &preferred, int start, 
     static constexpr std::array<Step, 4> Steps{
         { { 1, 0, Horizontal }, { -1, 0, Horizontal }, { 0, 1, Vertical }, { 0, -1, Vertical } }
     };
-    // Grid steps from the node until a step lands in the preferred area.
-    const auto stepsToPreferred = [&](int node) {
-        const QPointF p = grid.point(node);
-        const auto along = [](double v, double low, double high) {
-            // The tolerance keeps rounding from adding a step.
-            return int(std::ceil(std::max({ low - v, v - high, 0.0 }) / Pitch - 1e-9));
-        };
-        return along(p.x(), preferred.left(), preferred.right())
-                + along(p.y(), preferred.top(), preferred.bottom());
-    };
-    const int goalOutside = stepsToPreferred(goal);
-    // A route lands outside the preferred area on every step if it never enters it, else at least
-    // on the steps into it but the last and on the steps from it out to the goal. Counting those at
-    // their higher cost keeps the estimate a lower bound that drops by at most a step's cost, so
-    // routes stay the cheapest, and the search no longer spreads over the whole grid towards a far
-    // goal outside the area.
     const auto heuristic = [&](int node) {
-        const int steps = std::abs(node % grid.columns - goal % grid.columns)
-                + std::abs(node / grid.columns - goal / grid.columns);
-        const int outside = preferred.isEmpty()
-                ? steps
-                : std::min(steps, std::max(0, stepsToPreferred(node) - 1) + goalOutside);
-        return (steps + (OutsideFactor - 1) * outside) * Pitch;
+        return (std::abs(node % grid.columns - goal % grid.columns)
+                + std::abs(node / grid.columns - goal / grid.columns))
+                * Pitch;
     };
     const auto ownEnd = [&](int node) { return node == start || node == goal; };
 
@@ -192,8 +173,7 @@ std::vector<int> findPath(const Grid &grid, const QRectF &preferred, int start, 
             if (!grid.contains(column, row) || grid.blocked[grid.node(column, row)])
                 continue;
             const int next = grid.node(column, row);
-            double g = cost[state]
-                    + Pitch * (preferred.contains(grid.point(next)) ? 1 : OutsideFactor);
+            double g = cost[state] + Pitch;
             if (step.axis != axis) {
                 g += BendCost;
                 if (grid.used[node] != 0 && !ownEnd(node))
@@ -255,26 +235,53 @@ QList<QPointF> polyline(const Grid &grid, const RouteRequest &request, const std
 
 } // namespace
 
-QList<QList<QPointF>> routeWires(const QList<QRectF> &obstacles, const QRectF &preferred,
+QList<QList<QPointF>> routeWires(const QList<QRectF> &obstacles,
                                  const QList<RouteRequest> &requests)
 {
-    QList<QList<QPointF>> routes;
+    QList<QList<QPointF>> routes(requests.size());
     if (requests.isEmpty())
         return routes;
-    Grid grid = makeGrid(obstacles, requests);
-    for (const RouteRequest &request : requests) {
+
+    // Each request is routed from its smaller end (x, then y), and the requests in order of
+    // length, so neither the input order nor a wire's direction changes the routes.
+    const auto key = [](const RouteRequest &r) {
+        return std::make_tuple(std::abs(r.to.point.x() - r.from.point.x())
+                                       + std::abs(r.to.point.y() - r.from.point.y()),
+                               r.from.point.x(), r.from.point.y(), r.to.point.x(), r.to.point.y());
+    };
+    const auto flipped = [](const RouteRequest &r) {
+        return std::pair(r.to.point.x(), r.to.point.y())
+                < std::pair(r.from.point.x(), r.from.point.y());
+    };
+    QList<RouteRequest> normalised;
+    for (const RouteRequest &request : requests)
+        normalised << (flipped(request) ? RouteRequest{ request.to, request.from } : request);
+    std::vector<int> order(requests.size());
+    std::iota(order.begin(), order.end(), 0);
+    std::ranges::stable_sort(order, {}, [&](int i) { return key(normalised[i]); });
+    QList<RouteRequest> ordered;
+    for (int i : order)
+        ordered << normalised[i];
+
+    Grid grid = makeGrid(obstacles, ordered);
+    for (int i : order) {
+        const RouteRequest &request = normalised[i];
         const std::optional<int> start = endNode(grid, request.from);
         const std::optional<int> goal = endNode(grid, request.to);
         const std::vector<int> path
-                = start && goal ? findPath(grid, preferred, *start, *goal) : std::vector<int>();
+                = start && goal ? findPath(grid, *start, *goal) : std::vector<int>();
+        QList<QPointF> route;
         if (path.empty()) {
-            routes << simplified({ request.from.point,
-                                   QPointF(request.from.point.x(), request.to.point.y()),
-                                   request.to.point });
-            continue;
+            route = simplified({ request.from.point,
+                                 QPointF(request.from.point.x(), request.to.point.y()),
+                                 request.to.point });
+        } else {
+            markUsed(grid, path);
+            route = simplified(polyline(grid, request, path));
         }
-        markUsed(grid, path);
-        routes << simplified(polyline(grid, request, path));
+        if (flipped(requests[i]))
+            std::ranges::reverse(route);
+        routes[i] = route;
     }
     return routes;
 }

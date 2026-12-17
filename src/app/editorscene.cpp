@@ -1414,8 +1414,7 @@ void EditorScene::syncWires()
     QList<RouteRequest> requests;
     for (const Wire &wire : wires)
         requests << RouteRequest{ routeEnd(wire.from), routeEnd(wire.to) };
-    const QList<QList<QPointF>> routes
-            = routeWires(routeObstacles(), enclosureElement(QStringLiteral("interior")), requests);
+    const QList<QList<QPointF>> routes = routeWires(routeObstacles(), requests);
     QHash<QString, WireItem *> previous = std::exchange(m_wires, {});
     for (qsizetype i = 0; i < wires.size(); ++i) {
         WireItem *item = previous.take(wires[i].id);

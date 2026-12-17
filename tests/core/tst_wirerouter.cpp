@@ -11,7 +11,7 @@ namespace {
 constexpr QRectF DeviceA(32, 39, 36, 99);
 constexpr QRectF DeviceB(68, 39, 36, 99);
 constexpr QRectF DeviceC(104, 39, 36, 99);
-constexpr QRectF Preferred(12, 12, 256, 220);
+constexpr QRectF D1(32, 39, 18, 99); // 1-module body, terminal column 41 in its middle
 
 RouteRequest request(QPointF from, Exit fromExit, QPointF to, Exit toExit)
 {
@@ -61,7 +61,7 @@ bool overlaps(const QList<QPointF> &a, const QList<QPointF> &b)
 // From A's bottom-left terminal to B's top-left one: the route has to go around A.
 QList<QPointF> bottomToTopRoute()
 {
-    return routeWires({ DeviceA, DeviceB }, Preferred,
+    return routeWires({ DeviceA, DeviceB },
                       { request({ 41, 130 }, Exit::Down, { 77, 56 }, Exit::Up) })
             .value(0);
 }
@@ -77,15 +77,18 @@ private slots:
     void avoidsObstacles();
     void routesAroundOwnObstacle();
     void parallelWiresDoNotOverlap();
-    void staysInsidePreferredArea();
     void isDeterministic();
+    void routesDoNotDependOnRequestOrder();
+    void routeDoesNotDependOnDirection();
+    void sharedTerminalKeepsRequestOrder();
+    void noRequestsGiveNoRoutes();
     void fallsBackWhenBoxedIn();
 };
 
 void TestWireRouter::endsOnTerminalsAndIsOrthogonal()
 {
     const QList<QList<QPointF>> routes
-            = routeWires({ DeviceA, DeviceB }, Preferred,
+            = routeWires({ DeviceA, DeviceB },
                          { request({ 41, 56 }, Exit::Up, { 77, 56 }, Exit::Up) });
     QCOMPARE(routes.size(), 1);
     const QList<QPointF> &route = routes.first();
@@ -119,7 +122,7 @@ void TestWireRouter::avoidsObstacles()
 void TestWireRouter::routesAroundOwnObstacle()
 {
     const QList<QList<QPointF>> routes = routeWires(
-            { DeviceA }, Preferred, { request({ 41, 56 }, Exit::Up, { 41, 130 }, Exit::Down) });
+            { DeviceA }, { request({ 41, 56 }, Exit::Up, { 41, 130 }, Exit::Down) });
     QCOMPARE(routes.size(), 1);
     QVERIFY(routes.first().size() >= 3);
     QVERIFY(orthogonal(routes.first()));
@@ -131,20 +134,13 @@ void TestWireRouter::routesAroundOwnObstacle()
 void TestWireRouter::parallelWiresDoNotOverlap()
 {
     const QList<QList<QPointF>> routes
-            = routeWires({ DeviceA, DeviceB, DeviceC }, Preferred,
+            = routeWires({ DeviceA, DeviceB, DeviceC },
                          { request({ 41, 56 }, Exit::Up, { 113, 56 }, Exit::Up),
                            request({ 59, 56 }, Exit::Up, { 131, 56 }, Exit::Up) });
     QCOMPARE(routes.size(), 2);
     QVERIFY(routes[0].size() >= 2);
     QVERIFY(routes[1].size() >= 2);
     QVERIFY(!overlaps(routes[0], routes[1]));
-}
-
-void TestWireRouter::staysInsidePreferredArea()
-{
-    const QList<QPointF> route = bottomToTopRoute();
-    QVERIFY(!route.isEmpty());
-    QVERIFY(std::ranges::all_of(route, [](QPointF p) { return Preferred.contains(p); }));
 }
 
 void TestWireRouter::isDeterministic()
@@ -155,9 +151,54 @@ void TestWireRouter::isDeterministic()
         request({ 59, 56 }, Exit::Up, { 131, 56 }, Exit::Up),
         request({ 41, 130 }, Exit::Down, { 95, 130 }, Exit::Down),
     };
-    const QList<QList<QPointF>> first = routeWires(obstacles, Preferred, requests);
+    const QList<QList<QPointF>> first = routeWires(obstacles, requests);
     QCOMPARE(first.size(), 3);
-    QCOMPARE(routeWires(obstacles, Preferred, requests), first);
+    QCOMPARE(routeWires(obstacles, requests), first);
+}
+
+void TestWireRouter::routesDoNotDependOnRequestOrder()
+{
+    const QList<QRectF> obstacles{ DeviceA, DeviceB, DeviceC };
+    const QList<RouteRequest> requests{
+        request({ 41, 56 }, Exit::Up, { 113, 56 }, Exit::Up),
+        request({ 59, 56 }, Exit::Up, { 131, 56 }, Exit::Up),
+        request({ 41, 130 }, Exit::Down, { 95, 130 }, Exit::Down),
+    };
+    const QList<QList<QPointF>> forward = routeWires(obstacles, requests);
+    QList<RouteRequest> reversed = requests;
+    std::ranges::reverse(reversed);
+    QList<QList<QPointF>> backward = routeWires(obstacles, reversed);
+    std::ranges::reverse(backward);
+    QCOMPARE(backward, forward);
+}
+
+void TestWireRouter::routeDoesNotDependOnDirection()
+{
+    const QList<QPointF> there
+            = routeWires({ D1 }, { request({ 41, 56 }, Exit::Up, { 41, 130 }, Exit::Down) }).value(0);
+    QList<QPointF> back
+            = routeWires({ D1 }, { request({ 41, 130 }, Exit::Down, { 41, 56 }, Exit::Up) }).value(0);
+    std::ranges::reverse(back);
+    QCOMPARE(back, there);
+}
+
+void TestWireRouter::sharedTerminalKeepsRequestOrder() // guard
+{
+    const QList<RouteRequest> requests{
+        request({ 41, 56 }, Exit::Up, { 113, 56 }, Exit::Up),
+        request({ 77, 56 }, Exit::Up, { 41, 56 }, Exit::Up),
+    };
+    const QList<QList<QPointF>> routes = routeWires({ DeviceA, DeviceB, DeviceC }, requests);
+    QCOMPARE(routes.size(), 2);
+    QCOMPARE(routes[0].first(), QPointF(41, 56));
+    QCOMPARE(routes[0].last(), QPointF(113, 56));
+    QCOMPARE(routes[1].first(), QPointF(77, 56));
+    QCOMPARE(routes[1].last(), QPointF(41, 56));
+}
+
+void TestWireRouter::noRequestsGiveNoRoutes() // guard
+{
+    QVERIFY(routeWires({ DeviceA }, {}).isEmpty());
 }
 
 void TestWireRouter::fallsBackWhenBoxedIn()
@@ -172,7 +213,7 @@ void TestWireRouter::fallsBackWhenBoxedIn()
         QRectF(66, 20, 6, 70),  // right wall
     };
     const QList<QList<QPointF>> routes = routeWires(
-            obstacles, Preferred, { request({ 41, 56 }, Exit::Up, { 122, 110 }, Exit::Down) });
+            obstacles, { request({ 41, 56 }, Exit::Up, { 122, 110 }, Exit::Down) });
     const QList<QPointF> fallback{ QPointF(41, 56), QPointF(41, 110), QPointF(122, 110) };
     QCOMPARE(routes, QList<QList<QPointF>>{ fallback });
 }

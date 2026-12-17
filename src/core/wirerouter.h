@@ -22,10 +22,8 @@ struct RouteRequest
 };
 
 // One polyline per request, in request order. Each starts at from.point, ends at to.point and
-// has only horizontal and vertical segments. Earlier requests claim their lanes first, so the
-// same input always gives the same routes. Steps outside `preferred` (the enclosure interior)
-// cost more. Routes are point lists, not QPolygonF: that is a Gui type, and panelcore links only
-// Qt Core (ADR 0006).
+// has only horizontal and vertical segments. The routes don't depend on the order of the
+// requests or on which end a request starts from. Routes are point lists, not QPolygonF: that is
+// a Gui type, and panelcore links only Qt Core (ADR 0006).
 [[nodiscard]] QList<QList<QPointF>> routeWires(const QList<QRectF> &obstacles,
-                                               const QRectF &preferred,
                                                const QList<RouteRequest> &requests);

@@ -69,6 +69,7 @@ private slots:
     void tutorialPanelWiresDontOverlap();
     void housePanelWiresDontOverlap();
     void layoutSpeed();
+    void redrawnWireLeavesThePictureAlone();
 
 private:
     [[nodiscard]] WireItem *wireItem(const QString &id) const;
@@ -289,6 +290,35 @@ void TestRouting::layoutSpeed()
         QVERIFY(project.setCableLength(id, flip ? 15 : 16));
         flip = !flip;
     }
+}
+
+void TestRouting::redrawnWireLeavesThePictureAlone()
+{
+    Project &project = window->project();
+    addRelayTutorialPanel(project);
+    addTutorialLoads(project);
+    canvas->fitToPanel();
+    const QMap<QString, QPolygonF> before = routesByEnds();
+
+    const QString id = wireBetween(u"d1:2"_s, u"d6:1"_s);
+    QVERIFY(!id.isEmpty());
+    clickWire(id);
+    canvas->setFocus();
+    QTest::keyClick(canvas, Qt::Key_Delete);
+    QVERIFY(wireBetween(u"d1:2"_s, u"d6:1"_s).isEmpty());
+
+    clickWireButton();
+    clickTerminal(u"d6:1"_s);
+    clickTerminal(u"d1:2"_s);
+    QVERIFY(!wireBetween(u"d1:2"_s, u"d6:1"_s).isEmpty());
+    QCOMPARE(routesByEnds(), before);
+    QVERIFY(saveScreenshot(*window, u"f19"_s, u"redrawn"_s));
+
+    QTest::keyClick(canvas, Qt::Key_Escape);
+    QTest::keyClick(canvas, Qt::Key_Z, Qt::ControlModifier);
+    QTest::keyClick(canvas, Qt::Key_Z, Qt::ControlModifier);
+    QCOMPARE(wireBetween(u"d1:2"_s, u"d6:1"_s), id);
+    QCOMPARE(routesByEnds(), before);
 }
 
 QTEST_MAIN(TestRouting)
