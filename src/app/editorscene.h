@@ -70,7 +70,7 @@ public:
     [[nodiscard]] QRectF slotRect(int row, int module, int modules) const;
     // device centred on scenePos; nullopt outside the enclosure interior
     [[nodiscard]] std::optional<RailSlot> slotAt(QPointF scenePos, int modules) const;
-    // supply, its text, the enclosure and the loads' outlines
+    // supply, its text, the enclosure, the loads' outlines and the wires
     [[nodiscard]] QRectF panelRect() const;
     // scene position of a terminal of the project, for a device at its slot in the model
     [[nodiscard]] QPointF terminalPos(const QString &terminalId) const;

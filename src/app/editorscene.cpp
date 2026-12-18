@@ -227,6 +227,8 @@ QRectF EditorScene::panelRect() const
             | m_enclosure->sceneBoundingRect();
     for (const PlacedLoad &load : m_project.loads())
         rect |= m_project.loadOutline(load);
+    for (const WireItem *wire : m_wires)
+        rect |= wire->sceneBoundingRect();
     return rect;
 }
 
@@ -1427,6 +1429,7 @@ void EditorScene::syncWires()
         m_wires.insert(wires[i].id, item);
     }
     qDeleteAll(previous);
+    updateSceneRect();
 }
 
 void EditorScene::syncLive()

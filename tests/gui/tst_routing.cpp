@@ -10,12 +10,14 @@
 #include "core/project.h"
 #include "editorhelpers.h"
 #include "housepanel.h"
+#include "menuclicks.h"
 #include "screenshot.h"
 #include "testsettings.h"
 
 #include <QAction>
 #include <QDate>
 #include <QMap>
+#include <QMenu>
 #include <QTest>
 #include <QToolBar>
 
@@ -70,6 +72,7 @@ private slots:
     void housePanelWiresDontOverlap();
     void layoutSpeed();
     void redrawnWireLeavesThePictureAlone();
+    void fitShowsWiresOutsideThePanel();
 
 private:
     [[nodiscard]] WireItem *wireItem(const QString &id) const;
@@ -319,6 +322,34 @@ void TestRouting::redrawnWireLeavesThePictureAlone()
     QTest::keyClick(canvas, Qt::Key_Z, Qt::ControlModifier);
     QCOMPARE(wireBetween(u"d1:2"_s, u"d6:1"_s), id);
     QCOMPARE(routesByEnds(), before);
+}
+
+void TestRouting::fitShowsWiresOutsideThePanel()
+{
+    Project &project = window->project();
+    addRelayTutorialPanel(project);
+    const QRectF panel = scene->panelRect();
+    // A lamp above and left of everything: its wire comes in from above, outside the old frame.
+    const QPointF topLeft(std::floor(panel.left() / 4.5) * 4.5 - 90,
+                          std::floor(panel.top() / 4.5) * 4.5 - 63);
+    const QString lamp = project.addLoad(
+            loadFromType(*project.catalog().loadType(u"ceiling-lamp"_s), topLeft));
+    QVERIFY(!lamp.isEmpty());
+    canvas->fitToPanel();
+    clickWireButton();
+    clickTerminal(u"d3:2"_s);
+    clickTerminal(lamp + u":L"_s);
+    QVERIFY(!wireBetween(u"d3:2"_s, lamp + u":L"_s).isEmpty());
+    QTest::keyClick(canvas, Qt::Key_Escape);
+    auto *viewMenu = window->findChild<QMenu *>(u"viewMenu"_s);
+    clickMenuBarItem(*window, viewMenu);
+    clickMenuItem(viewMenu, window->findChild<QAction *>(u"fitAction"_s));
+    for (const Wire &wire : project.wires()) {
+        const QRectF rect = wireItem(wire.id)->sceneBoundingRect();
+        QVERIFY2(scene->panelRect().contains(rect), qPrintable(wire.id));
+        QVERIFY2(fullyVisible(canvas, rect), qPrintable(wire.id));
+    }
+    QVERIFY(saveScreenshot(*window, u"f19"_s, u"fit"_s));
 }
 
 QTEST_MAIN(TestRouting)
