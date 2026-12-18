@@ -70,6 +70,7 @@ private slots:
     void housePanelRoutes();
     void tutorialPanelWiresDontOverlap();
     void housePanelWiresDontOverlap();
+    void shortJumpersStayShort();
     void layoutSpeed();
     void editsThatMoveNothingKeepTheRoutes();
     void newLoadMovesWiresOutOfItsWay();
@@ -277,6 +278,23 @@ void TestRouting::housePanelWiresDontOverlap()
     addHousePanel(window->project());
     canvas->fitToPanel();
     checkNoOverlaps();
+}
+
+void TestRouting::shortJumpersStayShort()
+{
+    Project &project = window->project();
+    addRelayTutorialPanel(project);
+    addTutorialLoads(project);
+    for (const auto &[a, b] :
+         { std::pair(u"d3:1"_s, u"d4:1"_s), std::pair(u"d4:1"_s, u"d5:1"_s) }) {
+        const QString id = wireBetween(a, b);
+        QVERIFY(!id.isEmpty());
+        const QPolygonF route = wireItem(id)->route();
+        const qreal terminals = scene->terminalPos(a).y();
+        QCOMPARE(scene->terminalPos(b).y(), terminals);
+        for (const QPointF &p : route)
+            QVERIFY2(p.y() >= terminals - 36 && p.y() <= terminals, qPrintable(points(route)));
+    }
 }
 
 void TestRouting::layoutSpeed()
