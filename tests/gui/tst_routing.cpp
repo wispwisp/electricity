@@ -37,13 +37,23 @@ bool orthogonal(const QPolygonF &route)
     return route.size() >= 2;
 }
 
-// Two wires running along the same line, without their first and last segment: the stubs that
-// two wires on one terminal share.
+// Whether the route's segment i is the one at its end, which lies on that terminal.
+bool isStubAt(const QPolygonF &route, qsizetype i, QPointF end)
+{
+    return (i == 1 && route.first() == end) || (i == route.size() - 1 && route.last() == end);
+}
+
+// Two wires running along the same line. Only the segments at a terminal both are on may: they
+// leave it together.
 bool routesOverlap(const QPolygonF &a, const QPolygonF &b)
 {
-    for (qsizetype i = 2; i < a.size() - 1; ++i) {
+    for (qsizetype i = 1; i < a.size(); ++i) {
         const QRectF s = QRectF(a[i - 1], a[i]).normalized();
-        for (qsizetype j = 2; j < b.size() - 1; ++j) {
+        for (qsizetype j = 1; j < b.size(); ++j) {
+            const auto stubsAt
+                    = [&](QPointF end) { return isStubAt(a, i, end) && isStubAt(b, j, end); };
+            if (stubsAt(a.first()) || stubsAt(a.last()))
+                continue;
             const QRectF t = QRectF(b[j - 1], b[j]).normalized();
             const bool sameRow = s.height() == 0 && t.height() == 0 && s.top() == t.top()
                     && std::min(s.right(), t.right()) > std::max(s.left(), t.left());
@@ -301,19 +311,14 @@ void TestRouting::layoutSpeed()
 {
     Project &project = window->project();
     addHousePanel(project);
-    QString id;
-    for (const Wire &wire : project.wires()) {
-        if (wire.to.startsWith(u'l')) {
-            id = wire.id;
-            break;
-        }
-    }
-    QVERIFY(!id.isEmpty());
-    bool flip = false;
+    // Adding a wire and removing it: two changes that route every wire.
+    const QString from = u"nbar:12"_s, to = u"l10:N"_s;
+    const Wire wire{ {}, from, to, 2.5, project.conductorFor(from, to) };
     QBENCHMARK
     {
-        QVERIFY(project.setCableLength(id, flip ? 15 : 16));
-        flip = !flip;
+        const QString id = project.addWire(wire);
+        QVERIFY(!id.isEmpty());
+        QVERIFY(project.removeWire(id));
     }
 }
 
