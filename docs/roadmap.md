@@ -33,6 +33,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F16 | Catalog extension | ☑ |
 | F17 | Three-phase panels | ☑ |
 | F18 | Release: About, licenses, packaging | ☑ |
+| F19 | Clearer wire routes | ☑ |
 
 ---
 
@@ -415,3 +416,14 @@ and touch voltage on PE; screenshots.
 
 **Scenario test:** open About, assert license texts and version are present;
 screenshot. CI release dry run.
+
+## F19. Clearer wire routes
+
+Added 2026-12-17 after F18. Design:
+[docs/superpowers/specs/2026-12-17-f19-clearer-wire-routes-design.md](superpowers/specs/2026-12-17-f19-clearer-wire-routes-design.md);
+decisions in [0043](adr/0043-wire-routes-laid-out-together.md).
+
+**Goal:** automatic wire routes that keep off device bodies, avoid sharing
+lanes and crossings, and do not depend on the order the wires were drawn in.
+
+**Scenario test:** `tst_routing`.
