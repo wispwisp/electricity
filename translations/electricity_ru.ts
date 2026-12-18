@@ -1073,12 +1073,12 @@
 <context>
     <name>HandPoints</name>
     <message>
-        <location filename="../src/app/handpoints.cpp" line="261"/>
+        <location filename="../src/app/handpoints.cpp" line="267"/>
         <source>Remove point</source>
         <translation>Убрать точку</translation>
     </message>
     <message>
-        <location filename="../src/app/handpoints.cpp" line="262"/>
+        <location filename="../src/app/handpoints.cpp" line="268"/>
         <source>Add point</source>
         <translation>Добавить точку</translation>
     </message>

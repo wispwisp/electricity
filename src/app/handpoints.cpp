@@ -15,7 +15,7 @@
 #include <QUndoStack>
 
 #include <cmath>
-#include <utility>
+#include <tuple>
 
 HandPoints::HandPoints(EditorScene &scene, Project &project, QUndoStack &undoStack)
     : QObject(&scene)
@@ -48,8 +48,12 @@ void HandPoints::sync()
     qDeleteAll(m_dots);
     m_dots.clear();
     if (m_shown) {
-        for (const Wire &wire : m_project.wires())
-            addDots(wire.id, m_scene.wirePoints(wire.id));
+        for (const Wire &wire : m_project.wires()) {
+            // Deleting a selected item gets here too, in the middle of a change, when a new wire
+            // may have no item yet; syncWires() syncs again.
+            if (m_scene.m_wires.contains(wire.id))
+                addDots(wire.id, m_scene.wirePoints(wire.id));
+        }
     }
     light();
 }
@@ -84,12 +88,14 @@ const PointItem *HandPoints::dotAt(QPointF scenePos) const
 {
     const QString selected = m_scene.selectedWireId();
     const PointItem *nearest = nullptr;
-    // The distance in hundredths, so that dots on one spot are equally far, then the selected
-    // wire's first.
-    std::pair<long, bool> best;
+    // A dot of the selected wire under the cursor comes first. Then the distance, in hundredths, so
+    // that dots on one spot are equally far, and of those the selected wire's.
+    std::tuple<bool, long, bool> best;
     for (const PointItem *dot : m_dots) {
         const double distance = QLineF(dot->pos(), scenePos).length();
-        const std::pair rank(std::lround(distance * 100), dot->wireId() != selected);
+        const bool other = dot->wireId() != selected;
+        const std::tuple rank(other || distance > PointItem::Radius, std::lround(distance * 100),
+                              other);
         if (distance > EditorScene::PressReach || (nearest && rank > best))
             continue;
         nearest = dot;

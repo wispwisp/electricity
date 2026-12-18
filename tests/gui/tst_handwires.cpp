@@ -192,10 +192,12 @@ private slots:
     void addsAPointFromTheMenu();
     void otherThingsKeepTheirMenu();
     void selectedWireGetsThePress();
+    void selectedWiresDotCoversItsNeighbour();
     void nearerOfPointAndTerminalGetsThePress();
     void clickSelects();
     void drawingIgnoresDots();
     void openingAProjectShowsItsDots();
+    void newWiresUnderADeletedSelection();
     void lockedWiresDontMove();
 
 private:
@@ -1730,6 +1732,16 @@ void TestHandWires::otherThingsKeepTheirMenu()
     QCOMPARE(scene->selectedBusbarId(), busbar);
     QCOMPARE(menu->actions(), QList<QAction *>{ deletion });
     QTest::keyClick(menu, Qt::Key_Escape);
+
+    clickMenuAction("settingsMenu", "engineeringDetailsAction");
+    clickMenuAction("fileMenu", "newThreePhaseAction");
+    QVERIFY(scene->isHandMode());
+    menu = menuAt(sceneItem(scene, u"supply"_s)->sceneBoundingRect().center());
+    QVERIFY(menu);
+    QVERIFY(scene->isSupplySelected());
+    QCOMPARE(menu->actions(), QList<QAction *>{ named<QAction>("penAction") });
+    QCOMPARE(menu->actions().first()->text(), u"PEN break"_s);
+    QTest::keyClick(menu, Qt::Key_Escape);
     QVERIFY(scene->isHandMode());
 }
 
@@ -1786,6 +1798,48 @@ void TestHandWires::selectedWireGetsThePress()
     drag();
     QCOMPARE(storedPoints(last), movedLast);
     QVERIFY(!project.wire(first)->points);
+}
+
+// Over the lamp two wires turn one lane apart, so their dots overlap. The selected one's is on top
+// and gets a press anywhere on it, also where the other's centre is nearer.
+void TestHandWires::selectedWiresDotCoversItsNeighbour()
+{
+    showPoints();
+    const QString lower = wireBetween(From, To);
+    const QString upper = wireBetween(u"l1:L"_s, u"l2:L"_s);
+    const QList<QPointF> lowerPoints = scene->wirePoints(lower);
+    const QPointF lowerDot = lowerPoints.last();
+    const QPointF upperDot = scene->wirePoints(upper).first();
+    QCOMPARE(lowerDot - upperDot, QPointF(0, LaneWidth));
+    zoomIn(lowerDot);
+    const QPointF up(0, -18);
+    const QPointF onLower = lowerDot - QPointF(0, 2.5);
+    const QPointF onUpper = upperDot + QPointF(0, 2.5);
+    const QList<QPointF> movedLower = dragged(lower, lowerPoints.size() - 1, up);
+    const QList<QPointF> movedUpper = dragged(upper, 0, up);
+
+    clickPlace(lowerPoints.at(4) - QPointF(0, 10)); // on its line down to the lamp
+    QCOMPARE(scene->selectedWireId(), lower);
+    hover(lowerDot - QPointF(0, 3.5)); // past its edge
+    QCOMPARE(litWires(), QStringList{ upper });
+    hover(onLower);
+    QCOMPARE(litWires(), QStringList{ lower });
+    press(onLower);
+    dragTo(onLower + up);
+    release(onLower + up);
+    QCOMPARE(storedPoints(lower), movedLower);
+    QCOMPARE(storedPoints(upper), QList<QPointF>());
+    window->undoStack().undo();
+
+    clickPlace(upperDot + QPointF(29, 0));
+    QCOMPARE(scene->selectedWireId(), upper);
+    hover(onUpper);
+    QCOMPARE(litWires(), QStringList{ upper });
+    press(onUpper);
+    dragTo(onUpper + up);
+    release(onUpper + up);
+    QCOMPARE(storedPoints(upper), movedUpper);
+    QCOMPARE(storedPoints(lower), QList<QPointF>());
 }
 
 void TestHandWires::nearerOfPointAndTerminalGetsThePress()
@@ -1906,6 +1960,23 @@ void TestHandWires::openingAProjectShowsItsDots()
     checkDots();
     canvas->fitToPanel();
     QVERIFY(saveScreenshot(*window, u"f20"_s, u"points-house"_s));
+}
+
+// Deleting the selected device changes the selection before the new wire is on the canvas.
+void TestHandWires::newWiresUnderADeletedSelection()
+{
+    Project &project = window->project();
+    const QString device = project.addDevice(deviceFromPreset(preset(u"breaker-1p-c16"_s), 0, 0));
+    clickToolButton("handAction");
+    scene->select(device);
+    QCOMPARE(scene->selectedDeviceId(), device);
+    Project other(project.catalog());
+    const Wire wire{ {}, u"supply:N"_s, u"nbar:1"_s, 10, Conductor::N };
+    QVERIFY(!other.addWire(wire).isEmpty());
+    project.replace(other);
+    QVERIFY(scene->selectedItems().isEmpty());
+    QVERIFY(!dots().isEmpty());
+    checkDots();
 }
 
 void TestHandWires::lockedWiresDontMove()

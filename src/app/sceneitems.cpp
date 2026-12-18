@@ -74,7 +74,6 @@ constexpr qreal kFaultMarkSize = 7;
 constexpr qreal kFaultMarkInset = 1; // from the picture's left and bottom edges
 constexpr qreal kBurnMarkSize = 14;  // centred in the picture, clear of the terminals and marks
 constexpr qreal kBurnedOpacity = 0.3;
-constexpr qreal kPointRadius = 3;
 constexpr qreal kPointEdgeWidth = 0.8;
 const QColor kPointColor(0xe6, 0xe8, 0xeb);
 const QColor kPointEdgeColor(0x1c, 0x1e, 0x21);
@@ -1226,12 +1225,12 @@ qsizetype PointItem::index() const
 
 QRectF PointItem::boundingRect() const
 {
-    return { -kPointRadius, -kPointRadius, 2 * kPointRadius, 2 * kPointRadius };
+    return { -Radius, -Radius, 2 * Radius, 2 * Radius };
 }
 
 void PointItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
 {
-    constexpr qreal radius = kPointRadius - kPointEdgeWidth / 2;
+    constexpr qreal radius = Radius - kPointEdgeWidth / 2;
     painter->setPen(QPen(kPointEdgeColor, kPointEdgeWidth));
     painter->setBrush(kPointColor);
     painter->drawEllipse(QPointF(), radius, radius);

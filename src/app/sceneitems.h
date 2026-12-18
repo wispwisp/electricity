@@ -348,6 +348,7 @@ private:
 class PointItem : public QGraphicsItem
 {
 public:
+    static constexpr qreal Radius = 3;
     static constexpr qreal PointZ = 1.9;     // above wires and their labels
     static constexpr qreal SelectedZ = 1.95; // a selected wire's
 

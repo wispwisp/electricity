@@ -50,15 +50,15 @@ private:
         HandEnd from;
         HandEnd to;
         QList<QPointF> points; // the wire's at the press
-        QPolygonF route;       // the same
+        QPolygonF route;       // the wire's route at the press
         QPointF grabOffset;    // press point minus the dragged point
         QPoint pressScreenPos;
         bool moving = false; // moved beyond the start drag distance
     };
 
     void addDots(const QString &wireId, const QList<QPointF> &points);
-    // The dot that gets a press here: of those in reach the nearest, unless a terminal is nearer
-    // still; nullptr if none.
+    // The dot that gets a press here: one of the selected wire's if the cursor is on it, as it lies
+    // on top, else the nearest in reach; nullptr if none, or if a terminal is nearer.
     [[nodiscard]] const PointItem *dotAt(QPointF scenePos) const;
     // The wire under the cursor, "" if none or if a busbar is on top of it.
     [[nodiscard]] QString wireAt(QPointF scenePos) const;
