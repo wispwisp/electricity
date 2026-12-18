@@ -60,6 +60,12 @@ struct Grid
         return column >= 0 && column < columns && row >= 0 && row < rows;
     }
     [[nodiscard]] int node(int column, int row) const { return row * columns + column; }
+    // The nearest column and row may lie off the grid.
+    [[nodiscard]] int nearestColumn(double x) const
+    {
+        return int(std::lround((x - x0) / Pitch)) - firstColumn;
+    }
+    [[nodiscard]] int nearestRow(double y) const { return int(std::lround(y / Pitch)) - firstRow; }
     [[nodiscard]] QPointF point(int node) const
     {
         const int column = node % columns;
@@ -71,6 +77,36 @@ struct Grid
         return a / columns == b / columns ? Horizontal : Vertical;
     }
 };
+
+// Whether a request starts from its larger end (x, then y). Every wire is routed from its smaller
+// one.
+bool flipped(const RouteRequest &r)
+{
+    return std::pair(r.to.point.x(), r.to.point.y())
+            < std::pair(r.from.point.x(), r.from.point.y());
+}
+
+// Each request is routed from its smaller end, and the requests in order of length, so neither the
+// input order nor a wire's direction changes the routes. Returns the indexes of the requests in
+// that order, and the requests themselves, turned round where needed.
+std::pair<std::vector<int>, QList<RouteRequest>> canonicalOrder(const QList<RouteRequest> &requests)
+{
+    const auto key = [](const RouteRequest &r) {
+        return std::make_tuple(std::abs(r.to.point.x() - r.from.point.x())
+                                       + std::abs(r.to.point.y() - r.from.point.y()),
+                               r.from.point.x(), r.from.point.y(), r.to.point.x(), r.to.point.y());
+    };
+    QList<RouteRequest> normalised;
+    for (const RouteRequest &request : requests)
+        normalised << (flipped(request) ? RouteRequest{ request.to, request.from } : request);
+    std::vector<int> order(requests.size());
+    std::iota(order.begin(), order.end(), 0);
+    std::ranges::stable_sort(order, {}, [&](int i) { return key(normalised[i]); });
+    QList<RouteRequest> ordered;
+    for (int i : order)
+        ordered << normalised[i];
+    return { order, ordered };
+}
 
 bool strictlyInside(const QRectF &rect, QPointF p)
 {
@@ -146,7 +182,7 @@ Grid makeGrid(const QList<QRectF> &obstacles, const QList<RouteRequest> &request
 // On the grid line nearest to the terminal, the first free node from it in its exit direction.
 std::optional<int> endNode(const Grid &grid, const RouteEnd &end)
 {
-    const int column = int(std::lround((end.point.x() - grid.x0) / Pitch)) - grid.firstColumn;
+    const int column = grid.nearestColumn(end.point.x());
     const double row = end.point.y() / Pitch - grid.firstRow;
     const bool up = end.exit == Exit::Up;
     for (int r = int(up ? std::floor(row) : std::ceil(row)); grid.contains(column, r);
@@ -359,6 +395,76 @@ QList<QPointF> polyline(const Grid &grid, const RouteRequest &request, const std
     return points;
 }
 
+// The nodes of a finished route, from start to goal. Next to a terminal it may be drawn up to
+// Clearance beside its column, so each corner is read as the nearest node. Empty for the boxed-in
+// fallback, which doesn't run through free nodes.
+std::vector<int> nodesAlong(const Grid &grid, const Ends &ends, const QList<QPointF> &route)
+{
+    std::vector<int> corners;
+    for (qsizetype i = 1; i + 1 < route.size(); ++i)
+        corners.push_back(
+                grid.node(grid.nearestColumn(route[i].x()), grid.nearestRow(route[i].y())));
+    corners.push_back(ends.goal);
+    std::vector<int> path{ ends.start };
+    for (int corner : corners) {
+        const bool sideways = grid.axisBetween(path.back(), corner) == Horizontal;
+        if (!sideways && path.back() % grid.columns != corner % grid.columns)
+            return {};
+        const int step = (corner < path.back() ? -1 : 1) * (sideways ? 1 : grid.columns);
+        while (path.back() != corner) {
+            path.push_back(path.back() + step);
+            if (grid.nodes[path.back()].blocked)
+                return {};
+        }
+    }
+    return path;
+}
+
+// Adds the usage of a wire drawn by hand, on every lane so near that the painted wires would
+// overlap. Its lines may lie between lanes and run far outside the grid. Each counts from the node
+// nearest to its one end to the node nearest to the other: terminals stand half a unit beside some
+// lanes, and that is not enough to run along the next step.
+void addDrawnUsage(Grid &grid, const QList<QPointF> &route)
+{
+    for (qsizetype i = 1; i < route.size(); ++i) {
+        const auto [left, right] = std::minmax({ route[i - 1].x(), route[i].x() });
+        const auto [top, bottom] = std::minmax({ route[i - 1].y(), route[i].y() });
+        const bool vertical = left == right;
+        // One more lane on each side of the line; the distance decides.
+        const int columnsBeside = vertical ? 1 : 0;
+        const int rowsBeside = vertical ? 0 : 1;
+        const int firstRow = std::max(0, grid.nearestRow(top) - rowsBeside);
+        const int lastRow = std::min(grid.rows - 1, grid.nearestRow(bottom) + rowsBeside);
+        const int firstColumn = std::max(0, grid.nearestColumn(left) - columnsBeside);
+        const int lastColumn
+                = std::min(grid.columns - 1, grid.nearestColumn(right) + columnsBeside);
+        for (int row = firstRow; row <= lastRow; ++row) {
+            for (int column = firstColumn; column <= lastColumn; ++column) {
+                const int node = grid.node(column, row);
+                const QPointF p = grid.point(node);
+                const double distance = std::abs(vertical ? p.x() - left : p.y() - top);
+                if (distance < 2 * HalfWidth)
+                    ++(vertical ? grid.nodes[node].vertical : grid.nodes[node].horizontal);
+            }
+        }
+    }
+}
+
+// Whether a path runs along a used lane, other than on the wire's stubs.
+bool runsAlongUsage(const Grid &grid, const Ends &ends, const std::vector<int> &path)
+{
+    for (std::size_t i = 1; i < path.size(); ++i) {
+        const Node &a = grid.nodes[path[i - 1]];
+        const Node &b = grid.nodes[path[i]];
+        const bool along = grid.axisBetween(path[i - 1], path[i]) == Horizontal
+                ? a.horizontal > 0 && b.horizontal > 0
+                : a.vertical > 0 && b.vertical > 0;
+        if (along && !(ends.contain(path[i - 1]) && ends.contain(path[i])))
+            return true;
+    }
+    return false;
+}
+
 } // namespace
 
 QList<QList<QPointF>> routeWires(const QList<QRectF> &obstacles,
@@ -368,27 +474,7 @@ QList<QList<QPointF>> routeWires(const QList<QRectF> &obstacles,
     if (requests.isEmpty())
         return routes;
 
-    // Each request is routed from its smaller end (x, then y), and the requests in order of
-    // length, so neither the input order nor a wire's direction changes the routes.
-    const auto key = [](const RouteRequest &r) {
-        return std::make_tuple(std::abs(r.to.point.x() - r.from.point.x())
-                                       + std::abs(r.to.point.y() - r.from.point.y()),
-                               r.from.point.x(), r.from.point.y(), r.to.point.x(), r.to.point.y());
-    };
-    const auto flipped = [](const RouteRequest &r) {
-        return std::pair(r.to.point.x(), r.to.point.y())
-                < std::pair(r.from.point.x(), r.from.point.y());
-    };
-    QList<RouteRequest> normalised;
-    for (const RouteRequest &request : requests)
-        normalised << (flipped(request) ? RouteRequest{ request.to, request.from } : request);
-    std::vector<int> order(requests.size());
-    std::iota(order.begin(), order.end(), 0);
-    std::ranges::stable_sort(order, {}, [&](int i) { return key(normalised[i]); });
-    QList<RouteRequest> ordered;
-    for (int i : order)
-        ordered << normalised[i];
-
+    const auto [order, ordered] = canonicalOrder(requests);
     Grid grid = makeGrid(obstacles, ordered);
     struct Wire
     {
@@ -472,4 +558,61 @@ QList<QList<QPointF>> routeWires(const QList<QRectF> &obstacles,
         routes[i] = route;
     }
     return routes;
+}
+
+QList<QList<QPointF>> makeWay(const QList<QRectF> &obstacles, const QList<RouteRequest> &requests,
+                              const QList<QList<QPointF>> &routes, const QList<FixedRoute> &fixed)
+{
+    if (requests.isEmpty() || fixed.isEmpty())
+        return routes;
+
+    const auto [order, ordered] = canonicalOrder(requests);
+    Grid grid = makeGrid(obstacles, ordered);
+    QList<QList<QPointF>> result = routes;
+    std::vector<bool> drawn(requests.size());
+    for (const FixedRoute &wire : fixed) {
+        addDrawnUsage(grid, wire.route);
+        if (wire.request >= 0) {
+            result[wire.request] = wire.route;
+            drawn[wire.request] = true;
+        }
+    }
+
+    struct Wire
+    {
+        qsizetype k; // its place in the canonical order
+        Ends ends;
+        std::vector<int> path; // empty for the boxed-in fallback, which takes no usage
+        bool inTheWay;
+    };
+    std::vector<Wire> wires; // the automatic ones
+    for (qsizetype k = 0; k < ordered.size(); ++k) {
+        const std::optional<Ends> ends = wireEnds(grid, ordered[k]);
+        if (drawn[order[k]] || !ends)
+            continue;
+        QList<QPointF> route = routes[order[k]];
+        if (flipped(requests[order[k]]))
+            std::ranges::reverse(route);
+        const std::vector<int> path = nodesAlong(grid, *ends, route);
+        // Only the fixed routes are on the grid so far.
+        wires.push_back({ k, *ends, path, runsAlongUsage(grid, *ends, path) });
+    }
+    for (const Wire &wire : wires)
+        addUsage(grid, wire.path, 1);
+
+    Search search;
+    search.states.resize(std::size_t(grid.nodeCount()) * 2);
+    for (const Wire &wire : wires) {
+        if (!wire.inTheWay)
+            continue;
+        addUsage(grid, wire.path, -1);
+        const std::vector<int> path = findPath(grid, search, wire.ends, SharedLaneCost);
+        addUsage(grid, path, 1);
+        QList<QPointF> route = simplified(polyline(grid, ordered[wire.k], path));
+        const int i = order[wire.k];
+        if (flipped(requests[i]))
+            std::ranges::reverse(route);
+        result[i] = route;
+    }
+    return result;
 }

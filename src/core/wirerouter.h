@@ -34,3 +34,19 @@ struct RouteRequest
 // a Gui type, and panelcore links only Qt Core (ADR 0006).
 [[nodiscard]] QList<QList<QPointF>> routeWires(const QList<QRectF> &obstacles,
                                                const QList<RouteRequest> &requests);
+
+// A wire drawn by hand: its route, and its own place among the requests, -1 if it has none.
+struct FixedRoute
+{
+    QList<QPointF> route;
+    qsizetype request = -1;
+    friend bool operator==(const FixedRoute &, const FixedRoute &) = default;
+};
+
+// routes is what routeWires() gives for the same obstacles and requests. Returns them with the
+// fixed ones in place: a fixed route at its own request, and another way for each route that runs
+// along a fixed one so close that the painted wires would overlap. The other routes stay.
+[[nodiscard]] QList<QList<QPointF>> makeWay(const QList<QRectF> &obstacles,
+                                            const QList<RouteRequest> &requests,
+                                            const QList<QList<QPointF>> &routes,
+                                            const QList<FixedRoute> &fixed);

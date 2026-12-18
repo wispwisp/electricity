@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/wirerouter.h"
 
+#include <QElapsedTimer>
+#include <QRandomGenerator>
 #include <QtTest>
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <numeric>
+#include <vector>
 
 namespace {
 
@@ -120,6 +124,22 @@ QList<QPointF> bottomToTopRoute()
             .value(0);
 }
 
+// Three wires straight down, 45 apart.
+QList<RouteRequest> threeDown()
+{
+    return { request({ 0, 0 }, Exit::Down, { 0, 200 }, Exit::Up),
+             request({ 45, 0 }, Exit::Down, { 45, 200 }, Exit::Up),
+             request({ 90, 0 }, Exit::Down, { 90, 200 }, Exit::Up) };
+}
+
+// Drawn by hand between the first two of them, with its inner line at x.
+FixedRoute steppingTo(double x)
+{
+    return {
+        { { 22.5, 0 }, { 22.5, 49.5 }, { x, 49.5 }, { x, 148.5 }, { 22.5, 148.5 }, { 22.5, 200 } }
+    };
+}
+
 } // namespace
 
 class TestWireRouter : public QObject
@@ -148,6 +168,17 @@ private slots:
     void keepsClearOfBodiesWhereThereIsRoom();
     void chainedJumpersKeepClearOfBodies();
     void aRunBetweenTwoOffGridTerminalsStaysOutOfBodies();
+    void noFixedRoutesChangeNothing();
+    void onlyTheWireInTheWayMoves();
+    void crossingIsNotInTheWay();
+    void betweenLanesIsStillInTheWay();
+    void sharedStubIsNotInTheWay();
+    void aMovedWireMayUseItsOldLane();
+    void movedWiresKeepOffEachOther();
+    void fixedRouteTakesItsOwnPlace();
+    void makingWayIgnoresTheOrder();
+    void farPointsDontGrowTheGrid();
+    void boxedInWireStaysPut();
 };
 
 void TestWireRouter::endsOnTerminalsAndIsOrthogonal()
@@ -437,6 +468,193 @@ void TestWireRouter::aRunBetweenTwoOffGridTerminalsStaysOutOfBodies()
         const QRectF segment = QRectF(route[i - 1], route[i]).normalized();
         QVERIFY(segment.right() <= body.left() || segment.left() >= body.right()
                 || segment.bottom() <= body.top() || segment.top() >= body.bottom());
+    }
+}
+
+void TestWireRouter::noFixedRoutesChangeNothing()
+{
+    const QList<QList<QPointF>> routes = routeWires({}, threeDown());
+    QCOMPARE(makeWay({}, threeDown(), routes, {}), routes);
+}
+
+void TestWireRouter::onlyTheWireInTheWayMoves()
+{
+    const QList<QList<QPointF>> routes = routeWires({}, threeDown());
+    const FixedRoute fixed = steppingTo(45);
+    const QList<QList<QPointF>> result = makeWay({}, threeDown(), routes, { fixed });
+    QCOMPARE(result.size(), 3);
+    QCOMPARE(result[0], routes[0]);
+    QCOMPARE(result[2], routes[2]);
+    QVERIFY(result[1] != routes[1]);
+    QVERIFY(orthogonal(result[1]));
+    QCOMPARE(result[1].first(), QPointF(45, 0));
+    QCOMPARE(result[1].last(), QPointF(45, 200));
+    QVERIFY(!overlaps(result[1], fixed.route));
+    QVERIFY(!overlaps(result[1], result[0]));
+    QVERIFY(!overlaps(result[1], result[2]));
+}
+
+void TestWireRouter::crossingIsNotInTheWay()
+{
+    const QList<QList<QPointF>> routes = routeWires({}, threeDown());
+    const FixedRoute across{ { { -45, 0 }, { -45, 99 }, { 135, 99 }, { 135, 200 } } };
+    QCOMPARE(makeWay({}, threeDown(), routes, { across }), routes);
+}
+
+// The painted wires overlap when their middles are nearer than 3.6. From x 47 the lane of the
+// wire, x 45, is 2 away and the next one 2.5; from x 48 they are 3 and 1.5 away, from x 48.7 they
+// are 3.7 and 0.8.
+void TestWireRouter::betweenLanesIsStillInTheWay()
+{
+    const QList<QList<QPointF>> routes = routeWires({}, threeDown());
+    for (double x : { 47.0, 48.0 }) {
+        const FixedRoute fixed = steppingTo(x);
+        const QList<QList<QPointF>> result = makeWay({}, threeDown(), routes, { fixed });
+        QCOMPARE(result.size(), 3);
+        QVERIFY(result[1] != routes[1]);
+        QVERIFY(parallelGap(result[1], fixed.route) >= 3.6);
+    }
+    QCOMPARE(makeWay({}, threeDown(), routes, { steppingTo(48.7) }), routes);
+}
+
+void TestWireRouter::sharedStubIsNotInTheWay()
+{
+    const QList<RouteRequest> requests{ request({ 41, 130 }, Exit::Down, { 41, 400 }, Exit::Up) };
+    const QList<QList<QPointF>> routes = routeWires({ D1 }, requests);
+    const FixedRoute fixed{ { { 41, 130 }, { 41, 144 }, { 95, 144 }, { 95, 400 } } };
+    QCOMPARE(makeWay({ D1 }, requests, routes, { fixed }), routes);
+
+    // This one also crosses the wire, between lanes and so often that a wire looking for a way
+    // would go round it.
+    const FixedRoute winding{ { { 41, 130 },
+                                { 41, 144 },
+                                { 95, 144 },
+                                { 95, 187 },
+                                { 36.5, 187 },
+                                { 36.5, 232 },
+                                { 95, 232 },
+                                { 95, 277 },
+                                { 36.5, 277 },
+                                { 36.5, 322 },
+                                { 95, 322 },
+                                { 95, 400 } } };
+    QCOMPARE(makeWay({ D1 }, requests, routes, { winding }), routes);
+}
+
+// Two blocks leave the wire a single lane, x 45, above a line drawn over it. It moves beside that
+// line and keeps the lane between the blocks: its own old route is not in its way.
+void TestWireRouter::aMovedWireMayUseItsOldLane()
+{
+    const QList<QRectF> obstacles{ QRectF(0, 45, 40, 45), QRectF(50, 45, 40, 45) };
+    const QList<RouteRequest> requests{ request({ 45, 0 }, Exit::Down, { 45, 200 }, Exit::Up) };
+    const QList<QList<QPointF>> routes = routeWires(obstacles, requests);
+    const FixedRoute fixed{ { { 0, 117 }, { 45, 117 }, { 45, 148.5 }, { 0, 148.5 } } };
+    const QList<QPointF> route = makeWay(obstacles, requests, routes, { fixed }).value(0);
+    QVERIFY(!overlaps(route, fixed.route));
+    QVERIFY(overlaps(route, { { 45, 45 }, { 45, 90 } }));
+}
+
+// Between two blocks, a line is drawn over each of two wires. Both have to move to the three lanes
+// left between them, and the middle one, x 54, is the best for both.
+void TestWireRouter::movedWiresKeepOffEachOther()
+{
+    const QList<QRectF> obstacles{ QRectF(0, 60, 41, 80), QRectF(67, 60, 41, 80) };
+    const QList<RouteRequest> requests{ request({ 45, 0 }, Exit::Down, { 45, 200 }, Exit::Up),
+                                        request({ 63, 0 }, Exit::Down, { 63, 200 }, Exit::Up) };
+    const FixedRoute left{ { { 0, 49.5 }, { 45, 49.5 }, { 45, 148.5 }, { 0, 148.5 } } };
+    const FixedRoute right{ { { 108, 49.5 }, { 63, 49.5 }, { 63, 148.5 }, { 108, 148.5 } } };
+    const QList<QList<QPointF>> result
+            = makeWay(obstacles, requests, routeWires(obstacles, requests), { left, right });
+    QCOMPARE(result.size(), 2);
+    QVERIFY(!overlaps(result[0], left.route));
+    QVERIFY(!overlaps(result[1], right.route));
+    QVERIFY(!overlaps(result[0], result[1]));
+}
+
+void TestWireRouter::fixedRouteTakesItsOwnPlace()
+{
+    const QList<QList<QPointF>> routes = routeWires({}, threeDown());
+    const FixedRoute own{
+        { { 45, 0 }, { 45, 49.5 }, { 63, 49.5 }, { 63, 148.5 }, { 45, 148.5 }, { 45, 200 } }, 1
+    };
+    const QList<QList<QPointF>> result = makeWay({}, threeDown(), routes, { own });
+    QCOMPARE(result, (QList<QList<QPointF>>{ routes[0], own.route, routes[2] }));
+}
+
+// Three devices in a row and two loads below. The first hand-drawn wire is one of the requests and
+// lies on wire 3, the second is not and lies on wire 4, which runs from right to left.
+void TestWireRouter::makingWayIgnoresTheOrder()
+{
+    const QList<QRectF> obstacles{ DeviceA, DeviceB, DeviceC, QRectF(22.5, 300, 36, 45),
+                                   QRectF(90, 300, 36, 45) };
+    const QList<RouteRequest> requests{
+        request({ 41, 56 }, Exit::Up, { 113, 56 }, Exit::Up),
+        request({ 131, 56 }, Exit::Up, { 59, 56 }, Exit::Up),
+        request({ 77, 56 }, Exit::Up, { 95, 56 }, Exit::Up),
+        request({ 41, 130 }, Exit::Down, { 95, 130 }, Exit::Down),
+        request({ 113, 130 }, Exit::Down, { 59, 130 }, Exit::Down),
+        request({ 77, 130 }, Exit::Down, { 131, 130 }, Exit::Down),
+        request({ 95, 130 }, Exit::Down, { 40.5, 304.5 }, Exit::Up),
+        request({ 108, 304.5 }, Exit::Up, { 131, 130 }, Exit::Down),
+    };
+    const FixedRoute own{ { { 77, 130 }, { 77, 148.5 }, { 131, 148.5 }, { 131, 130 } }, 5 };
+    const FixedRoute other{ { { 50, 270 }, { 50, 157.5 }, { 122, 157.5 }, { 122, 270 } } };
+    const QList<QList<QPointF>> routes = routeWires(obstacles, requests);
+    QVERIFY(overlaps(routes[3], own.route));
+    QVERIFY(overlaps(routes[4], other.route));
+    const QList<QList<QPointF>> expected = makeWay(obstacles, requests, routes, { own, other });
+    QCOMPARE(expected.size(), 8);
+    QVERIFY(!overlaps(expected[3], own.route));
+    QVERIFY(!overlaps(expected[4], other.route));
+    QCOMPARE(expected[4].first(), QPointF(113, 130));
+    QCOMPARE(expected[4].last(), QPointF(59, 130));
+
+    QRandomGenerator random(1);
+    for (int n = 0; n < 20; ++n) {
+        std::vector<int> order(requests.size());
+        std::iota(order.begin(), order.end(), 0);
+        std::ranges::shuffle(order, random);
+        QList<RouteRequest> shuffled;
+        for (int i : order)
+            shuffled << requests[i];
+        QList<FixedRoute> fixed{
+            { own.route, std::ranges::find(order, int(own.request)) - order.begin() }, other
+        };
+        std::ranges::shuffle(fixed, random);
+        const QList<QList<QPointF>> result
+                = makeWay(obstacles, shuffled, routeWires(obstacles, shuffled), fixed);
+        QCOMPARE(result.size(), 8);
+        for (qsizetype k = 0; k < result.size(); ++k)
+            QCOMPARE(result[k], expected[order[k]]);
+    }
+}
+
+void TestWireRouter::farPointsDontGrowTheGrid()
+{
+    const QList<QList<QPointF>> routes = routeWires({}, threeDown());
+    const FixedRoute distant{ { { -45, 0 }, { -45, 9999 }, { 9999.5, 9999 }, { 9999.5, 0 } } };
+    QElapsedTimer timer;
+    timer.start();
+    QCOMPARE(makeWay({}, threeDown(), routes, { distant }), routes);
+    QVERIFY(timer.elapsed() < 1000);
+}
+
+void TestWireRouter::boxedInWireStaysPut()
+{
+    // a copy of fallsBackWhenBoxedIn's obstacles; that test stays as it is
+    const QList<QRectF> obstacles{
+        QRectF(36, 50, 10, 10), // the terminal's own body
+        QRectF(10, 20, 62, 6),  // top wall
+        QRectF(10, 84, 62, 6),  // bottom wall
+        QRectF(10, 20, 6, 70),  // left wall
+        QRectF(66, 20, 6, 70),  // right wall
+    };
+    // Its request, and one whose fallback ends level with the first free node of its far terminal.
+    for (double y : { 110.0, 112.0 }) {
+        const QList<RouteRequest> requests{ request({ 41, 56 }, Exit::Up, { 122, y }, Exit::Down) };
+        const QList<QList<QPointF>> routes = routeWires(obstacles, requests);
+        const FixedRoute over{ { { 41, 56 }, { 41, y }, { 122, y } } };
+        QCOMPARE(makeWay(obstacles, requests, routes, { over }), routes);
     }
 }
 
