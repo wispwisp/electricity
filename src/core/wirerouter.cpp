@@ -15,11 +15,11 @@
 
 namespace {
 
-constexpr double Pitch = 4.5;     // grid spacing, so neighbouring wires run 4.5 apart
-constexpr double Clearance = 1.0; // kept free around every obstacle
-constexpr double HalfWidth = 1.8; // from the middle of a 10 mm² wire to its painted edge
-constexpr int MinPadding = 10;    // pitches of free room around everything, at least
-constexpr int MaxPadding = 30;    // and at most
+constexpr double Pitch = LaneWidth; // grid spacing, so neighbouring wires run 4.5 apart
+constexpr double Clearance = 1.0;   // kept free around every obstacle
+constexpr double HalfWidth = WireHalfWidth;
+constexpr int MinPadding = 10; // pitches of free room around everything, at least
+constexpr int MaxPadding = 30; // and at most
 
 // What a wire pays besides its length. Like all route costs, in whole pitches.
 constexpr int BendCost = 3;

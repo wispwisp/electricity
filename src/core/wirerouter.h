@@ -7,6 +7,11 @@
 
 #include <cstdint>
 
+// Wires run on lanes this far apart.
+inline constexpr double LaneWidth = 4.5;
+// From the middle of a 10 mm² wire to its painted edge.
+inline constexpr double WireHalfWidth = 1.8;
+
 enum class Exit : std::uint8_t { Up, Down };
 
 struct RouteEnd
