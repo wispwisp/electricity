@@ -316,9 +316,10 @@ public:
     // by whether the label would read as another wire's (centred on one of otherWires' cores, or
     // beside the route over one), then by how much of obstacles they cover; of equal spots, on the
     // route before beside it, on the longest segment first and nearest its middle, so after
-    // setWire() on the middle of the longest segment. When every spot covers a label, it steps out
-    // from beside the longest segment's middle until it covers none. Returns the label's scene
-    // rect.
+    // setWire() on the middle of the longest segment. After all of those come spots sliding along
+    // each segment from its middle, half a unit at a time to its end, which win only by ranking
+    // better. When every spot covers a label, it steps out from beside the longest segment's middle
+    // until it covers none. Returns the label's scene rect.
     QRectF placeCurrentLabel(const QList<QRectF> &labels, const QList<QRectF> &obstacles,
                              const QList<QRectF> &otherWires);
 

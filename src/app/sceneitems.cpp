@@ -1135,6 +1135,13 @@ QRectF WireItem::placeCurrentLabel(const QList<QRectF> &labels, const QList<QRec
         }
     }
     spots << beside;
+    // Last, a label sliding along its segment's centre line, by half units up to the segment's end.
+    for (const QLineF &segment : std::as_const(segments)) {
+        const QPointF half = segment.dy() == 0 ? QPointF(0.5, 0) : QPointF(0, 0.5);
+        for (int i = 1; i <= int(segment.length()); ++i)
+            spots << Spot{ segment.center() + half * i, false }
+                  << Spot{ segment.center() - half * i, false };
+    }
     const auto covered = [&label](QPointF centre, const QList<QRectF> &rects) {
         const QRectF rect = label.translated(centre).adjusted(-kCurrentLabelGap, -kCurrentLabelGap,
                                                               kCurrentLabelGap, kCurrentLabelGap);
