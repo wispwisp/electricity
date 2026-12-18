@@ -131,6 +131,7 @@ private:
     QAction *m_undoAction = nullptr;
     QAction *m_redoAction = nullptr;
     QAction *m_wireAction = nullptr;
+    QAction *m_handAction = nullptr;
     QComboBox *m_wireSectionCombo = nullptr;
     QToolBar *m_simulationToolBar = nullptr;
     QLabel *m_timeLabel = nullptr;

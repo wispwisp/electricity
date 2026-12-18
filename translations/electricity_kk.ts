@@ -711,134 +711,142 @@
 <context>
     <name>EditorScene</name>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="352"/>
-        <location filename="../src/app/editorscene.cpp" line="826"/>
-        <location filename="../src/app/editorscene.cpp" line="839"/>
+        <location filename="../src/app/editorscene.cpp" line="424"/>
+        <source>Click a terminal to start a wire, or drag a point.</source>
+        <translation>Сымды бастау үшін клемманы басыңыз немесе нүктені сүйреңіз.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/editorscene.cpp" line="425"/>
         <source>Click a terminal to start a wire.</source>
         <translation>Сымды бастау үшін клемманы басыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="378"/>
+        <location filename="../src/app/editorscene.cpp" line="445"/>
         <source>Supply</source>
         <translation>Кіріс</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="379"/>
+        <location filename="../src/app/editorscene.cpp" line="446"/>
         <location filename="../src/app/tutorialtext.cpp" line="55"/>
         <source>Short circuit</source>
         <translation>Қысқа тұйықталу</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="380"/>
+        <location filename="../src/app/editorscene.cpp" line="447"/>
         <location filename="../src/app/tutorialtext.cpp" line="57"/>
         <source>Leakage</source>
         <translation>Ток ағуы</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="381"/>
+        <location filename="../src/app/editorscene.cpp" line="448"/>
         <location filename="../src/app/tutorialtext.cpp" line="59"/>
         <source>Earth fault</source>
         <translation>Корпусқа тұйықталу</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="382"/>
+        <location filename="../src/app/editorscene.cpp" line="449"/>
         <location filename="../src/app/tutorialtext.cpp" line="63"/>
         <source>Remove fault</source>
         <translation>Ақауды жою</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="383"/>
+        <location filename="../src/app/editorscene.cpp" line="450"/>
         <location filename="../src/app/tutorialtext.cpp" line="132"/>
         <source>Replace</source>
         <translation>Ауыстыру</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="472"/>
+        <location filename="../src/app/editorscene.cpp" line="539"/>
         <source>Restore PEN</source>
         <translation>PEN-ді қалпына келтіру</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="473"/>
+        <location filename="../src/app/editorscene.cpp" line="540"/>
         <source>PEN break</source>
         <translation>PEN үзілуі</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="561"/>
+        <location filename="../src/app/editorscene.cpp" line="628"/>
         <source>The test button works only when the RCD is on and has power</source>
         <translation>«Тест» батырмасы УЗО қосулы және кернеуде болғанда ғана істейді</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="800"/>
+        <location filename="../src/app/editorscene.cpp" line="872"/>
+        <source>Click to add points, then a terminal. Right-click takes back the last point.</source>
+        <translation>Нүктелер қою үшін, содан кейін клемманы басыңыз. Оң жақ түйме соңғы нүктені алып тастайды.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/editorscene.cpp" line="874"/>
         <source>Click the second terminal. Esc cancels.</source>
         <translation>Екінші клемманы басыңыз. Esc — болдырмау.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="831"/>
+        <location filename="../src/app/editorscene.cpp" line="930"/>
         <source>These terminals are already joined by a wire.</source>
         <translation>Бұл клеммалар сыммен жалғанған.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="898"/>
+        <location filename="../src/app/editorscene.cpp" line="1025"/>
         <source>This bar hole already has a wire.</source>
         <translation>Шинаның бұл ұясында сым бар.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="900"/>
+        <location filename="../src/app/editorscene.cpp" line="1027"/>
         <source>This terminal already holds the comb busbar and a wire.</source>
         <translation>Бұл клеммада тарақ шина мен сым бар.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="901"/>
+        <location filename="../src/app/editorscene.cpp" line="1028"/>
         <source>This terminal already has two wires.</source>
         <translation>Бұл клеммаға екі сым қосылып қойған.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="921"/>
+        <location filename="../src/app/editorscene.cpp" line="1048"/>
         <source>Devices go on a DIN rail inside the enclosure.</source>
         <translation>Аппараттар қалқан ішіндегі DIN-рейкаға орнатылады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="928"/>
+        <location filename="../src/app/editorscene.cpp" line="1055"/>
         <source>A terminal with two wires would be under a comb busbar.</source>
         <translation>Екі сымы бар клемма тарақ шинаның астында қалады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="932"/>
+        <location filename="../src/app/editorscene.cpp" line="1059"/>
         <source>No room here: another device is in the way.</source>
         <translation>Мұнда орын жоқ: басқа аппарат кедергі жасайды.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="970"/>
+        <location filename="../src/app/editorscene.cpp" line="1097"/>
         <source>The comb busbar goes on a DIN rail inside the enclosure.</source>
         <translation>Тарақ шина қалқан ішіндегі DIN-рейкаға орнатылады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="973"/>
+        <location filename="../src/app/editorscene.cpp" line="1100"/>
         <source>Another comb busbar is already there.</source>
         <translation>Мұнда басқа тарақ шина бар.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="976"/>
+        <location filename="../src/app/editorscene.cpp" line="1103"/>
         <source>A terminal under the busbar already holds two wires. Remove the jumpers first.</source>
         <translation>Шина астындағы клеммада екі сым бар. Алдымен секіргіштерді алып тастаңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1098"/>
+        <location filename="../src/app/editorscene.cpp" line="1225"/>
         <source>Loads go outside the enclosure.</source>
         <translation>Жүктемелер қалқаннан тыс орналасады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1101"/>
+        <location filename="../src/app/editorscene.cpp" line="1228"/>
         <source>No room here: something is in the way.</source>
         <translation>Мұнда орын жоқ: бірдеңе кедергі жасайды.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1104"/>
+        <location filename="../src/app/editorscene.cpp" line="1231"/>
         <source>This socket already has an appliance.</source>
         <translation>Бұл розеткаға құрылғы қосылып тұр.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1105"/>
+        <location filename="../src/app/editorscene.cpp" line="1232"/>
         <source>This socket already has two appliances.</source>
         <translation>Бұл розеткаға екі құрылғы қосылып қойған.</translation>
     </message>
@@ -1065,311 +1073,321 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="600"/>
+        <location filename="../src/app/mainwindow.cpp" line="615"/>
         <source>Skip the tutorial? You can start it again from Help → Tutorial.</source>
         <translation>Оқытуды өткізіп жіберу керек пе? Оны қайта бастауға болады: Анықтама → Оқыту.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="618"/>
-        <location filename="../src/app/mainwindow.cpp" line="714"/>
-        <location filename="../src/app/mainwindow.cpp" line="723"/>
+        <location filename="../src/app/mainwindow.cpp" line="633"/>
+        <location filename="../src/app/mainwindow.cpp" line="732"/>
+        <location filename="../src/app/mainwindow.cpp" line="741"/>
         <source>Tutorial</source>
         <translation>Оқыту</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="674"/>
+        <location filename="../src/app/mainwindow.cpp" line="690"/>
         <source>File</source>
         <translation>Файл</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="675"/>
+        <location filename="../src/app/mainwindow.cpp" line="691"/>
         <source>New</source>
         <translation>Жаңа</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="676"/>
+        <location filename="../src/app/mainwindow.cpp" line="692"/>
         <source>New three-phase panel</source>
         <translation>Жаңа үш фазалы қалқан</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="677"/>
+        <location filename="../src/app/mainwindow.cpp" line="693"/>
         <source>Open…</source>
         <translation>Ашу…</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="678"/>
+        <location filename="../src/app/mainwindow.cpp" line="694"/>
         <source>Open Recent</source>
         <translation>Соңғы файлдар</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="679"/>
-        <location filename="../src/app/mainwindow.cpp" line="817"/>
+        <location filename="../src/app/mainwindow.cpp" line="695"/>
+        <location filename="../src/app/mainwindow.cpp" line="839"/>
         <source>Save</source>
         <translation>Сақтау</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="680"/>
+        <location filename="../src/app/mainwindow.cpp" line="696"/>
         <source>Save As…</source>
         <translation>Басқаша сақтау…</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="681"/>
+        <location filename="../src/app/mainwindow.cpp" line="697"/>
         <source>Export panel picture…</source>
         <translation>Қалқан суретін экспорттау…</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="682"/>
+        <location filename="../src/app/mainwindow.cpp" line="698"/>
         <source>Print…</source>
         <translation>Басып шығару…</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="683"/>
+        <location filename="../src/app/mainwindow.cpp" line="699"/>
         <source>Quit</source>
         <translation>Шығу</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="685"/>
-        <location filename="../src/app/mainwindow.cpp" line="686"/>
+        <location filename="../src/app/mainwindow.cpp" line="701"/>
+        <location filename="../src/app/mainwindow.cpp" line="702"/>
         <source>Edit</source>
         <translation>Өңдеу</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="687"/>
+        <location filename="../src/app/mainwindow.cpp" line="703"/>
         <source>Undo</source>
         <translation>Болдырмау</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="688"/>
+        <location filename="../src/app/mainwindow.cpp" line="704"/>
         <source>Redo</source>
         <translation>Қайталау</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="689"/>
+        <location filename="../src/app/mainwindow.cpp" line="705"/>
         <source>Wire</source>
         <translation>Сым</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="690"/>
+        <location filename="../src/app/mainwindow.cpp" line="706"/>
         <source>Draw wires: click one terminal, then another.</source>
         <translation>Сымдар: бір клемманы, содан кейін екіншісін басыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="691"/>
+        <location filename="../src/app/mainwindow.cpp" line="707"/>
+        <source>Draw by hand</source>
+        <translation>Қолмен жүргізу</translation>
+    </message>
+    <message>
+        <location filename="../src/app/mainwindow.cpp" line="708"/>
+        <source>Draw a wire point by point, or move the points of any wire.</source>
+        <translation>Сымды нүктелермен жүргізіңіз немесе кез келген сымның нүктелерін жылжытыңыз.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/mainwindow.cpp" line="709"/>
         <source>Section of new wires</source>
         <translation>Жаңа сымдардың қимасы</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="696"/>
+        <location filename="../src/app/mainwindow.cpp" line="714"/>
         <source>Simulation</source>
         <translation>Симуляция</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="697"/>
+        <location filename="../src/app/mainwindow.cpp" line="715"/>
         <source>Time</source>
         <translation>Уақыт</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="698"/>
+        <location filename="../src/app/mainwindow.cpp" line="716"/>
         <source>Pause</source>
         <translation>Үзіліс</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="699"/>
+        <location filename="../src/app/mainwindow.cpp" line="717"/>
         <location filename="../src/app/tutorialtext.cpp" line="135"/>
         <source>Voltage surge</source>
         <translation>Кернеу секірісі</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="701"/>
+        <location filename="../src/app/mainwindow.cpp" line="719"/>
         <source>Raises the supply to 350 V for 10 s, as when the neutral breaks in the building.</source>
         <translation>Кірістегі кернеуді 10 с бойы 350 В-қа көтереді, үйде нөл үзілгендегідей.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="703"/>
+        <location filename="../src/app/mainwindow.cpp" line="721"/>
         <source>Delete</source>
         <translation>Жою</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="704"/>
+        <location filename="../src/app/mainwindow.cpp" line="722"/>
         <source>View</source>
         <translation>Көрініс</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="705"/>
+        <location filename="../src/app/mainwindow.cpp" line="723"/>
         <source>Fit to window</source>
         <translation>Терезе өлшеміне сыйғызу</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="706"/>
+        <location filename="../src/app/mainwindow.cpp" line="724"/>
         <source>Show currents</source>
         <translation>Токтарды көрсету</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="707"/>
+        <location filename="../src/app/mainwindow.cpp" line="725"/>
         <source>Settings</source>
         <translation>Баптаулар</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="708"/>
+        <location filename="../src/app/mainwindow.cpp" line="726"/>
         <source>Theme</source>
         <translation>Тақырып</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="709"/>
+        <location filename="../src/app/mainwindow.cpp" line="727"/>
         <source>Dark</source>
         <translation>Қараңғы</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="710"/>
+        <location filename="../src/app/mainwindow.cpp" line="728"/>
         <source>Light</source>
         <translation>Ашық</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="711"/>
+        <location filename="../src/app/mainwindow.cpp" line="729"/>
         <source>Show engineering details</source>
         <translation>Инженерлік параметрлерді көрсету</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="712"/>
+        <location filename="../src/app/mainwindow.cpp" line="730"/>
         <source>Language</source>
         <translation>Тіл</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="713"/>
+        <location filename="../src/app/mainwindow.cpp" line="731"/>
         <source>Help</source>
         <translation>Анықтама</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="715"/>
+        <location filename="../src/app/mainwindow.cpp" line="733"/>
         <source>About</source>
         <translation>Бағдарлама туралы</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="716"/>
+        <location filename="../src/app/mainwindow.cpp" line="734"/>
         <source>Components</source>
         <translation>Компоненттер</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="717"/>
+        <location filename="../src/app/mainwindow.cpp" line="735"/>
         <source>Properties</source>
         <translation>Қасиеттер</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="718"/>
+        <location filename="../src/app/mainwindow.cpp" line="736"/>
         <source>Results</source>
         <translation>Нәтижелер</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="719"/>
+        <location filename="../src/app/mainwindow.cpp" line="737"/>
         <source>Parts list</source>
         <translation>Материалдар тізімі</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="720"/>
+        <location filename="../src/app/mainwindow.cpp" line="738"/>
         <source>Single-line diagram</source>
         <translation>Бір сызықты сұлба</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="749"/>
+        <location filename="../src/app/mainwindow.cpp" line="767"/>
         <source>Supply %1 V</source>
         <translation>Кіріс %1 В</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="787"/>
+        <location filename="../src/app/mainwindow.cpp" line="809"/>
         <source>%1 has the most connected. Move a line to %2.</source>
         <translation>Ең көп жүктеме %1 фазасында. Бір желіні %2 фазасына ауыстырыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="789"/>
+        <location filename="../src/app/mainwindow.cpp" line="811"/>
         <source>Ready</source>
         <translation>Дайын</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="812"/>
+        <location filename="../src/app/mainwindow.cpp" line="834"/>
         <source>Save changes to the new project?</source>
         <translation>Жаңа жобадағы өзгерістерді сақтау керек пе?</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="813"/>
+        <location filename="../src/app/mainwindow.cpp" line="835"/>
         <source>Save changes to %1?</source>
         <translation>%1 файлындағы өзгерістерді сақтау керек пе?</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="819"/>
+        <location filename="../src/app/mainwindow.cpp" line="841"/>
         <source>Don&apos;t Save</source>
         <translation>Сақтамау</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="821"/>
+        <location filename="../src/app/mainwindow.cpp" line="843"/>
         <source>Cancel</source>
         <translation>Бас тарту</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="857"/>
+        <location filename="../src/app/mainwindow.cpp" line="879"/>
         <source>%1 was saved by a newer version of Electricity. Update the app to open it.</source>
         <translation>%1 Electricity бағдарламасының жаңарақ нұсқасында сақталған. Оны ашу үшін бағдарламаны жаңартыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="863"/>
+        <location filename="../src/app/mainwindow.cpp" line="885"/>
         <source>%1 is not an Electricity panel file, or it is damaged.</source>
         <translation>%1 — Electricity қалқанының файлы емес немесе ол бүлінген.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="922"/>
-        <location filename="../src/app/mainwindow.cpp" line="941"/>
+        <location filename="../src/app/mainwindow.cpp" line="944"/>
+        <location filename="../src/app/mainwindow.cpp" line="963"/>
         <source>Can&apos;t save %1: %2</source>
         <translation>%1 сақталмады: %2</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="947"/>
+        <location filename="../src/app/mainwindow.cpp" line="969"/>
         <source>PDF files (*.pdf)</source>
         <translation>PDF файлдары (*.pdf)</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="948"/>
+        <location filename="../src/app/mainwindow.cpp" line="970"/>
         <location filename="../src/app/diagrampanel.cpp" line="124"/>
         <source>PNG images (*.png)</source>
         <translation>PNG суреттері (*.png)</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="949"/>
+        <location filename="../src/app/mainwindow.cpp" line="971"/>
         <source>Export panel picture</source>
         <translation>Қалқан суретін экспорттау</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="951"/>
-        <location filename="../src/app/mainwindow.cpp" line="980"/>
+        <location filename="../src/app/mainwindow.cpp" line="973"/>
+        <location filename="../src/app/mainwindow.cpp" line="1002"/>
         <source>%1 - panel</source>
         <translation>%1 - қалқан</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="984"/>
+        <location filename="../src/app/mainwindow.cpp" line="1006"/>
         <source>Couldn&apos;t print the panel.</source>
         <translation>Қалқанды басып шығару мүмкін болмады.</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="989"/>
-        <location filename="../src/app/mainwindow.cpp" line="1003"/>
+        <location filename="../src/app/mainwindow.cpp" line="1011"/>
+        <location filename="../src/app/mainwindow.cpp" line="1025"/>
         <source>Untitled</source>
         <translation>Атаусыз</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="1011"/>
+        <location filename="../src/app/mainwindow.cpp" line="1033"/>
         <source>Save As</source>
         <translation>Басқаша сақтау</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="1011"/>
+        <location filename="../src/app/mainwindow.cpp" line="1033"/>
         <source>Open</source>
         <translation>Ашу</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="1012"/>
+        <location filename="../src/app/mainwindow.cpp" line="1034"/>
         <source>Panel projects (*.panel)</source>
         <translation>Қалқан жобалары (*.panel)</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="1057"/>
+        <location filename="../src/app/mainwindow.cpp" line="1079"/>
         <source>Can&apos;t find %1; it was moved or deleted.</source>
         <translation>%1 табылмады: файл жылжытылған немесе жойылған.</translation>
     </message>
@@ -2423,7 +2441,7 @@ Do you want to delete it anyway?</source>
         <translation>Жүктемелер</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="754"/>
+        <location filename="../src/app/mainwindow.cpp" line="772"/>
         <location filename="../src/app/resultspanel.cpp" line="281"/>
         <source>%1 V</source>
         <translation>%1 В</translation>

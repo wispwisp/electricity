@@ -120,11 +120,13 @@ MainWindow::MainWindow(QWidget *parent)
     QStatusBar *bar = statusBar();
     connect(m_scene, &EditorScene::hint, bar,
             [bar](const QString &text) { bar->showMessage(text, kHintTimeout); });
-    // The wire tool's hints don't outlive it.
-    connect(m_scene, &EditorScene::wireModeChanged, bar, [bar](bool on) {
+    // A wire tool's hints don't outlive it.
+    const auto dropHint = [bar](bool on) {
         if (!on)
             bar->clearMessage();
-    });
+    };
+    connect(m_scene, &EditorScene::wireModeChanged, bar, dropHint);
+    connect(m_scene, &EditorScene::handModeChanged, bar, dropHint);
     connect(bar, &QStatusBar::messageChanged, this, [this](const QString &message) {
         if (message.isEmpty())
             showIdleText();
@@ -234,14 +236,24 @@ MainWindow::MainWindow(QWidget *parent)
     m_wireAction->setCheckable(true);
     connect(m_wireAction, &QAction::toggled, m_scene, &EditorScene::setWireMode);
     connect(m_scene, &EditorScene::wireModeChanged, m_wireAction, &QAction::setChecked);
+    m_handAction = new QAction(this);
+    m_handAction->setObjectName(QStringLiteral("handAction"));
+    m_handAction->setIcon(svgIcon(QStringLiteral(":/svg/ui/hand-wire.svg"), 24));
+    m_handAction->setCheckable(true);
+    connect(m_handAction, &QAction::toggled, m_scene, &EditorScene::setHandMode);
+    connect(m_scene, &EditorScene::handModeChanged, m_handAction, &QAction::setChecked);
     // A window shortcut, so that Esc reaches the tool wherever the focus is, on a section drop-down
-    // say. Only while the tool is on, so that otherwise Esc still cancels a device move.
+    // say. Only while a tool is on, so that otherwise Esc still cancels a device move.
     auto *wireEscapeAction = new QAction(this);
     wireEscapeAction->setObjectName(QStringLiteral("wireEscapeAction"));
     wireEscapeAction->setShortcut(Qt::Key_Escape);
     wireEscapeAction->setEnabled(false);
     addAction(wireEscapeAction);
-    connect(m_scene, &EditorScene::wireModeChanged, wireEscapeAction, &QAction::setEnabled);
+    const auto enableEscape = [this, wireEscapeAction] {
+        wireEscapeAction->setEnabled(m_scene->isWireMode() || m_scene->isHandMode());
+    };
+    connect(m_scene, &EditorScene::wireModeChanged, wireEscapeAction, enableEscape);
+    connect(m_scene, &EditorScene::handModeChanged, wireEscapeAction, enableEscape);
     connect(wireEscapeAction, &QAction::triggered, m_scene, &EditorScene::escapeWireTool);
     m_wireSectionCombo = new QComboBox(this);
     m_wireSectionCombo->setObjectName(QStringLiteral("wireSectionCombo"));
@@ -374,9 +386,11 @@ MainWindow::MainWindow(QWidget *parent)
     m_editToolBar->addAction(m_undoAction);
     m_editToolBar->addAction(m_redoAction);
     m_editToolBar->addSeparator();
-    m_editToolBar->addAction(m_wireAction);
-    qobject_cast<QToolButton *>(m_editToolBar->widgetForAction(m_wireAction))
-            ->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    for (QAction *tool : { m_wireAction, m_handAction }) {
+        m_editToolBar->addAction(tool);
+        qobject_cast<QToolButton *>(m_editToolBar->widgetForAction(tool))
+                ->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    }
     m_editToolBar->addWidget(m_wireSectionCombo);
     m_simulationToolBar = addToolBar(QString());
     m_simulationToolBar->setObjectName(QStringLiteral("simulationToolBar"));
@@ -437,8 +451,6 @@ MainWindow::MainWindow(QWidget *parent)
     m_surgeAction->setObjectName(QStringLiteral("surgeAction"));
     m_surgeAction->setIcon(svgIcon(QStringLiteral(":/svg/ui/surge.svg"), 24));
     m_surgeAction->setCheckable(true);
-    qobject_cast<QToolButton *>(m_simulationToolBar->widgetForAction(m_surgeAction))
-            ->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     // updateSupply() sets the button to the simulation, so a refused surge leaves it unchecked.
     connect(m_surgeAction, &QAction::triggered, this, [this] {
         if (!simulation().isSurging() && allows({ .kind = UserAction::Kind::Surge }))
@@ -562,6 +574,9 @@ void MainWindow::setActionGate(ActionGate *gate)
 
 void MainWindow::startTutorial(int step)
 {
+    // The tutorial teaches the Wire tool; drawing by hand would only get in its way.
+    m_scene->setHandMode(false);
+    m_handAction->setEnabled(false);
     if (!m_tutorial) {
         m_tutorialDock = new QDockWidget(this);
         m_tutorialDock->setObjectName(QStringLiteral("tutorialDock"));
@@ -631,6 +646,7 @@ void MainWindow::endTutorial(bool saved)
     m_tutorial = nullptr;
     m_tutorialDock->deleteLater();
     m_tutorialDock = nullptr;
+    m_handAction->setEnabled(true);
     Settings::saveTutorialStep(std::nullopt);
     Settings::saveTutorialEnded(true);
     m_undoStack->clear();
@@ -688,6 +704,8 @@ void MainWindow::retranslateUi()
     m_redoAction->setText(tr("Redo"));
     m_wireAction->setText(tr("Wire"));
     m_wireAction->setToolTip(tr("Draw wires: click one terminal, then another."));
+    m_handAction->setText(tr("Draw by hand"));
+    m_handAction->setToolTip(tr("Draw a wire point by point, or move the points of any wire."));
     m_wireSectionCombo->setToolTip(tr("Section of new wires"));
     for (int i = 0; i < m_wireSectionCombo->count(); ++i) {
         const double section = m_wireSectionCombo->itemData(i).toDouble();
@@ -760,6 +778,10 @@ void MainWindow::updateSupply()
     m_surgeAction->setChecked(live.isSurging());
 
     m_supplyCurrentsAction->setVisible(m_project->threePhase());
+    // The currents of three phases leave no room for the button's text in a 1280 px window.
+    qobject_cast<QToolButton *>(m_simulationToolBar->widgetForAction(m_surgeAction))
+            ->setToolButtonStyle(m_project->threePhase() ? Qt::ToolButtonIconOnly
+                                                         : Qt::ToolButtonTextBesideIcon);
     if (!m_project->threePhase())
         return;
     for (const auto &[conductor, label] : std::as_const(m_supplyCurrents).asKeyValueRange()) {

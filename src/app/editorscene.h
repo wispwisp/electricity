@@ -21,7 +21,9 @@ class QAction;
 class QActionGroup;
 class QGraphicsEllipseItem;
 class QGraphicsLineItem;
+class QGraphicsPathItem;
 class QMenu;
+class QPainterPath;
 class Project;
 class QUndoStack;
 class Simulation;
@@ -36,6 +38,7 @@ struct PlacedDevice;
 struct PlacedLoad;
 struct Preset;
 struct UserAction;
+struct Wire;
 
 struct RailSlot
 {
@@ -58,8 +61,8 @@ enum class SceneLook : std::uint8_t { Screen, Print };
 // are enclosure picture units; the enclosure sits at (0, 0). One item is selected at a time: a
 // device, a busbar, a load, a wire or the enclosure.
 // Presets and loads dropped from the palette are placed, devices, busbars and loads are moved with
-// the mouse, busbars are stretched by their ends, and wires are drawn with the wire tool, through
-// the undo stack.
+// the mouse, busbars are stretched by their ends, and wires are drawn with the Wire tool or by
+// hand, through the undo stack.
 class EditorScene : public QGraphicsScene
 {
     Q_OBJECT
@@ -107,14 +110,19 @@ public:
     void select(const QString &id);
     // nearest terminal within 4 units, "" if none
     [[nodiscard]] QString terminalAt(QPointF scenePos) const;
-    // off cancels a wire in progress and hides the overlays
+    // The Wire tool. Off cancels a wire in progress and hides the overlays; on turns drawing by
+    // hand off.
     void setWireMode(bool on);
     [[nodiscard]] bool isWireMode() const;
+    // Drawing by hand: the clicks between the two terminals become the wire's points. Off cancels a
+    // wire in progress too; on turns the Wire tool off.
+    void setHandMode(bool on);
+    [[nodiscard]] bool isHandMode() const;
     void setWireSection(double section);
     [[nodiscard]] double wireSection() const;
     // terminal id of the wire in progress, "" if none
     [[nodiscard]] QString wireStart() const;
-    // Esc with the tool on: cancels the wire in progress, or with none turns the tool off.
+    // Esc with a tool on: cancels the wire in progress, or with none turns the tool off.
     void escapeWireTool();
     // Actions of the menu shown by a right-click on a device, a busbar, a load or a wire.
     void setDeviceContextActions(const QList<QAction *> &actions);
@@ -130,6 +138,7 @@ public:
 signals:
     void hint(const QString &text);
     void wireModeChanged(bool on); // also when Esc turns the tool off
+    void handModeChanged(bool on); // the same
 
 protected:
     bool event(QEvent *event) override;
@@ -227,13 +236,27 @@ private:
     // the mouse grab of a move whose release never arrived is dropped. A switch press is forgotten.
     void cancelMove();
     void removePreview();
-    // The wire tool takes every left press, and a right press that cancels a wire in progress;
-    // false for a press it leaves to the editor.
+    // What draws wires. The functions below serve both tools.
+    enum class Tool : std::uint8_t { None, Wire, Hand };
+    void setTool(Tool tool);
+    // What a tool that is on says while no wire is in progress.
+    [[nodiscard]] QString startHint() const;
+    // The tool takes every left press, and a right press that takes back a point or cancels a wire
+    // in progress; false for a press it leaves to the editor.
     bool pressWireTool(QGraphicsSceneMouseEvent *event);
-    // Starts, cancels or finishes the wire in progress; "" for a click away from terminals.
+    // Starts, cancels or finishes the wire in progress.
     void clickTerminal(const QString &terminalId);
+    // A click away from terminals.
+    void clickPlace(QPointF scenePos);
+    // The wire in progress, ended at this terminal.
+    [[nodiscard]] Wire wireTo(const QString &end) const;
     void finishWire(const QString &end);
     void cancelWire();
+    // Where a click at scenePos puts a point of the wire in progress.
+    [[nodiscard]] QPointF handPoint(QPointF scenePos) const;
+    // The wire drawn by hand so far, on to the terminal under the cursor if it can end there, else
+    // to the point a click would add.
+    [[nodiscard]] QPainterPath handPath(const QString &terminalUnderCursor) const;
     // An undo may remove the terminal a wire in progress starts at.
     void syncWireTool();
     // The highlight on the terminal under the cursor, the preview from the start to the cursor.
@@ -294,9 +317,12 @@ private:
     QGraphicsEllipseItem *m_terminalHighlight;
     QGraphicsLineItem *m_wirePreview;
     QGraphicsLineItem *m_wirePreviewCore; // the black on an L2 wire's, whose own line is the edge
-    bool m_wireMode = false;
+    QGraphicsPathItem *m_handPreview;     // the same two for a wire drawn by hand
+    QGraphicsPathItem *m_handPreviewCore;
+    Tool m_tool = Tool::None;
     double m_wireSection = 2.5; // mm², the toolbar default
     QString m_wireStart;
+    QList<QPointF> m_clicks; // the points of the wire in progress clicked so far, by hand only
     mutable int m_fullSocketPlaces
             = 2;          // places of the socket loadTarget() found full, for its hint
     QPointF m_wireCursor; // the last cursor position the wire tool saw

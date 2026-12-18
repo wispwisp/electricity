@@ -19,11 +19,13 @@
 #include <QCoreApplication>
 #include <QGraphicsEllipseItem>
 #include <QGraphicsLineItem>
+#include <QGraphicsPathItem>
 #include <QGraphicsSceneDragDropEvent>
 #include <QGraphicsSceneMouseEvent>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QMimeData>
+#include <QPainterPath>
 #include <QPen>
 #include <QSvgRenderer>
 #include <QUndoStack>
@@ -86,6 +88,28 @@ const TerminalSpec *findTerminal(const QList<TerminalSpec> &terminals, const QSt
     return it == terminals.end() ? nullptr : &*it;
 }
 
+// The dashed line of a wire in progress, and the line on top of it, which only an L2 wire has.
+struct PreviewPens
+{
+    QPen line;
+    std::optional<QPen> core;
+};
+
+PreviewPens previewPens(Conductor conductor)
+{
+    if (conductor != Conductor::L2)
+        return { QPen(Theme::conductorColor(conductor), kWirePreviewWidth, Qt::DashLine), {} };
+    // Black as its wire is, with a light edge, as the enclosure is dark in both themes. Dash
+    // lengths are in pen widths, and only flat caps add nothing to them.
+    const auto pen = [](const QColor &color, qreal width) {
+        QPen dashed(color, width, Qt::CustomDashLine, Qt::FlatCap);
+        dashed.setDashPattern({ kWirePreviewDash / width, kWirePreviewGap / width });
+        return dashed;
+    };
+    return { pen(Theme::wireEdgeColor(conductor), kWirePreviewWidth + kWirePreviewEdgeWidth),
+             pen(Theme::conductorColor(conductor), kWirePreviewWidth) };
+}
+
 } // namespace
 
 QString loadCaption(const Project &project, const PlacedLoad &load, const LoadType &type)
@@ -108,6 +132,8 @@ EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *paren
                                                    2 * kHighlightRadius, 2 * kHighlightRadius))
     , m_wirePreview(new QGraphicsLineItem)
     , m_wirePreviewCore(new QGraphicsLineItem)
+    , m_handPreview(new QGraphicsPathItem)
+    , m_handPreviewCore(new QGraphicsPathItem)
 {
     m_look = look;
     m_enclosure->setFlag(QGraphicsItem::ItemIsSelectable);
@@ -128,6 +154,8 @@ EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *paren
     addOverlay(m_terminalHighlight, QStringLiteral("terminalHighlight"));
     addOverlay(m_wirePreview, QStringLiteral("wirePreview"));
     addOverlay(m_wirePreviewCore, QStringLiteral("wirePreviewCore")); // after it, so on top
+    addOverlay(m_handPreview, QStringLiteral("handPreview"));
+    addOverlay(m_handPreviewCore, QStringLiteral("handPreviewCore"));
     connect(&m_project, &Project::changed, this, &EditorScene::syncDevices);
     connect(&m_project, &Project::changed, this, &EditorScene::syncBusbars);
     connect(&m_project, &Project::changed, this, &EditorScene::syncLoads);
@@ -340,24 +368,61 @@ QString EditorScene::terminalAt(QPointF scenePos) const
     return nearestDistance <= kTerminalReach ? nearest : QString();
 }
 
-// Moves never start under the tool, and one whose release never arrived must not go on under it.
 void EditorScene::setWireMode(bool on)
 {
-    if (on == m_wireMode)
-        return;
-    m_wireMode = on;
-    m_wireStart.clear();
-    m_wireCursorOnCanvas = false;
-    cancelMove();
-    updateWireOverlays();
     if (on)
-        emit hint(tr("Click a terminal to start a wire."));
-    emit wireModeChanged(on);
+        setTool(Tool::Wire);
+    else if (isWireMode())
+        setTool(Tool::None);
 }
 
 bool EditorScene::isWireMode() const
 {
-    return m_wireMode;
+    return m_tool == Tool::Wire;
+}
+
+void EditorScene::setHandMode(bool on)
+{
+    if (on)
+        setTool(Tool::Hand);
+    else if (isHandMode())
+        setTool(Tool::None);
+}
+
+bool EditorScene::isHandMode() const
+{
+    return m_tool == Tool::Hand;
+}
+
+// Moves never start under a tool, and one whose release never arrived must not go on under it.
+void EditorScene::setTool(Tool tool)
+{
+    if (tool == m_tool)
+        return;
+    const Tool previous = std::exchange(m_tool, tool);
+    m_wireStart.clear();
+    m_clicks.clear();
+    m_wireCursorOnCanvas = false;
+    cancelMove();
+    updateWireOverlays();
+    // The old tool's end comes first, as the window then drops the hint.
+    if (previous == Tool::Wire)
+        emit wireModeChanged(false);
+    else if (previous == Tool::Hand)
+        emit handModeChanged(false);
+    if (tool == Tool::None)
+        return;
+    emit hint(startHint());
+    if (tool == Tool::Wire)
+        emit wireModeChanged(true);
+    else
+        emit handModeChanged(true);
+}
+
+QString EditorScene::startHint() const
+{
+    return m_tool == Tool::Hand ? tr("Click a terminal to start a wire, or drag a point.")
+                                : tr("Click a terminal to start a wire.");
 }
 
 void EditorScene::setWireSection(double section)
@@ -435,7 +500,7 @@ bool EditorScene::event(QEvent *event)
 
 void EditorScene::mousePressEvent(QGraphicsSceneMouseEvent *event)
 {
-    if (m_wireMode && pressWireTool(event))
+    if (m_tool != Tool::None && pressWireTool(event))
         return;
     // The menu takes the mouse, so with the left button held a move would never see its release.
     if (event->button() == Qt::RightButton && !(event->buttons() & Qt::LeftButton)) {
@@ -508,7 +573,7 @@ bool EditorScene::pressSupply(QPointF scenePos)
 void EditorScene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
 {
     QGraphicsScene::mouseMoveEvent(event);
-    if (m_wireMode) {
+    if (m_tool != Tool::None) {
         m_wireCursor = event->scenePos();
         m_wireCursorOnCanvas = true;
         updateWireOverlays();
@@ -569,12 +634,12 @@ void EditorScene::mouseReleaseEvent(QGraphicsSceneMouseEvent *event)
 
 void EditorScene::mouseDoubleClickEvent(QGraphicsSceneMouseEvent *event)
 {
-    if (m_wireMode && event->button() == Qt::LeftButton) {
+    if (m_tool != Tool::None && event->button() == Qt::LeftButton) {
         // The press of the first click has already acted.
         event->accept();
         return;
     }
-    if (m_wireMode && pressWireTool(event))
+    if (m_tool != Tool::None && pressWireTool(event))
         return;
     dropSelectionModifiers(event);
     if (event->button() == Qt::LeftButton)
@@ -591,12 +656,12 @@ void EditorScene::mouseDoubleClickEvent(QGraphicsSceneMouseEvent *event)
 void EditorScene::escapeWireTool()
 {
     if (m_wireStart.isEmpty())
-        setWireMode(false);
+        setTool(Tool::None);
     else
         cancelWire();
 }
 
-// Esc cancels a move. With the wire tool on, the window's Esc shortcut takes Esc instead.
+// Esc cancels a move. With a wire tool on, the window's Esc shortcut takes Esc instead.
 void EditorScene::keyPressEvent(QKeyEvent *event)
 {
     if (event->key() != Qt::Key_Escape || m_movingId.isEmpty()) {
@@ -775,7 +840,14 @@ bool EditorScene::pressWireTool(QGraphicsSceneMouseEvent *event)
     if (event->button() == Qt::LeftButton) {
         m_wireCursor = event->scenePos();
         m_wireCursorOnCanvas = true;
-        clickTerminal(terminalAt(m_wireCursor));
+        const QString terminal = terminalAt(m_wireCursor);
+        if (terminal.isEmpty())
+            clickPlace(m_wireCursor);
+        else
+            clickTerminal(terminal);
+        updateWireOverlays();
+    } else if (event->button() == Qt::RightButton && !m_clicks.isEmpty()) {
+        m_clicks.removeLast();
         updateWireOverlays();
     } else if (event->button() == Qt::RightButton && !m_wireStart.isEmpty()) {
         cancelWire();
@@ -788,8 +860,6 @@ bool EditorScene::pressWireTool(QGraphicsSceneMouseEvent *event)
 
 void EditorScene::clickTerminal(const QString &terminalId)
 {
-    if (terminalId.isEmpty())
-        return;
     if (m_wireStart.isEmpty()) {
         if (!allows({ .kind = UserAction::Kind::StartWire,
                       .from = terminalId,
@@ -799,10 +869,13 @@ void EditorScene::clickTerminal(const QString &terminalId)
             emit hint(fullTerminalHint(terminalId));
         } else {
             m_wireStart = terminalId;
-            emit hint(tr("Click the second terminal. Esc cancels."));
+            emit hint(m_tool == Tool::Hand ? tr("Click to add points, then a terminal. Right-click "
+                                                "takes back the last point.")
+                                           : tr("Click the second terminal. Esc cancels."));
         }
     } else if (terminalId == m_wireStart) {
-        cancelWire();
+        if (m_clicks.isEmpty())
+            cancelWire();
     } else if (allows({ .kind = UserAction::Kind::AddWire,
                         .from = m_wireStart,
                         .to = terminalId,
@@ -811,21 +884,45 @@ void EditorScene::clickTerminal(const QString &terminalId)
     }
 }
 
-// A refused wire keeps the wire in progress, so another end can be picked.
-void EditorScene::finishWire(const QString &end)
+void EditorScene::clickPlace(QPointF scenePos)
+{
+    if (m_tool != Tool::Hand)
+        return;
+    if (m_wireStart.isEmpty()) {
+        emit hint(startHint());
+        return;
+    }
+    const QPointF point = handPoint(scenePos);
+    if (point != (m_clicks.isEmpty() ? terminalPos(m_wireStart) : m_clicks.last()))
+        m_clicks << point;
+}
+
+Wire EditorScene::wireTo(const QString &end) const
 {
     const Conductor conductor = m_project.conductorFor(m_wireStart, end);
     const double length = m_project.newWireLength(m_wireStart, end);
-    const Wire wire{ {}, m_wireStart, end, m_wireSection, conductor, length };
+    Wire wire{ {}, m_wireStart, end, m_wireSection, conductor, length };
+    if (m_tool == Tool::Hand) {
+        const auto [from, to] = handEnds(m_wireStart, end);
+        wire.points = joinedPoints(from, m_clicks, to);
+    }
+    return wire;
+}
+
+// A refused wire keeps the wire in progress, so another end can be picked.
+void EditorScene::finishWire(const QString &end)
+{
+    const Wire wire = wireTo(end);
     const WireCheck check = m_project.wireCheck(wire);
     if (check == WireCheck::Ok) {
         m_wireStart.clear();
+        m_clicks.clear();
         auto *command = new AddWireCommand(m_project, wire);
         m_undoStack.push(command);
         clearSelection();
         m_wires.value(command->wireId())->setSelected(true);
-        if (m_wireMode) // the push may have turned the tool off
-            emit hint(tr("Click a terminal to start a wire."));
+        if (m_tool != Tool::None) // the push may have turned the tool off
+            emit hint(startHint());
     } else if (check == WireCheck::TerminalFull) {
         // An undo or a redo may have filled the start since it was clicked.
         emit hint(fullTerminalHint(isTerminalFull(end) ? end : m_wireStart));
@@ -837,8 +934,9 @@ void EditorScene::finishWire(const QString &end)
 void EditorScene::cancelWire()
 {
     m_wireStart.clear();
+    m_clicks.clear();
     updateWireOverlays();
-    emit hint(tr("Click a terminal to start a wire."));
+    emit hint(startHint());
 }
 
 void EditorScene::syncWireTool()
@@ -849,10 +947,35 @@ void EditorScene::syncWireTool()
         updateWireOverlays();
 }
 
+QPointF EditorScene::handPoint(QPointF scenePos) const
+{
+    return snappedPoint(scenePos, QList<QPointF>{ terminalPos(m_wireStart) } + m_clicks, laneX());
+}
+
+QPainterPath EditorScene::handPath(const QString &terminalUnderCursor) const
+{
+    QPolygonF route;
+    if (!terminalUnderCursor.isEmpty()) {
+        const Wire wire = wireTo(terminalUnderCursor);
+        if (wire.points && m_project.wireCheck(wire) == WireCheck::Ok) {
+            const auto [from, to] = handEnds(wire.from, wire.to);
+            route = handRoute(from, *wire.points, to);
+        }
+    }
+    if (route.isEmpty()) {
+        const HandEnd from = handEnd(routeEnd(m_wireStart), routeObstacles());
+        const QList<QPointF> clicks = m_clicks + QList<QPointF>{ handPoint(m_wireCursor) };
+        route = QList<QPointF>{ from.point } + joinedPoints(from, clicks);
+    }
+    QPainterPath path;
+    path.addPolygon(route);
+    return path;
+}
+
 void EditorScene::updateWireOverlays()
 {
     const QString terminal
-            = m_wireMode && m_wireCursorOnCanvas ? terminalAt(m_wireCursor) : QString();
+            = m_tool != Tool::None && m_wireCursorOnCanvas ? terminalAt(m_wireCursor) : QString();
     m_terminalHighlight->setVisible(!terminal.isEmpty());
     if (!terminal.isEmpty()) {
         m_terminalHighlight->setPos(terminalPos(terminal));
@@ -860,32 +983,34 @@ void EditorScene::updateWireOverlays()
                 = isTerminalFull(terminal) ? Theme::refusedColor() : Theme::selectionColor();
         m_terminalHighlight->setPen(QPen(color, kHighlightWidth));
     }
-    m_wirePreview->setVisible(!m_wireStart.isEmpty());
+    m_wirePreview->hide();
     m_wirePreviewCore->hide();
-    if (!m_wireStart.isEmpty()) {
-        const auto role = m_project.terminalRole(m_wireStart);
-        const Conductor conductor = m_project.threePhase()
-                ? m_project.endConductor(m_wireStart).value_or(role.value_or(Conductor::L))
-                : role.value_or(Conductor::L);
+    m_handPreview->hide();
+    m_handPreviewCore->hide();
+    if (m_wireStart.isEmpty())
+        return;
+    const auto role = m_project.terminalRole(m_wireStart);
+    const Conductor conductor = m_project.threePhase()
+            ? m_project.endConductor(m_wireStart).value_or(role.value_or(Conductor::L))
+            : role.value_or(Conductor::L);
+    const auto show = [pens = previewPens(conductor)](auto *preview, auto *core) {
+        preview->setPen(pens.line);
+        preview->show();
+        if (pens.core) {
+            core->setPen(*pens.core);
+            core->show();
+        }
+    };
+    if (m_tool == Tool::Hand) {
+        const QPainterPath path = handPath(terminal);
+        m_handPreview->setPath(path);
+        m_handPreviewCore->setPath(path);
+        show(m_handPreview, m_handPreviewCore);
+    } else {
         const QLineF line(terminalPos(m_wireStart), m_wireCursor);
         m_wirePreview->setLine(line);
-        if (conductor != Conductor::L2) {
-            m_wirePreview->setPen(
-                    QPen(Theme::conductorColor(conductor), kWirePreviewWidth, Qt::DashLine));
-            return;
-        }
-        // Black as its wire is, with a light edge, as the enclosure is dark in both themes. Dash
-        // lengths are in pen widths, and only flat caps add nothing to them.
-        const auto pen = [](const QColor &color, qreal width) {
-            QPen dashed(color, width, Qt::CustomDashLine, Qt::FlatCap);
-            dashed.setDashPattern({ kWirePreviewDash / width, kWirePreviewGap / width });
-            return dashed;
-        };
-        m_wirePreview->setPen(
-                pen(Theme::wireEdgeColor(conductor), kWirePreviewWidth + kWirePreviewEdgeWidth));
-        m_wirePreviewCore->setPen(pen(Theme::conductorColor(conductor), kWirePreviewWidth));
         m_wirePreviewCore->setLine(line);
-        m_wirePreviewCore->show();
+        show(m_wirePreview, m_wirePreviewCore);
     }
 }
 

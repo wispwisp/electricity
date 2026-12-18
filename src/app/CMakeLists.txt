@@ -72,6 +72,7 @@ qt_add_resources(electricity_lib "pictures" PREFIX "/" BASE "${PROJECT_SOURCE_DI
           "${PROJECT_SOURCE_DIR}/resources/svg/ui/undo.svg"
           "${PROJECT_SOURCE_DIR}/resources/svg/ui/redo.svg"
           "${PROJECT_SOURCE_DIR}/resources/svg/ui/wire.svg"
+          "${PROJECT_SOURCE_DIR}/resources/svg/ui/hand-wire.svg"
           "${PROJECT_SOURCE_DIR}/resources/svg/ui/pause.svg"
           "${PROJECT_SOURCE_DIR}/resources/svg/ui/surge.svg"
           "${PROJECT_SOURCE_DIR}/resources/svg/ui/burned.svg")

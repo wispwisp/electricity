@@ -3,21 +3,39 @@
 #include "app/canvasview.h"
 #include "app/editcommands.h"
 #include "app/editorscene.h"
+#include "app/language.h"
 #include "app/mainwindow.h"
+#include "app/palettewidget.h"
 #include "app/sceneitems.h"
 #include "app/settings.h"
 #include "app/theme.h"
 #include "core/handroute.h"
 #include "core/project.h"
 #include "core/projectfile.h"
+#include "core/simulation.h"
 #include "editorhelpers.h"
 #include "housepanel.h"
+#include "menuclicks.h"
 #include "screenshot.h"
 #include "testsettings.h"
 
+#include <QAbstractButton>
+#include <QAction>
+#include <QApplication>
+#include <QComboBox>
+#include <QGraphicsLineItem>
+#include <QGraphicsPathItem>
 #include <QMap>
+#include <QMenu>
+#include <QMenuBar>
+#include <QMessageBox>
+#include <QPushButton>
 #include <QSignalBlocker>
+#include <QStatusBar>
 #include <QTest>
+#include <QTimer>
+#include <QToolBar>
+#include <QToolButton>
 #include <QUndoStack>
 
 #include <algorithm>
@@ -128,6 +146,19 @@ private slots:
     void reopenedPanelLooksTheSame();
     void enclosureChangeCarriesPoints();
     void handChangeSpeed();
+    void drawsAWireByHand();
+    void previewShowsTheCorner();
+    void previewOfABlackWire();
+    void rightClickTakesBackAPoint();
+    void escDropsTheWireThenLeaves();
+    void fullTerminalKeepsTheWireGoing();
+    void startTerminalAgainKeepsThePoints();
+    void doubleClickAddsOnePoint();
+    void toolsExcludeEachOther();
+    void undoOfTheStartDropsTheWire();
+    void disabledInTheTutorial();
+    void switchesDontReact();
+    void toolbarFitsInEveryLanguage();
 
 private:
     void freezingAWireMovesNothing(bool house);
@@ -143,6 +174,38 @@ private:
     [[nodiscard]] QList<QPointF> withLineMoved(const QString &id) const;
     // Points that run round the left of every wire, from the wire's first end to its second.
     [[nodiscard]] QList<QPointF> roundTheLeft(const QString &from, const QString &to) const;
+
+    template<typename T>
+    T *named(const char *name) const
+    {
+        return window->findChild<T *>(QString::fromLatin1(name));
+    }
+    // The tutorial panel without the wire From–To, with the regime on.
+    void startDrawing();
+    void clickToolButton(const char *action);
+    void clickMenuAction(const char *menuName, const char *actionName);
+    void clickTerminal(const QString &id);
+    void clickPlace(QPointF scenePos, Qt::MouseButton button = Qt::LeftButton);
+    void hover(QPointF scenePos);
+    // Sends Esc where the user's key press goes: to the focus widget.
+    void pressEscape();
+    // A place left of the enclosure near this y, on the lane that is column lanes further out.
+    [[nodiscard]] QPointF leftOfPanel(int column, double y) const;
+    // Where the cursor at scenePos puts the next point of a wire from From through the clicks.
+    [[nodiscard]] QPointF snapped(QPointF scenePos, const QList<QPointF> &clicks = {}) const;
+    // What a wire From–To through the clicks keeps.
+    [[nodiscard]] QList<QPointF> joined(const QList<QPointF> &clicks) const;
+    // The points of the wire From–To; empty if it is automatic or not there.
+    [[nodiscard]] QList<QPointF> drawnPoints() const;
+    // The vertices of the preview of the wire being drawn; empty while it isn't shown.
+    [[nodiscard]] QPolygonF preview() const;
+    [[nodiscard]] QString message() const { return window->statusBar()->currentMessage(); }
+
+    const QString From = u"d3:2"_s;
+    const QString To = u"l1:L"_s;
+    const QString StartHint = u"Click a terminal to start a wire, or drag a point."_s;
+    const QString DrawHint
+            = u"Click to add points, then a terminal. Right-click takes back the last point."_s;
 
     std::unique_ptr<MainWindow> window;
     CanvasView *canvas = nullptr;
@@ -247,6 +310,97 @@ void TestHandWires::addPanel(bool house)
     canvas->fitToPanel();
 }
 
+void TestHandWires::startDrawing()
+{
+    addPanel(false);
+    QVERIFY(window->project().removeWire(wireBetween(From, To)));
+    clickToolButton("handAction");
+    QVERIFY(scene->isHandMode());
+}
+
+void TestHandWires::clickToolButton(const char *action)
+{
+    QWidget *button = named<QToolBar>("editToolBar")->widgetForAction(named<QAction>(action));
+    QVERIFY2(button, action);
+    QTest::mouseClick(button, Qt::LeftButton);
+}
+
+void TestHandWires::clickMenuAction(const char *menuName, const char *actionName)
+{
+    auto *menu = named<QMenu>(menuName);
+    auto *action = named<QAction>(actionName);
+    QVERIFY2(menu && action, actionName);
+    // A menu ignores a click where the pointer was when it opened.
+    QMenuBar *bar = window->menuBar();
+    QTest::mouseMove(bar, bar->actionGeometry(menu->menuAction()).center());
+    clickMenuBarItem(*window, menu);
+    clickMenuItem(menu, action);
+}
+
+void TestHandWires::clickTerminal(const QString &id)
+{
+    clickPlace(scene->terminalPos(id));
+}
+
+void TestHandWires::clickPlace(QPointF scenePos, Qt::MouseButton button)
+{
+    const QPoint pos = viewportPoint(canvas, scenePos);
+    QVERIFY(canvas->viewport()->rect().contains(pos));
+    QTest::mouseClick(canvas->viewport(), button, {}, pos);
+}
+
+// A move to where the pointer already is would not arrive, so the pointer steps aside first.
+void TestHandWires::hover(QPointF scenePos)
+{
+    const QPoint pos = viewportPoint(canvas, scenePos);
+    QVERIFY(canvas->viewport()->rect().contains(pos));
+    QTest::mouseMove(canvas->viewport(), pos + QPoint(1, 0));
+    QTest::mouseMove(canvas->viewport(), pos);
+}
+
+void TestHandWires::pressEscape()
+{
+    QWidget *focus = QApplication::focusWidget();
+    QVERIFY(focus);
+    QTest::keyClick(focus, Qt::Key_Escape);
+}
+
+QPointF TestHandWires::leftOfPanel(int column, double y) const
+{
+    const double left = roundTheLeft(From, To).at(1).x() + 36;
+    return { left - column * LaneWidth + 1, y + 1 };
+}
+
+QPointF TestHandWires::snapped(QPointF scenePos, const QList<QPointF> &clicks) const
+{
+    return snappedPoint(canvas->mapToScene(viewportPoint(canvas, scenePos)),
+                        QList<QPointF>{ scene->terminalPos(From) } + clicks, scene->laneX());
+}
+
+QList<QPointF> TestHandWires::joined(const QList<QPointF> &clicks) const
+{
+    const auto [from, to] = scene->handEnds(From, To);
+    return joinedPoints(from, clicks, to);
+}
+
+QList<QPointF> TestHandWires::drawnPoints() const
+{
+    const Wire *wire = window->project().wire(wireBetween(From, To));
+    return wire && wire->points ? *wire->points : QList<QPointF>();
+}
+
+QPolygonF TestHandWires::preview() const
+{
+    const auto *item = qgraphicsitem_cast<QGraphicsPathItem *>(sceneItem(scene, u"handPreview"_s));
+    QPolygonF vertices;
+    if (!item || !item->isVisible())
+        return vertices;
+    const QPainterPath path = item->path();
+    for (int i = 0; i < path.elementCount(); ++i)
+        vertices << QPointF(path.elementAt(i));
+    return vertices;
+}
+
 void TestHandWires::initTestCase()
 {
     useTemporarySettings();
@@ -269,6 +423,8 @@ void TestHandWires::init()
 void TestHandWires::cleanup()
 {
     window.reset();
+    Settings::saveEngineeringDetails(false);
+    installLanguage(Language::English);
     Theme::apply(Theme::Mode::Dark);
 }
 
@@ -356,11 +512,14 @@ void TestHandWires::movedDeviceKeepsThePoints()
     QUndoStack &stack = window->undoStack();
     const Wire wire = *project.wire(id);
     const PlacedDevice d3 = *project.device(u"d3"_s);
+    const QString onDevice = wire.from == u"d3:2"_s ? wire.from : wire.to;
     for (const auto &[row, module] : { std::pair(0, 10), std::pair(1, 3) }) {
+        const QPointF terminal = scene->terminalPos(onDevice);
         PlacedDevice moved = d3;
         moved.row = row;
         moved.module = module;
         stack.push(new UpdateDeviceCommand(project, moved));
+        QVERIFY(scene->terminalPos(onDevice) != terminal);
         const QPolygonF route = wireItem(id)->route();
         QVERIFY(orthogonal(route));
         QCOMPARE(route.first(), scene->terminalPos(wire.from));
@@ -449,6 +608,435 @@ void TestHandWires::handChangeSpeed()
     {
         setPoints(id, toggle ? back : there, true);
         toggle = !toggle;
+    }
+}
+
+// The same wire as the Wire tool's, but through the points that were clicked.
+void TestHandWires::drawsAWireByHand()
+{
+    addPanel(false);
+    Project &project = window->project();
+    QUndoStack &stack = window->undoStack();
+    QVERIFY(project.removeWire(wireBetween(From, To)));
+    auto *button = qobject_cast<QToolButton *>(
+            named<QToolBar>("editToolBar")->widgetForAction(named<QAction>("handAction")));
+    QVERIFY(button);
+    QCOMPARE(button->text(), u"Draw by hand"_s);
+    QCOMPARE(button->toolTip(), u"Draw a wire point by point, or move the points of any wire."_s);
+    QCOMPARE(button->toolButtonStyle(), Qt::ToolButtonTextBesideIcon);
+
+    clickToolButton("wireAction");
+    clickTerminal(From);
+    clickTerminal(To);
+    QVERIFY(!wireBetween(From, To).isEmpty());
+    Wire expected = *project.wire(wireBetween(From, To));
+    QVERIFY(!expected.points);
+    stack.undo();
+    const QList<Wire> others = project.wires();
+
+    clickToolButton("handAction");
+    QVERIFY(scene->isHandMode());
+    QVERIFY(button->isChecked());
+    QCOMPARE(message(), StartHint);
+    const QPointF start = scene->terminalPos(From);
+    const QPointF end = scene->terminalPos(To);
+    const QPointF first = leftOfPanel(0, start.y() + 18);
+    const QPointF second = leftOfPanel(0, end.y() - 18);
+    clickTerminal(From);
+    QCOMPARE(scene->wireStart(), From);
+    QCOMPARE(message(), DrawHint);
+    const QPointF firstPoint = snapped(first);
+    clickPlace(first);
+    const QPointF secondPoint = snapped(second, { firstPoint });
+    clickPlace(second);
+    QCOMPARE(project.wires(), others);
+    clickTerminal(To);
+
+    QCOMPARE(project.wires().size(), others.size() + 1);
+    const Wire drawn = project.wires().last();
+    expected.id = drawn.id;
+    expected.points = joined({ firstPoint, secondPoint });
+    const QList<QPointF> points = drawnPoints();
+    // Out to the left, down and back in, with a corner under one terminal and over the other.
+    QCOMPARE(points,
+             (QList<QPointF>{ { start.x(), firstPoint.y() },
+                              firstPoint,
+                              secondPoint,
+                              { end.x(), secondPoint.y() } }));
+    QVERIFY(!drawn.startedAutomatic);
+    QVERIFY(drawn == expected);
+    QCOMPARE(scene->selectedWireId(), drawn.id);
+    QCOMPARE(scene->selectedItems().size(), 1);
+    QVERIFY(scene->wireStart().isEmpty());
+    QVERIFY(preview().isEmpty());
+    QVERIFY(scene->isHandMode());
+    QCOMPARE(message(), StartHint);
+
+    stack.undo();
+    QCOMPARE(project.wires(), others);
+    stack.redo();
+    QCOMPARE(project.wires(), others + QList<Wire>{ drawn });
+    QCOMPARE(wireItem(drawn.id)->route(),
+             QPolygonF(QList<QPointF>{ start } + points + QList<QPointF>{ end }));
+
+    // Without a click between the terminals it is drawn by hand too.
+    stack.undo();
+    clickTerminal(From);
+    clickTerminal(To);
+    const Wire direct = *project.wire(wireBetween(From, To));
+    QCOMPARE(drawnPoints(), joined({}));
+    QVERIFY(!direct.startedAutomatic);
+}
+
+void TestHandWires::previewShowsTheCorner()
+{
+    startDrawing();
+    QVERIFY(preview().isEmpty());
+    const QPointF start = scene->terminalPos(From);
+    const QPointF end = scene->terminalPos(To);
+    clickTerminal(From);
+    const QPointF first = leftOfPanel(0, start.y() + 18);
+    const QPointF firstPoint = snapped(first);
+    clickPlace(first);
+
+    const QPointF offLevel = leftOfPanel(4, end.y() - 18);
+    const QPointF cursor = snapped(offLevel, { firstPoint });
+    QVERIFY(cursor.x() != firstPoint.x() && cursor.y() != firstPoint.y());
+    hover(offLevel);
+    const QPolygonF before = preview();
+    QVERIFY(orthogonal(before));
+    const QPointF corner(cursor.x(), firstPoint.y());
+    QCOMPARE(before,
+             (QPolygonF{ { start, { start.x(), firstPoint.y() }, firstPoint, corner, cursor } }));
+    const auto *item = qgraphicsitem_cast<QGraphicsPathItem *>(sceneItem(scene, u"handPreview"_s));
+    QCOMPARE(item->zValue(), 3.0);
+    QCOMPARE(item->pen().style(), Qt::DashLine);
+    QCOMPARE(item->pen().color(), Theme::conductorColor(Conductor::L));
+    QCOMPARE(item->brush().style(), Qt::NoBrush);
+    QVERIFY(!sceneItem(scene, u"handPreviewCore"_s)->isVisible());
+    QVERIFY(!sceneItem(scene, u"wirePreview"_s)->isVisible());
+    QVERIFY(saveScreenshot(*window, u"f20"_s, u"drawing"_s));
+
+    clickPlace(offLevel);
+    const QPointF beside = leftOfPanel(4, end.y() - 45);
+    hover(beside);
+    QCOMPARE(preview().first(5), before);
+
+    // Over a terminal that can take the wire, the preview is the wire as it would be.
+    hover(end);
+    const QPolygonF finished = preview();
+    QVERIFY(orthogonal(finished));
+    QCOMPARE(finished.first(), start);
+    QCOMPARE(finished.last(), end);
+    clickTerminal(To);
+    const QString id = wireBetween(From, To);
+    QCOMPARE(wireItem(id)->route(), finished);
+    QVERIFY(drawnPoints().contains(corner));
+}
+
+// A black wire's preview has the light edge of the Wire tool's.
+void TestHandWires::previewOfABlackWire()
+{
+    QVERIFY(window->project().setSupply(QString::fromLatin1(Project::ThreePhaseSupplyId)));
+    canvas->fitToPanel();
+    const QPointF aside = scene->terminalPos(u"supply:L2"_s) + QPointF(60, 60);
+    clickToolButton("wireAction");
+    clickTerminal(u"supply:L2"_s);
+    const auto *line = qgraphicsitem_cast<QGraphicsLineItem *>(sceneItem(scene, u"wirePreview"_s));
+    const auto *lineCore
+            = qgraphicsitem_cast<QGraphicsLineItem *>(sceneItem(scene, u"wirePreviewCore"_s));
+    QVERIFY(line->isVisible() && lineCore->isVisible());
+
+    clickToolButton("handAction");
+    clickTerminal(u"supply:L2"_s);
+    hover(aside);
+    const auto *path = qgraphicsitem_cast<QGraphicsPathItem *>(sceneItem(scene, u"handPreview"_s));
+    const auto *core
+            = qgraphicsitem_cast<QGraphicsPathItem *>(sceneItem(scene, u"handPreviewCore"_s));
+    QVERIFY(path && core);
+    QVERIFY(path->isVisible() && core->isVisible());
+    QVERIFY(!line->isVisible() && !lineCore->isVisible());
+    QCOMPARE(path->pen(), line->pen());
+    QCOMPARE(core->pen(), lineCore->pen());
+    QCOMPARE(core->path(), path->path());
+    QVERIFY(path->path().elementCount() > 2);
+    pressEscape();
+    QVERIFY(!path->isVisible() && !core->isVisible());
+}
+
+void TestHandWires::rightClickTakesBackAPoint()
+{
+    startDrawing();
+    const QPointF start = scene->terminalPos(From);
+    const QPointF first = leftOfPanel(0, start.y() + 18);
+    const QPointF second = leftOfPanel(4, scene->terminalPos(To).y() - 18);
+    clickTerminal(From);
+    const QPointF firstPoint = snapped(first);
+    clickPlace(first);
+    clickPlace(second);
+    QVERIFY(joined({ firstPoint }) != joined({ firstPoint, snapped(second, { firstPoint }) }));
+    clickPlace(second, Qt::RightButton);
+    QCOMPARE(scene->wireStart(), From);
+    clickTerminal(To);
+    QCOMPARE(drawnPoints(), joined({ firstPoint }));
+    window->undoStack().undo();
+
+    // With no points left the wire goes, without the editor's menu.
+    clickTerminal(From);
+    clickPlace(first);
+    clickPlace(second, Qt::RightButton);
+    QCOMPARE(scene->wireStart(), From);
+    clickPlace(second, Qt::RightButton);
+    QVERIFY(scene->wireStart().isEmpty());
+    QVERIFY(preview().isEmpty());
+    QVERIFY(scene->isHandMode());
+    QCOMPARE(message(), StartHint);
+    const auto *menu = named<QMenu>("deviceContextMenu");
+    QVERIFY(!menu || !menu->isVisible());
+    QVERIFY(wireBetween(From, To).isEmpty());
+}
+
+void TestHandWires::escDropsTheWireThenLeaves()
+{
+    startDrawing();
+    const QList<Wire> wires = window->project().wires();
+    const double y = scene->terminalPos(From).y();
+    clickTerminal(From);
+    clickPlace(leftOfPanel(0, y + 18));
+    clickPlace(leftOfPanel(4, y + 90));
+    pressEscape();
+    QVERIFY(scene->wireStart().isEmpty());
+    QVERIFY(preview().isEmpty());
+    QVERIFY(scene->isHandMode());
+    QCOMPARE(message(), StartHint);
+    QCOMPARE(window->project().wires(), wires);
+    // Its points went with it.
+    clickTerminal(From);
+    clickTerminal(To);
+    QCOMPARE(drawnPoints(), joined({}));
+
+    pressEscape();
+    QVERIFY(!scene->isHandMode());
+    QVERIFY(!named<QAction>("handAction")->isChecked());
+    QCOMPARE(message(), u"Ready"_s);
+    QVERIFY(!sceneItem(scene, u"terminalHighlight"_s)->isVisible());
+}
+
+void TestHandWires::fullTerminalKeepsTheWireGoing()
+{
+    startDrawing();
+    const QPointF first = leftOfPanel(0, scene->terminalPos(From).y() + 18);
+    const QPointF second = leftOfPanel(4, scene->terminalPos(To).y() - 18);
+    clickTerminal(From);
+    const QPointF firstPoint = snapped(first);
+    clickPlace(first);
+    const QPointF secondPoint = snapped(second, { firstPoint });
+    clickPlace(second);
+
+    const QPointF full = scene->terminalPos(u"d4:1"_s);
+    hover(full);
+    QVERIFY(orthogonal(preview()));
+    QCOMPARE(preview().last(), snapped(full, { firstPoint, secondPoint }));
+    const qsizetype count = window->project().wires().size();
+    clickPlace(full);
+    QCOMPARE(message(), u"This terminal already has two wires."_s);
+    QCOMPARE(scene->wireStart(), From);
+    QCOMPARE(window->project().wires().size(), count);
+    clickTerminal(To);
+    QCOMPARE(drawnPoints(), joined({ firstPoint, secondPoint }));
+}
+
+void TestHandWires::startTerminalAgainKeepsThePoints()
+{
+    startDrawing();
+    clickTerminal(From);
+    clickTerminal(From);
+    QVERIFY(scene->wireStart().isEmpty());
+    QCOMPARE(message(), StartHint);
+
+    const QPointF first = leftOfPanel(0, scene->terminalPos(From).y() + 18);
+    clickTerminal(From);
+    const QPointF firstPoint = snapped(first);
+    clickPlace(first);
+    clickTerminal(From);
+    QCOMPARE(scene->wireStart(), From);
+    clickTerminal(To);
+    QCOMPARE(drawnPoints(), joined({ firstPoint }));
+}
+
+// A double click and a second click on the same place each leave one point to take back.
+void TestHandWires::doubleClickAddsOnePoint()
+{
+    startDrawing();
+    QWidget *viewport = canvas->viewport();
+    const QPointF place = leftOfPanel(0, scene->terminalPos(From).y() + 18);
+    const QPoint pos = viewportPoint(canvas, place);
+    const QPoint beside = pos + QPoint(0, 5); // as far as a second click still counts as double
+    QVERIFY(snapped(canvas->mapToScene(beside), { snapped(place) }) != snapped(place));
+    clickTerminal(From);
+    QTest::mousePress(viewport, Qt::LeftButton, {}, pos);
+    QTest::mouseRelease(viewport, Qt::LeftButton, {}, pos);
+    QTest::mouseDClick(viewport, Qt::LeftButton, {}, beside);
+    QTest::mouseRelease(viewport, Qt::LeftButton, {}, beside);
+    clickPlace(place, Qt::RightButton);
+    QCOMPARE(scene->wireStart(), From);
+    clickPlace(place, Qt::RightButton);
+    QVERIFY(scene->wireStart().isEmpty());
+
+    clickTerminal(From);
+    clickPlace(place);
+    clickPlace(place);
+    clickPlace(place, Qt::RightButton);
+    QCOMPARE(scene->wireStart(), From);
+    clickPlace(place, Qt::RightButton);
+    QVERIFY(scene->wireStart().isEmpty());
+}
+
+void TestHandWires::toolsExcludeEachOther()
+{
+    startDrawing();
+    const auto *wireAction = named<QAction>("wireAction");
+    const auto *handAction = named<QAction>("handAction");
+    clickTerminal(From);
+    clickPlace(leftOfPanel(0, scene->terminalPos(From).y() + 18));
+    QVERIFY(!preview().isEmpty());
+
+    clickToolButton("wireAction");
+    QVERIFY(scene->isWireMode() && wireAction->isChecked());
+    QVERIFY(!scene->isHandMode() && !handAction->isChecked());
+    QVERIFY(scene->wireStart().isEmpty());
+    QVERIFY(preview().isEmpty());
+    QCOMPARE(message(), u"Click a terminal to start a wire."_s);
+
+    auto *combo = named<QComboBox>("wireSectionCombo");
+    chooseComboItem(combo, combo->itemText(combo->findData(4.0)));
+    clickTerminal(From);
+    QCOMPARE(scene->wireStart(), From);
+    clickToolButton("handAction");
+    QVERIFY(scene->isHandMode() && handAction->isChecked());
+    QVERIFY(!scene->isWireMode() && !wireAction->isChecked());
+    QVERIFY(scene->wireStart().isEmpty());
+    QVERIFY(!sceneItem(scene, u"wirePreview"_s)->isVisible());
+    QCOMPARE(message(), StartHint);
+
+    clickTerminal(From);
+    clickTerminal(To);
+    QCOMPARE(window->project().wire(wireBetween(From, To))->section, 4.0);
+    chooseComboItem(combo, combo->itemText(combo->findData(6.0)));
+    window->undoStack().undo();
+    clickTerminal(From);
+    clickTerminal(To);
+    QCOMPARE(window->project().wire(wireBetween(From, To))->section, 6.0);
+
+    // Esc still leaves after the switch, and the button turns the regime off too.
+    pressEscape();
+    QVERIFY(!scene->isHandMode() && !scene->isWireMode());
+    clickToolButton("handAction");
+    QVERIFY(scene->isHandMode());
+    clickToolButton("handAction");
+    QVERIFY(!scene->isHandMode());
+    QCOMPARE(message(), u"Ready"_s);
+}
+
+void TestHandWires::undoOfTheStartDropsTheWire()
+{
+    startDrawing();
+    dropPreset(canvas, named<PaletteWidget>("paletteTree"), u"breaker-1p-c16"_s,
+               viewportPoint(canvas, scene->slotRect(0, 10, 1).center()));
+    const PlacedDevice dropped = window->project().devices().last();
+    QCOMPARE(dropped.module, 10);
+    clickTerminal(dropped.id + u":2"_s);
+    clickPlace(leftOfPanel(0, scene->terminalPos(From).y() + 18));
+    QCOMPARE(scene->wireStart(), dropped.id + u":2"_s);
+    QVERIFY(!preview().isEmpty());
+
+    QTest::keyClick(window.get(), Qt::Key_Z, Qt::ControlModifier);
+    QVERIFY(!window->project().device(dropped.id));
+    QVERIFY(scene->wireStart().isEmpty());
+    QVERIFY(preview().isEmpty());
+    QVERIFY(scene->isHandMode());
+    QCOMPARE(message(), StartHint);
+}
+
+void TestHandWires::disabledInTheTutorial()
+{
+    clickToolButton("handAction");
+    QVERIFY(scene->isHandMode());
+    const auto *handAction = named<QAction>("handAction");
+    clickMenuAction("helpMenu", "tutorialAction");
+    QVERIFY(window->isTutorialRunning());
+    QVERIFY(!scene->isHandMode());
+    QVERIFY(!handAction->isChecked());
+    QVERIFY(!handAction->isEnabled());
+    clickToolButton("handAction");
+    QVERIFY(!scene->isHandMode());
+
+    bool answered = false;
+    QTimer::singleShot(100, window.get(), [&answered] {
+        auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        if (!box)
+            return;
+        answered = box->objectName() == u"skipTutorialBox"_s;
+        QTest::mouseClick(box->button(QMessageBox::Yes), Qt::LeftButton);
+    });
+    QTest::mouseClick(named<QPushButton>("tutorialSkipButton"), Qt::LeftButton);
+    QVERIFY(answered);
+    QVERIFY(!window->isTutorialRunning());
+    QVERIFY(handAction->isEnabled());
+    clickToolButton("handAction");
+    QVERIFY(scene->isHandMode());
+}
+
+// Under the regime a left press is never the editor's: no switching, selecting or moving.
+void TestHandWires::switchesDontReact()
+{
+    addPanel(false);
+    Simulation &simulation = window->simulation();
+    const bool on = simulation.isOn(u"d3"_s);
+    clickPlace(scene->switchSceneRect(u"d3"_s).center());
+    QCOMPARE(simulation.isOn(u"d3"_s), !on);
+    QCOMPARE(scene->selectedDeviceId(), u"d3"_s);
+
+    clickToolButton("handAction");
+    QVERIFY(scene->isHandMode());
+    const bool other = simulation.isOn(u"d4"_s);
+    window->statusBar()->clearMessage();
+    QVERIFY(message() != StartHint);
+    clickPlace(scene->switchSceneRect(u"d4"_s).center());
+    QCOMPARE(message(), StartHint);
+    QCOMPARE(simulation.isOn(u"d4"_s), other);
+    QCOMPARE(scene->selectedDeviceId(), u"d3"_s);
+    QCOMPARE(scene->selectedItems().size(), 1);
+
+    mouseDrag(canvas->viewport(), viewportPoint(canvas, scene->slotRect(0, 8, 1).center()),
+              viewportPoint(canvas, scene->slotRect(0, 10, 1).center()));
+    QCOMPARE(window->project().device(u"d5"_s)->module, 8);
+    QCOMPARE(window->undoStack().count(), 0);
+}
+
+// With everything on that takes room: engineering details and the currents of three phases.
+void TestHandWires::toolbarFitsInEveryLanguage()
+{
+    addPanel(true);
+    for (const QString &id : housePanelOn())
+        window->simulation().setOn(id, true);
+    clickMenuAction("settingsMenu", "engineeringDetailsAction");
+    QCOMPARE(window->width(), 1280);
+    for (const char *language : { "ru", "kk", "en" }) {
+        clickMenuAction("languageMenu", qPrintable(u"languageAction_"_s + QLatin1String(language)));
+        QCoreApplication::sendPostedEvents(); // the toolbars' new layout
+        for (const char *name : { "editToolBar", "simulationToolBar" }) {
+            auto *bar = named<QToolBar>(name);
+            const QString where = QLatin1String(language) + u' ' + QLatin1String(name);
+            QVERIFY2(bar->width() >= bar->sizeHint().width(), qPrintable(where));
+            for (QAction *action : bar->actions()) {
+                const QWidget *widget = bar->widgetForAction(action);
+                QVERIFY2(widget->isVisible(), qPrintable(where + u' ' + action->objectName()));
+                QVERIFY2(bar->rect().contains(widget->geometry()),
+                         qPrintable(where + u' ' + action->objectName()));
+            }
+        }
+        QVERIFY(saveScreenshot(*window, u"f20-toolbar"_s, QLatin1String(language)));
     }
 }
 
