@@ -2,7 +2,7 @@
 add_library(electricity_lib STATIC mainwindow.cpp mainwindow.h theme.cpp theme.h appsetup.cpp appsetup.h
     language.cpp language.h settings.cpp settings.h
     aboutdialog.cpp aboutdialog.h languagedialog.cpp languagedialog.h svgpixmap.cpp svgpixmap.h palettewidget.cpp palettewidget.h
-    editcommands.cpp editcommands.h sceneitems.cpp sceneitems.h editorscene.cpp editorscene.h
+    editcommands.cpp editcommands.h sceneitems.cpp sceneitems.h editorscene.cpp editorscene.h handpoints.cpp handpoints.h
     canvasview.cpp canvasview.h propertiespanel.cpp propertiespanel.h resultspanel.cpp resultspanel.h sectiontext.cpp sectiontext.h partslisttext.cpp partslisttext.h
     panelprint.cpp panelprint.h partslistpanel.cpp partslistpanel.h diagrampanel.cpp diagrampanel.h filesuffix.cpp filesuffix.h
     diagramtext.cpp diagramtext.h diagramdrawing.cpp diagramdrawing.h diagramprint.cpp diagramprint.h

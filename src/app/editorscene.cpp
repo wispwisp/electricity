@@ -4,6 +4,7 @@
 #include "app/actiongate.h"
 #include "app/currenttext.h"
 #include "app/editcommands.h"
+#include "app/handpoints.h"
 #include "app/palettewidget.h"
 #include "app/sceneitems.h"
 #include "app/sectiontext.h"
@@ -45,7 +46,6 @@ constexpr int kSupplyTextPixelSize = 10;
 constexpr qreal kSupplyLetterOffset = 2.5;
 constexpr qreal kSceneMargin = 1000; // room to pan around the panel
 constexpr qreal kPreviewOpacity = 0.6;
-constexpr qreal kTerminalReach = 4; // a click this close to a terminal is on it
 constexpr qreal kHighlightRadius = 4.5;
 constexpr qreal kHighlightWidth = 1.2;
 constexpr qreal kWirePreviewWidth = 1.5;
@@ -134,6 +134,7 @@ EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *paren
     , m_wirePreviewCore(new QGraphicsLineItem)
     , m_handPreview(new QGraphicsPathItem)
     , m_handPreviewCore(new QGraphicsPathItem)
+    , m_handPoints(new HandPoints(*this, project, undoStack))
 {
     m_look = look;
     m_enclosure->setFlag(QGraphicsItem::ItemIsSelectable);
@@ -365,7 +366,7 @@ QString EditorScene::terminalAt(QPointF scenePos) const
             nearestDistance = distance;
         }
     }
-    return nearestDistance <= kTerminalReach ? nearest : QString();
+    return nearestDistance <= PressReach ? nearest : QString();
 }
 
 void EditorScene::setWireMode(bool on)
@@ -404,6 +405,7 @@ void EditorScene::setTool(Tool tool)
     m_clicks.clear();
     m_wireCursorOnCanvas = false;
     cancelMove();
+    m_handPoints->setShown(tool == Tool::Hand);
     updateWireOverlays();
     // The old tool's end comes first, as the window then drops the hint.
     if (previous == Tool::Wire)
@@ -448,6 +450,7 @@ void EditorScene::retranslate()
     m_earthFaultAction->setText(tr("Earth fault"));
     m_removeFaultAction->setText(tr("Remove fault"));
     m_replaceAction->setText(tr("Replace"));
+    m_handPoints->retranslate();
     syncLoads(); // also updates the scene rect for the text's width
     syncLive();
 }
@@ -515,10 +518,7 @@ void EditorScene::mousePressEvent(QGraphicsSceneMouseEvent *event)
                 continue;
             clearSelection();
             hit->setSelected(true);
-            if (!m_contextMenu)
-                m_contextMenu = new QMenu(event->widget());
-            m_contextMenu->setObjectName(QStringLiteral("deviceContextMenu"));
-            m_contextMenu->clear();
+            emptyContextMenu(event->widget());
             m_menuLoadId.clear();
             if (m_loads.contains(id)) {
                 m_menuLoadId = id;
@@ -558,6 +558,15 @@ void EditorScene::mousePressEvent(QGraphicsSceneMouseEvent *event)
     pressItem(event);
 }
 
+QMenu *EditorScene::emptyContextMenu(QWidget *widget)
+{
+    if (!m_contextMenu)
+        m_contextMenu = new QMenu(widget);
+    m_contextMenu->setObjectName(QStringLiteral("deviceContextMenu"));
+    m_contextMenu->clear();
+    return m_contextMenu;
+}
+
 // A press on the supply resets its tripped breaker, and then the editor gets nothing from it.
 bool EditorScene::pressSupply(QPointF scenePos)
 {
@@ -576,6 +585,7 @@ void EditorScene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
     if (m_tool != Tool::None) {
         m_wireCursor = event->scenePos();
         m_wireCursorOnCanvas = true;
+        m_handPoints->move(event);
         updateWireOverlays();
     }
     if (m_movingId.isEmpty() || !(event->buttons() & Qt::LeftButton))
@@ -614,6 +624,7 @@ void EditorScene::mouseReleaseEvent(QGraphicsSceneMouseEvent *event)
 {
     dropSelectionModifiers(event);
     QGraphicsScene::mouseReleaseEvent(event);
+    m_handPoints->release(event);
     if (event->button() != Qt::LeftButton || m_movingId.isEmpty())
         return;
     if (std::exchange(m_moving, false)) {
@@ -635,7 +646,10 @@ void EditorScene::mouseReleaseEvent(QGraphicsSceneMouseEvent *event)
 void EditorScene::mouseDoubleClickEvent(QGraphicsSceneMouseEvent *event)
 {
     if (m_tool != Tool::None && event->button() == Qt::LeftButton) {
-        // The press of the first click has already acted.
+        // The press of the first click has already acted, but that of a quick second drag of a
+        // point arrives here too.
+        if (m_tool == Tool::Hand && m_wireStart.isEmpty())
+            m_handPoints->press(event);
         event->accept();
         return;
     }
@@ -655,6 +669,8 @@ void EditorScene::mouseDoubleClickEvent(QGraphicsSceneMouseEvent *event)
 
 void EditorScene::escapeWireTool()
 {
+    if (m_handPoints->cancelDrag())
+        return;
     if (m_wireStart.isEmpty())
         setTool(Tool::None);
     else
@@ -837,6 +853,10 @@ void EditorScene::cancelMove()
 
 bool EditorScene::pressWireTool(QGraphicsSceneMouseEvent *event)
 {
+    if (m_tool == Tool::Hand && m_wireStart.isEmpty() && m_handPoints->press(event)) {
+        event->accept();
+        return true;
+    }
     if (event->button() == Qt::LeftButton) {
         m_wireCursor = event->scenePos();
         m_wireCursorOnCanvas = true;
@@ -974,8 +994,10 @@ QPainterPath EditorScene::handPath(const QString &terminalUnderCursor) const
 
 void EditorScene::updateWireOverlays()
 {
-    const QString terminal
-            = m_tool != Tool::None && m_wireCursorOnCanvas ? terminalAt(m_wireCursor) : QString();
+    const bool onPoint = m_handPoints->light(); // then a press isn't for the terminal
+    const QString terminal = !onPoint && m_tool != Tool::None && m_wireCursorOnCanvas
+            ? terminalAt(m_wireCursor)
+            : QString();
     m_terminalHighlight->setVisible(!terminal.isEmpty());
     if (!terminal.isEmpty()) {
         m_terminalHighlight->setPos(terminalPos(terminal));
@@ -1585,6 +1607,7 @@ void EditorScene::syncWires()
         m_wires.insert(wires[i].id, item);
     }
     qDeleteAll(previous);
+    m_handPoints->sync();
     updateSceneRect();
 }
 

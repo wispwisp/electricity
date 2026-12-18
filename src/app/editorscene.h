@@ -15,6 +15,7 @@
 class ActionGate;
 class BusbarItem;
 class DeviceItem;
+class HandPoints;
 class LoadItem;
 class PictureItem;
 class QAction;
@@ -68,6 +69,7 @@ class EditorScene : public QGraphicsScene
     Q_OBJECT
 public:
     static constexpr int IdKey = 0;
+    static constexpr qreal PressReach = 4; // a press this close to a terminal or a point is on it
 
     EditorScene(Project &project, QUndoStack &undoStack, QObject *parent = nullptr,
                 SceneLook look = SceneLook::Screen);
@@ -114,15 +116,17 @@ public:
     // hand off.
     void setWireMode(bool on);
     [[nodiscard]] bool isWireMode() const;
-    // Drawing by hand: the clicks between the two terminals become the wire's points. Off cancels a
-    // wire in progress too; on turns the Wire tool off.
+    // Drawing by hand: the clicks between the two terminals become the wire's points, and every
+    // wire shows its points, to be moved, removed and added. Off cancels a wire in progress too; on
+    // turns the Wire tool off.
     void setHandMode(bool on);
     [[nodiscard]] bool isHandMode() const;
     void setWireSection(double section);
     [[nodiscard]] double wireSection() const;
     // terminal id of the wire in progress, "" if none
     [[nodiscard]] QString wireStart() const;
-    // Esc with a tool on: cancels the wire in progress, or with none turns the tool off.
+    // Esc with a tool on: puts a point being dragged back, or cancels the wire in progress, or with
+    // neither turns the tool off.
     void escapeWireTool();
     // Actions of the menu shown by a right-click on a device, a busbar, a load or a wire.
     void setDeviceContextActions(const QList<QAction *> &actions);
@@ -153,6 +157,8 @@ protected:
     void dropEvent(QGraphicsSceneDragDropEvent *event) override;
 
 private:
+    friend class HandPoints;
+
     // bounds of an element of the current enclosure picture
     [[nodiscard]] QRectF enclosureElement(const QString &id) const;
     [[nodiscard]] QPointF railCentre(int row) const;
@@ -230,6 +236,8 @@ private:
     // Shows the load being moved where a release with its picture centred on centre would put it,
     // tinted if it can't go there; a socket carries its appliances.
     void moveLoadItem(const PlacedLoad &load, QPointF centre);
+    // The menu of a right-click, with nothing in it yet.
+    QMenu *emptyContextMenu(QWidget *widget);
     // Ends a move with the device body, the load picture or the busbar's slot centred on centre.
     void finishMove(QPointF centre);
     // Ends a move without changing the model: the item goes back to where the model has it, and
@@ -319,6 +327,7 @@ private:
     QGraphicsLineItem *m_wirePreviewCore; // the black on an L2 wire's, whose own line is the edge
     QGraphicsPathItem *m_handPreview;     // the same two for a wire drawn by hand
     QGraphicsPathItem *m_handPreviewCore;
+    HandPoints *m_handPoints;
     Tool m_tool = Tool::None;
     double m_wireSection = 2.5; // mm², the toolbar default
     QString m_wireStart;

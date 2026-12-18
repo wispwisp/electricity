@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/actiongate.h"
 #include "app/appsetup.h"
 #include "app/canvasview.h"
 #include "app/editcommands.h"
@@ -23,12 +24,17 @@
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
+#include <QDir>
+#include <QFileDialog>
 #include <QGraphicsLineItem>
 #include <QGraphicsPathItem>
+#include <QImage>
+#include <QLineEdit>
 #include <QMap>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QStatusBar>
@@ -127,6 +133,16 @@ void addFullPanel(Project &project)
     emit project.changed();
 }
 
+// Refuses every change of a wire.
+class LockedWires : public ActionGate
+{
+public:
+    QString refusal(UserAction &action) override
+    {
+        return action.kind == UserAction::Kind::EditWire ? u"Locked"_s : QString();
+    }
+};
+
 }
 
 class TestHandWires : public QObject
@@ -159,6 +175,28 @@ private slots:
     void disabledInTheTutorial();
     void switchesDontReact();
     void toolbarFitsInEveryLanguage();
+    void showsAPointAtEveryTurn();
+    void pointingLightsTheWireUp();
+    void dragsAPointOfAnAutomaticWire();
+    void aDragSnapsLevelWithTheOtherTurns();
+    void aDragBackToItsPlaceChangesNothing();
+    void escDuringADragPutsThePointBack();
+    void undoDuringADragDropsIt();
+    void lostReleaseDropsTheDrag();
+    void leavingDuringADragDropsIt();
+    void otherButtonsLeaveADragRunning();
+    void dragStartedByADoubleClick();
+    void doubleClickOnTheLastTerminalEndsTheWire();
+    void removesAPointFromTheMenu();
+    void neededPointsCantBeRemoved();
+    void addsAPointFromTheMenu();
+    void otherThingsKeepTheirMenu();
+    void selectedWireGetsThePress();
+    void nearerOfPointAndTerminalGetsThePress();
+    void clickSelects();
+    void drawingIgnoresDots();
+    void openingAProjectShowsItsDots();
+    void lockedWiresDontMove();
 
 private:
     void freezingAWireMovesNothing(bool house);
@@ -200,6 +238,32 @@ private:
     // The vertices of the preview of the wire being drawn; empty while it isn't shown.
     [[nodiscard]] QPolygonF preview() const;
     [[nodiscard]] QString message() const { return window->statusBar()->currentMessage(); }
+
+    // The tutorial panel with the regime on.
+    void showPoints();
+    [[nodiscard]] QList<PointItem *> dots() const;
+    // Where the wire's dots are, in the order of their indices.
+    [[nodiscard]] QList<QPointF> dotsOf(const QString &id) const;
+    // Every wire has a dot at each of its points and none else.
+    void checkDots() const;
+    [[nodiscard]] QStringList litWires() const;
+    // Where the scene sees the cursor when it is sent to scenePos.
+    [[nodiscard]] QPointF seen(QPointF scenePos) const;
+    // The wire's points after its dot at index is taken by its centre and dragged by that much.
+    [[nodiscard]] QList<QPointF> dragged(const QString &id, qsizetype index, QPointF by) const;
+    // The line to draw for these points of the wire.
+    [[nodiscard]] QPolygonF routeThrough(const QString &id, const QList<QPointF> &points) const;
+    // What a hand-drawn wire keeps; empty if it is automatic.
+    [[nodiscard]] QList<QPointF> storedPoints(const QString &id) const;
+    // The parts of a drag with the left button.
+    void press(QPointF scenePos);
+    void dragTo(QPointF scenePos, Qt::MouseButtons buttons = Qt::LeftButton);
+    void release(QPointF scenePos);
+    // The menu a right-click there opens, nullptr if none.
+    [[nodiscard]] QMenu *menuAt(QPointF scenePos);
+    void pressUndo();
+    void pressDelete();
+    void zoomIn(QPointF scenePos);
 
     const QString From = u"d3:2"_s;
     const QString To = u"l1:L"_s;
@@ -1038,6 +1102,835 @@ void TestHandWires::toolbarFitsInEveryLanguage()
         }
         QVERIFY(saveScreenshot(*window, u"f20-toolbar"_s, QLatin1String(language)));
     }
+}
+
+void TestHandWires::showPoints()
+{
+    addPanel(false);
+    clickToolButton("handAction");
+    QVERIFY(scene->isHandMode());
+}
+
+QList<PointItem *> TestHandWires::dots() const
+{
+    QList<PointItem *> result;
+    for (QGraphicsItem *item : scene->items()) {
+        if (auto *dot = dynamic_cast<PointItem *>(item))
+            result << dot;
+    }
+    return result;
+}
+
+QList<QPointF> TestHandWires::dotsOf(const QString &id) const
+{
+    QMap<qsizetype, QPointF> places;
+    for (const PointItem *dot : dots()) {
+        if (dot->wireId() == id)
+            places.insert(dot->index(), dot->scenePos());
+    }
+    return places.values();
+}
+
+void TestHandWires::checkDots() const
+{
+    qsizetype count = 0;
+    for (const QString &id : wireIds()) {
+        const QList<QPointF> points = scene->wirePoints(id);
+        QCOMPARE(dotsOf(id), points);
+        count += points.size();
+    }
+    QCOMPARE(dots().size(), count);
+}
+
+QStringList TestHandWires::litWires() const
+{
+    QStringList lit;
+    for (const QString &id : wireIds()) {
+        if (wireItem(id)->isLit())
+            lit << id;
+    }
+    return lit;
+}
+
+QPointF TestHandWires::seen(QPointF scenePos) const
+{
+    return canvas->mapToScene(viewportPoint(canvas, scenePos));
+}
+
+QList<QPointF> TestHandWires::dragged(const QString &id, qsizetype index, QPointF by) const
+{
+    const Wire &wire = *window->project().wire(id);
+    const auto [from, to] = scene->handEnds(wire.from, wire.to);
+    const QList<QPointF> points = scene->wirePoints(id);
+    const QList<bool> straight = straightPoints(points);
+    QList<QPointF> level{ from.point, to.point };
+    for (qsizetype i = 0; i < points.size(); ++i) {
+        if (i != index && !straight[i])
+            level << points[i];
+    }
+    const QPointF place = points[index] + seen(points[index] + by) - seen(points[index]);
+    return movedPoint(from, points, to, index, snappedPoint(place, level, scene->laneX()));
+}
+
+QPolygonF TestHandWires::routeThrough(const QString &id, const QList<QPointF> &points) const
+{
+    const Wire &wire = *window->project().wire(id);
+    const auto [from, to] = scene->handEnds(wire.from, wire.to);
+    return { handRoute(from, points, to) };
+}
+
+QList<QPointF> TestHandWires::storedPoints(const QString &id) const
+{
+    return window->project().wire(id)->points.value_or(QList<QPointF>());
+}
+
+void TestHandWires::press(QPointF scenePos)
+{
+    const QPoint pos = viewportPoint(canvas, scenePos);
+    QVERIFY(canvas->viewport()->rect().contains(pos));
+    QTest::mousePress(canvas->viewport(), Qt::LeftButton, {}, pos);
+}
+
+void TestHandWires::dragTo(QPointF scenePos, Qt::MouseButtons buttons)
+{
+    QWidget *viewport = canvas->viewport();
+    const QPoint pos = viewportPoint(canvas, scenePos);
+    QVERIFY(viewport->rect().contains(pos));
+    for (const QPoint &step : { pos + QPoint(7, 7), pos }) {
+        QMouseEvent move(QEvent::MouseMove, step, viewport->mapToGlobal(step), Qt::NoButton,
+                         buttons, Qt::NoModifier);
+        QApplication::sendEvent(viewport, &move);
+    }
+}
+
+void TestHandWires::release(QPointF scenePos)
+{
+    QTest::mouseRelease(canvas->viewport(), Qt::LeftButton, {}, viewportPoint(canvas, scenePos));
+}
+
+QMenu *TestHandWires::menuAt(QPointF scenePos)
+{
+    clickPlace(scenePos, Qt::RightButton);
+    auto *menu = named<QMenu>("deviceContextMenu");
+    return menu && menu->isVisible() ? menu : nullptr;
+}
+
+// A closed menu stays the active window offscreen.
+void TestHandWires::pressUndo()
+{
+    window->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+    QTest::keyClick(window.get(), Qt::Key_Z, Qt::ControlModifier);
+}
+
+void TestHandWires::pressDelete()
+{
+    window->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+    canvas->setFocus();
+    QTest::keyClick(canvas, Qt::Key_Delete);
+}
+
+void TestHandWires::zoomIn(QPointF scenePos)
+{
+    wheel(canvas->viewport(), viewportPoint(canvas, scenePos), 1800);
+    QVERIFY(canvas->transform().m11() > 4);
+}
+
+void TestHandWires::showsAPointAtEveryTurn()
+{
+    addPanel(false);
+    QVERIFY(dots().isEmpty());
+    clickToolButton("handAction");
+    QCOMPARE(dots().size(), 92);
+    checkDots();
+    for (const PointItem *dot : dots()) {
+        QCOMPARE(dot->data(EditorScene::IdKey).toString(), u"point"_s);
+        for (const QString &terminal : window->project().terminalIds())
+            QVERIFY(QLineF(dot->scenePos(), scene->terminalPos(terminal)).length() > 1);
+    }
+    QVERIFY(saveScreenshot(*window, u"f20"_s, u"points-dark"_s));
+    Theme::apply(Theme::Mode::Light);
+    QCoreApplication::processEvents(); // the palette reaches widgets through posted events
+    QVERIFY(saveScreenshot(*window, u"f20"_s, u"points-light"_s));
+    zoomIn(scene->terminalPos(u"nbar:1"_s));
+    QVERIFY(saveScreenshot(*window, u"f20"_s, u"points-light-closer"_s));
+    Theme::apply(Theme::Mode::Dark);
+    QCoreApplication::processEvents();
+    QVERIFY(saveScreenshot(*window, u"f20"_s, u"points-dark-closer"_s));
+    pressEscape();
+    QVERIFY(!scene->isHandMode());
+    QVERIFY(dots().isEmpty());
+}
+
+void TestHandWires::pointingLightsTheWireUp()
+{
+    showPoints();
+    const QString id = wireBetween(u"d5:2"_s, u"l5:L"_s);
+    const QList<QPointF> points = scene->wirePoints(id);
+    const QPointF middle = (points[1] + points[2]) / 2; // of its longest line, down to the socket
+    QCOMPARE(points[1].x(), points[2].x());
+    const QRect line(viewportPoint(canvas, middle) - QPoint(8, 8), QSize(17, 17));
+    const auto picture = [&] { return canvas->viewport()->grab(line).toImage(); };
+    const QPointF away = leftOfPanel(0, 100);
+
+    hover(away);
+    QCOMPARE(litWires(), QStringList());
+    const QImage plain = picture();
+    hover(points[1]);
+    QCOMPARE(litWires(), QStringList{ id });
+    QVERIFY(scene->selectedWireId().isEmpty());
+    const QImage lit = picture();
+    QVERIFY(lit != plain);
+    QVERIFY(saveScreenshot(*window, u"f20"_s, u"points-lit"_s));
+    hover(away);
+    QCOMPARE(litWires(), QStringList());
+    QCOMPARE(picture(), plain);
+
+    // The same look as when it is selected.
+    clickPlace(middle);
+    QCOMPARE(scene->selectedWireId(), id);
+    hover(away);
+    QCOMPARE(litWires(), QStringList());
+    QCOMPARE(picture(), lit);
+
+    hover(points[1]);
+    QCOMPARE(litWires(), QStringList{ id });
+    QEvent leave(QEvent::Leave);
+    QApplication::sendEvent(canvas->viewport(), &leave);
+    QCOMPARE(litWires(), QStringList());
+    hover(points[1]);
+    QCOMPARE(litWires(), QStringList{ id });
+    pressEscape();
+    QCOMPARE(litWires(), QStringList());
+}
+
+void TestHandWires::dragsAPointOfAnAutomaticWire()
+{
+    showPoints();
+    Project &project = window->project();
+    QUndoStack &stack = window->undoStack();
+    const QString id = wireBetween(From, To);
+    const QString key = endsKey(*project.wire(id));
+    const QMap<QString, QPolygonF> before = routesByEnds();
+    const QList<QPointF> points = scene->wirePoints(id);
+    const QPointF dot = points[1];
+    const QPointF by(-27, 18);
+    const QList<QPointF> expected = dragged(id, 1, by);
+    QCOMPARE(expected[1], dot + by);
+    QCOMPARE(expected.size(), points.size());
+
+    press(dot);
+    QCOMPARE(scene->selectedWireId(), id);
+    QVERIFY(routesByEnds() == before);
+    dragTo(dot + by);
+    QCOMPARE(wireItem(id)->route(), routeThrough(id, expected));
+    QCOMPARE(dotsOf(id), expected);
+    QCOMPARE(dots().size(), 92);
+    QCOMPARE(litWires(), QStringList{ id });
+    QCOMPARE(differing(before, routesByEnds(), key), 0);
+    QVERIFY(!project.wire(id)->points);
+    QVERIFY(saveScreenshot(*window, u"f20"_s, u"dragging"_s));
+    release(dot + by);
+
+    const Wire moved = *project.wire(id);
+    QCOMPARE(storedPoints(id), expected);
+    QVERIFY(moved.startedAutomatic);
+    QCOMPARE(wireItem(id)->route(), routeThrough(id, expected));
+    checkDots();
+    QCOMPARE(stack.count(), 1);
+    const QMap<QString, QPolygonF> after = routesByEnds();
+
+    pressUndo();
+    QVERIFY(!project.wire(id)->points);
+    QVERIFY(!project.wire(id)->startedAutomatic);
+    QVERIFY(routesByEnds() == before);
+    checkDots();
+    stack.redo();
+    QVERIFY(*project.wire(id) == moved);
+    QVERIFY(routesByEnds() == after);
+    checkDots();
+
+    // A wire drawn by hand from the start stays one.
+    stack.undo();
+    setPoints(id, points, false);
+    press(dot);
+    dragTo(dot + by);
+    release(dot + by);
+    QCOMPARE(storedPoints(id), expected);
+    QVERIFY(!project.wire(id)->startedAutomatic);
+}
+
+// The wire reaches the lamp's terminal, which stands half a unit off the lanes, by a step of 4
+// units.
+void TestHandWires::aDragSnapsLevelWithTheOtherTurns()
+{
+    showPoints();
+    const QString id = wireBetween(From, To);
+    const QList<QPointF> points = scene->wirePoints(id);
+    QCOMPARE(points.size(), 6);
+    const double column = scene->terminalPos(To).x();
+    QCOMPARE(points[3].x(), column - 4);
+    press(points[3]);
+    dragTo(points[3] + QPointF(45, 0));
+    dragTo(points[3] + QPointF(5, 1));
+    release(points[3] + QPointF(5, 1));
+    // The step is gone.
+    const QPointF corner(column, points[3].y());
+    QCOMPARE(storedPoints(id), points.first(3) + QList<QPointF>{ corner });
+
+    // A turn between the lanes is as good, though there is a lane nearer to the cursor.
+    QList<QPointF> offLane = points;
+    offLane[1].setX(points[1].x() + 1.5);
+    offLane[2].setX(points[2].x() + 1.5);
+    setPoints(id, offLane, true);
+    const QPointF place(points[2].x() + 0.5, points[3].y());
+    press(points[3]);
+    dragTo(place);
+    release(place);
+    const QPointF below(offLane[2].x(), points[4].y());
+    QCOMPARE(storedPoints(id), offLane.first(2) + QList<QPointF>{ below } + points.sliced(5));
+}
+
+void TestHandWires::aDragBackToItsPlaceChangesNothing()
+{
+    showPoints();
+    const QString id = wireBetween(From, To);
+    const QMap<QString, QPolygonF> before = routesByEnds();
+    for (const QPointF &dot : scene->wirePoints(id)) {
+        press(dot);
+        dragTo(dot + QPointF(45, 45));
+        QVERIFY(routesByEnds() != before);
+        dragTo(dot);
+        release(dot);
+        QCOMPARE(window->undoStack().count(), 0);
+        QVERIFY(!window->project().wire(id)->points);
+        QVERIFY(routesByEnds() == before);
+        checkDots();
+    }
+}
+
+void TestHandWires::escDuringADragPutsThePointBack()
+{
+    showPoints();
+    const QMap<QString, QPolygonF> before = routesByEnds();
+    const QPointF dot = scene->wirePoints(wireBetween(From, To)).at(1);
+    press(dot);
+    dragTo(dot + QPointF(-27, 18));
+    QVERIFY(routesByEnds() != before);
+    pressEscape();
+    QVERIFY(scene->isHandMode());
+    QVERIFY(routesByEnds() == before);
+    checkDots();
+    dragTo(dot + QPointF(-27, 36));
+    QVERIFY(routesByEnds() == before);
+    release(dot + QPointF(-27, 36));
+    QCOMPARE(window->undoStack().count(), 0);
+    QVERIFY(routesByEnds() == before);
+
+    pressEscape();
+    QVERIFY(!scene->isHandMode());
+}
+
+void TestHandWires::undoDuringADragDropsIt()
+{
+    showPoints();
+    QUndoStack &stack = window->undoStack();
+    const QMap<QString, QPolygonF> before = routesByEnds();
+    const QPointF other = scene->wirePoints(wireBetween(u"d1:2"_s, u"d6:1"_s)).at(1);
+    press(other);
+    dragTo(other + QPointF(-45, 0));
+    release(other + QPointF(-45, 0));
+    QCOMPARE(stack.count(), 1);
+    QVERIFY(routesByEnds() != before);
+
+    const QPointF dot = scene->wirePoints(wireBetween(From, To)).at(1);
+    press(dot);
+    dragTo(dot + QPointF(-27, 18));
+    QTest::keyClick(window.get(), Qt::Key_Z, Qt::ControlModifier);
+    QCOMPARE(stack.index(), 0);
+    QVERIFY(routesByEnds() == before);
+    checkDots();
+    dragTo(dot + QPointF(-27, 36));
+    QVERIFY(routesByEnds() == before);
+    release(dot + QPointF(-27, 36));
+    QCOMPARE(stack.index(), 0);
+    QCOMPARE(stack.count(), 1);
+    QVERIFY(stack.canRedo());
+    QVERIFY(routesByEnds() == before);
+}
+
+// A popup, say, can take the release.
+void TestHandWires::lostReleaseDropsTheDrag()
+{
+    showPoints();
+    Project &project = window->project();
+    const QMap<QString, QPolygonF> before = routesByEnds();
+    const QString id = wireBetween(From, To);
+    const QPointF dot = scene->wirePoints(id).at(1);
+    press(dot);
+    dragTo(dot + QPointF(-27, 18));
+    QVERIFY(routesByEnds() != before);
+    dragTo(dot + QPointF(-27, 36), Qt::NoButton);
+    QVERIFY(routesByEnds() == before);
+    checkDots();
+
+    press(dot);
+    dragTo(dot + QPointF(-27, 18));
+    const QString next = wireBetween(u"d5:2"_s, u"l5:L"_s);
+    const QPointF nextDot = scene->wirePoints(next).at(1);
+    const QList<QPointF> expected = dragged(next, 1, { 18, 18 });
+    press(nextDot);
+    QVERIFY(routesByEnds() == before);
+    dragTo(nextDot + QPointF(18, 18));
+    release(nextDot + QPointF(18, 18));
+    QCOMPARE(window->undoStack().count(), 1);
+    QVERIFY(!project.wire(id)->points);
+    QCOMPARE(storedPoints(next), expected);
+    checkDots();
+}
+
+void TestHandWires::leavingDuringADragDropsIt()
+{
+    showPoints();
+    const QMap<QString, QPolygonF> before = routesByEnds();
+    const QPointF dot = scene->wirePoints(wireBetween(From, To)).at(1);
+    const QPointF place = dot + QPointF(-27, 18);
+    for (const char *action : { "handAction", "wireAction" }) {
+        scene->setHandMode(true);
+        press(dot);
+        dragTo(place);
+        QVERIFY(routesByEnds() != before);
+        named<QAction>(action)->trigger();
+        QVERIFY(!scene->isHandMode());
+        QVERIFY(routesByEnds() == before);
+        QVERIFY(dots().isEmpty());
+        release(place);
+        QCOMPARE(window->undoStack().count(), 0);
+        QVERIFY(routesByEnds() == before);
+    }
+    for (const char *action : { "newAction", "tutorialAction" }) {
+        if (window->project().wires().isEmpty())
+            addPanel(false);
+        scene->setHandMode(true);
+        press(dot);
+        dragTo(place);
+        QVERIFY(routesByEnds() != before);
+        named<QAction>(action)->trigger();
+        QVERIFY(window->project().wires().isEmpty());
+        QVERIFY(dots().isEmpty());
+        dragTo(dot);
+        release(dot);
+        QCOMPARE(window->undoStack().count(), 0);
+        QVERIFY(dots().isEmpty());
+    }
+    QVERIFY(window->isTutorialRunning());
+}
+
+void TestHandWires::otherButtonsLeaveADragRunning()
+{
+    showPoints();
+    const QString id = wireBetween(From, To);
+    const QPointF dot = scene->wirePoints(id).at(1);
+    const QPointF by(-27, 18);
+    const QList<QPointF> expected = dragged(id, 1, by);
+    press(dot);
+    dragTo(dot + by);
+    for (const Qt::MouseButton button : { Qt::RightButton, Qt::MiddleButton }) {
+        QWidget *viewport = canvas->viewport();
+        const QPoint pos = viewportPoint(canvas, dot + by);
+        QMouseEvent down(QEvent::MouseButtonPress, pos, viewport->mapToGlobal(pos), button,
+                         Qt::LeftButton | button, Qt::NoModifier);
+        QApplication::sendEvent(viewport, &down);
+        QMouseEvent up(QEvent::MouseButtonRelease, pos, viewport->mapToGlobal(pos), button,
+                       Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(viewport, &up);
+        QCOMPARE(scene->selectedWireId(), id);
+        QCOMPARE(wireItem(id)->route(), routeThrough(id, expected));
+        const auto *menu = named<QMenu>("deviceContextMenu");
+        QVERIFY(!menu || !menu->isVisible());
+    }
+    release(dot + by);
+    QCOMPARE(storedPoints(id), expected);
+}
+
+// The press of a quick second drag arrives as a double click.
+void TestHandWires::dragStartedByADoubleClick()
+{
+    showPoints();
+    const QString id = wireBetween(From, To);
+    const QPointF dot = scene->wirePoints(id).at(1);
+    const QPointF by(-27, 18);
+    const QList<QPointF> expected = dragged(id, 1, by);
+    press(dot);
+    release(dot);
+    QTest::mouseDClick(canvas->viewport(), Qt::LeftButton, {}, viewportPoint(canvas, dot));
+    dragTo(dot + by);
+    release(dot + by);
+    QCOMPARE(window->undoStack().count(), 1);
+    QCOMPARE(storedPoints(id), expected);
+}
+
+// Its second press doesn't start another wire there.
+void TestHandWires::doubleClickOnTheLastTerminalEndsTheWire()
+{
+    startDrawing();
+    const QPointF end = scene->terminalPos(To);
+    clickTerminal(From);
+    press(end);
+    release(end);
+    QTest::mouseDClick(canvas->viewport(), Qt::LeftButton, {}, viewportPoint(canvas, end));
+    release(end);
+    QVERIFY(!wireBetween(From, To).isEmpty());
+    QVERIFY(scene->wireStart().isEmpty());
+    QCOMPARE(message(), StartHint);
+}
+
+void TestHandWires::removesAPointFromTheMenu()
+{
+    showPoints();
+    Project &project = window->project();
+    const QString id = wireBetween(u"d1:2"_s, u"d6:1"_s);
+    const QMap<QString, QPolygonF> before = routesByEnds();
+    const QList<QPointF> points = scene->wirePoints(id);
+    QCOMPARE(points.size(), 4);
+    const Wire wire = *project.wire(id);
+    const auto [from, to] = scene->handEnds(wire.from, wire.to);
+    const QList<QPointF> expected = withoutPoint(from, points, to, 1).value_or(QList<QPointF>());
+    QCOMPARE(expected.size(), 2);
+
+    QMenu *menu = menuAt(points[1]);
+    QVERIFY(menu);
+    QCOMPARE(scene->selectedWireId(), id);
+    auto *removal = named<QAction>("removePointAction");
+    QCOMPARE(menu->actions(), (QList<QAction *>{ removal, named<QAction>("deleteAction") }));
+    QCOMPARE(removal->text(), u"Remove point"_s);
+    QVERIFY(removal->isEnabled());
+    QVERIFY(saveScreenshot(*menu, u"f20"_s, u"menu-point"_s));
+    clickMenuItem(menu, removal);
+    QCOMPARE(storedPoints(id), expected);
+    QVERIFY(project.wire(id)->startedAutomatic);
+    QCOMPARE(window->undoStack().count(), 1);
+    checkDots();
+
+    pressUndo();
+    QVERIFY(!project.wire(id)->points);
+    QVERIFY(routesByEnds() == before);
+    checkDots();
+
+    menu = menuAt(points[1]);
+    QVERIFY(menu);
+    clickMenuItem(menu, named<QAction>("deleteAction"));
+    QVERIFY(!project.wire(id));
+    checkDots();
+}
+
+void TestHandWires::neededPointsCantBeRemoved()
+{
+    showPoints();
+    const QString id = wireBetween(u"d3:1"_s, u"d4:1"_s);
+    const QList<QPointF> points = scene->wirePoints(id);
+    QCOMPARE(points.size(), 2);
+    QMenu *menu = menuAt(points[0]);
+    QVERIFY(menu);
+    QCOMPARE(scene->selectedWireId(), id);
+    auto *removal = named<QAction>("removePointAction");
+    QVERIFY(menu->actions().contains(removal));
+    QVERIFY(!removal->isEnabled());
+    clickMenuItem(menu, removal);
+    QCOMPARE(window->undoStack().count(), 0);
+    QTest::keyClick(menu, Qt::Key_Escape);
+
+    // It is enabled again for a point that can go.
+    menu = menuAt(scene->wirePoints(wireBetween(u"d1:2"_s, u"d6:1"_s)).at(1));
+    QVERIFY(menu);
+    QVERIFY(removal->isEnabled());
+    QTest::keyClick(menu, Qt::Key_Escape);
+}
+
+void TestHandWires::addsAPointFromTheMenu()
+{
+    showPoints();
+    Project &project = window->project();
+    const QString id = wireBetween(u"d5:2"_s, u"l5:L"_s);
+    const QMap<QString, QPolygonF> before = routesByEnds();
+    const QList<QPointF> points = scene->wirePoints(id);
+    const QPointF middle = (points[1] + points[2]) / 2; // of its longest line, down to the socket
+    const Wire wire = *project.wire(id);
+    const auto [from, to] = scene->handEnds(wire.from, wire.to);
+    const QList<QPointF> expected
+            = withPoint(from, points, to, seen(middle), scene->laneX()).value_or(QList<QPointF>());
+
+    QMenu *menu = menuAt(middle);
+    QVERIFY(menu);
+    QCOMPARE(scene->selectedWireId(), id);
+    auto *addition = named<QAction>("addPointAction");
+    QCOMPARE(menu->actions(), (QList<QAction *>{ addition, named<QAction>("deleteAction") }));
+    QCOMPARE(addition->text(), u"Add point"_s);
+    QVERIFY(addition->isEnabled());
+    clickMenuItem(menu, addition);
+    QCOMPARE(storedPoints(id), expected);
+    QCOMPARE(expected.size(), points.size() + 1);
+    QVERIFY(straightPoints(expected).at(2));
+    QVERIFY(QLineF(expected[2], middle).length() < LaneWidth);
+    QVERIFY(project.wire(id)->startedAutomatic);
+    QCOMPARE(window->undoStack().count(), 1);
+    QVERIFY(routesByEnds() == before);
+    QCOMPARE(dots().size(), 93);
+    checkDots();
+
+    // Off its line it makes a step.
+    const QPointF by(27, 0);
+    const QList<QPointF> step = dragged(id, 2, by);
+    QCOMPARE(step.size(), expected.size() + 1);
+    press(expected[2]);
+    dragTo(expected[2] + by);
+    QCOMPARE(dotsOf(id), step);
+    release(expected[2] + by);
+    QCOMPARE(storedPoints(id), step);
+    QCOMPARE(straightPoints(step).count(true), 0);
+    QCOMPARE(window->undoStack().count(), 2);
+    checkDots();
+
+    window->undoStack().undo();
+    pressUndo();
+    QVERIFY(*project.wire(id) == wire);
+    checkDots();
+}
+
+void TestHandWires::otherThingsKeepTheirMenu()
+{
+    showPoints();
+    auto *const deletion = named<QAction>("deleteAction");
+    QMenu *menu = menuAt(scene->slotRect(0, 7, 1).center());
+    QVERIFY(menu);
+    QCOMPARE(scene->selectedDeviceId(), u"d4"_s);
+    QCOMPARE(menu->actions(), QList<QAction *>{ deletion });
+    QTest::keyClick(menu, Qt::Key_Escape);
+
+    menu = menuAt(scene->itemSceneRect(u"l3"_s).center());
+    QVERIFY(menu);
+    QCOMPARE(scene->selectedLoadId(), u"l3"_s);
+    QVERIFY(menu->actions().contains(named<QAction>("shortCircuitAction")));
+    QVERIFY(!menu->actions().contains(named<QAction>("addPointAction")));
+    QTest::keyClick(menu, Qt::Key_Escape);
+
+    // A busbar lies on the wires that run past it and takes their presses.
+    Project &project = window->project();
+    const QString busbar = project.addBusbar({ {}, u"comb-1p"_s, 0, 9, 2 });
+    QVERIFY(!busbar.isEmpty());
+    const QPolygonF route = wireItem(wireBetween(u"d2:2"_s, u"d3:1"_s))->route();
+    const QPointF crossing(route.at(2).x(), scene->itemSceneRect(busbar).center().y());
+    QVERIFY(scene->itemSceneRect(busbar).contains(crossing));
+    QVERIFY(route.at(3).y() < crossing.y() && crossing.y() < route.at(2).y());
+    clickPlace(crossing);
+    QCOMPARE(scene->selectedWireId(), QString());
+    menu = menuAt(crossing);
+    QVERIFY(menu);
+    QCOMPARE(scene->selectedBusbarId(), busbar);
+    QCOMPARE(menu->actions(), QList<QAction *>{ deletion });
+    QTest::keyClick(menu, Qt::Key_Escape);
+    QVERIFY(scene->isHandMode());
+}
+
+// The jumpers on either side of d4:1 turn on the same spot over it.
+void TestHandWires::selectedWireGetsThePress()
+{
+    showPoints();
+    Project &project = window->project();
+    const QString first = wireBetween(u"d3:1"_s, u"d4:1"_s);
+    const QString last = wireBetween(u"d4:1"_s, u"d5:1"_s);
+    QVERIFY(wireIds().indexOf(first) < wireIds().indexOf(last));
+    const QList<QPointF> firstPoints = scene->wirePoints(first);
+    const QList<QPointF> lastPoints = scene->wirePoints(last);
+    const QPointF shared = firstPoints.last();
+    QCOMPARE(lastPoints.first(), shared);
+    const QPointF up(0, -18);
+    const QList<QPointF> movedFirst = dragged(first, 1, up);
+    const QList<QPointF> movedLast = dragged(last, 0, up);
+    const auto top = [this, shared] {
+        QString id;
+        for (const QGraphicsItem *item : scene->items(shared)) {
+            if (const auto *dot = dynamic_cast<const PointItem *>(item); dot && id.isEmpty())
+                id = dot->wireId();
+        }
+        return id;
+    };
+    const auto drag = [&] {
+        press(shared);
+        dragTo(shared + up);
+        release(shared + up);
+    };
+
+    // With neither selected, the one drawn last is on top.
+    QVERIFY(scene->selectedWireId().isEmpty());
+    QCOMPARE(top(), last);
+    drag();
+    QCOMPARE(storedPoints(last), movedLast);
+    QVERIFY(!project.wire(first)->points);
+    window->undoStack().undo();
+
+    clickPlace((firstPoints.first() + shared) / 2);
+    QCOMPARE(scene->selectedWireId(), first);
+    QCOMPARE(top(), first);
+    hover(shared);
+    QCOMPARE(litWires(), QStringList{ first });
+    drag();
+    QCOMPARE(storedPoints(first), movedFirst);
+    QVERIFY(!project.wire(last)->points);
+    window->undoStack().undo();
+
+    clickPlace((shared + lastPoints.last()) / 2);
+    QCOMPARE(scene->selectedWireId(), last);
+    QCOMPARE(top(), last);
+    drag();
+    QCOMPARE(storedPoints(last), movedLast);
+    QVERIFY(!project.wire(first)->points);
+}
+
+void TestHandWires::nearerOfPointAndTerminalGetsThePress()
+{
+    showPoints();
+    const QString id = wireBetween(u"supply:L"_s, u"d1:1"_s);
+    const QPointF terminal = scene->terminalPos(u"d1:1"_s);
+    const QPointF dot(terminal.x(), terminal.y() - 6.5);
+    setPoints(id, { dot }, true);
+    zoomIn(terminal);
+    const QGraphicsItem *highlight = sceneItem(scene, u"terminalHighlight"_s);
+
+    const QPointF nearDot = dot + QPointF(0, 2.75);
+    hover(nearDot);
+    QCOMPARE(litWires(), QStringList{ id });
+    QVERIFY(!highlight->isVisible());
+    clickPlace(nearDot);
+    QVERIFY(scene->wireStart().isEmpty());
+    QCOMPARE(scene->selectedWireId(), id);
+
+    const QPointF nearTerminal = terminal - QPointF(0, 2.75);
+    hover(nearTerminal);
+    QCOMPARE(litWires(), QStringList());
+    QVERIFY(highlight->isVisible());
+    clickPlace(nearTerminal);
+    QCOMPARE(scene->wireStart(), u"d1:1"_s);
+}
+
+void TestHandWires::clickSelects()
+{
+    showPoints();
+    const QString byLine = wireBetween(u"d5:2"_s, u"l5:L"_s);
+    const QString byDot = wireBetween(u"d1:2"_s, u"d6:1"_s);
+    const QList<QPointF> points = scene->wirePoints(byLine);
+    clickPlace((points[1] + points[2]) / 2);
+    QCOMPARE(scene->selectedWireId(), byLine);
+    QCOMPARE(scene->selectedItems().size(), 1);
+    clickPlace(scene->wirePoints(byDot).at(1));
+    QCOMPARE(scene->selectedWireId(), byDot);
+    QCOMPARE(scene->selectedItems().size(), 1);
+    QCOMPARE(window->undoStack().count(), 0);
+
+    pressDelete();
+    QVERIFY(!window->project().wire(byDot));
+    QVERIFY(window->project().wire(byLine));
+    checkDots();
+    pressUndo();
+    QVERIFY(window->project().wire(byDot));
+    QCOMPARE(dots().size(), 92);
+    checkDots();
+}
+
+void TestHandWires::drawingIgnoresDots()
+{
+    startDrawing();
+    const QList<Wire> wires = window->project().wires();
+    const QPointF dot = scene->wirePoints(wireBetween(u"d1:2"_s, u"d6:1"_s)).at(1);
+    hover(dot);
+    QCOMPARE(litWires().size(), 1);
+    clickTerminal(From);
+    hover(dot);
+    QCOMPARE(litWires(), QStringList());
+    const QPointF added = snapped(dot);
+    QCOMPARE(added, dot);
+    press(dot);
+    dragTo(dot + QPointF(-27, 0));
+    release(dot + QPointF(-27, 0));
+    QCOMPARE(window->project().wires(), wires);
+    QVERIFY(scene->selectedWireId().isEmpty());
+    QCOMPARE(scene->wireStart(), From);
+    checkDots();
+    clickTerminal(To);
+    QCOMPARE(drawnPoints(), joined({ added }));
+    QVERIFY(drawnPoints().contains(dot));
+    checkDots();
+}
+
+void TestHandWires::openingAProjectShowsItsDots()
+{
+    const QString path
+            = QDir::cleanPath(QDir::current().absoluteFilePath(u"../core/data/v4-house.panel"_s));
+    startDrawing();
+    QVERIFY(!dots().isEmpty());
+    clickTerminal(From);
+    clickPlace(leftOfPanel(0, scene->terminalPos(From).y() + 18));
+    clickMenuAction("fileMenu", "newAction");
+    QVERIFY(window->project().wires().isEmpty());
+    QVERIFY(scene->isHandMode());
+    QVERIFY(scene->wireStart().isEmpty());
+    QVERIFY(dots().isEmpty());
+
+    clickTerminal(u"supply:L"_s);
+    clickPlace(scene->terminalPos(u"supply:L"_s) + QPointF(-27, 27));
+    QCOMPARE(scene->wireStart(), u"supply:L"_s);
+    // Types the path into the dialog once it is there, and never leaves it open.
+    QTimer timer;
+    connect(&timer, &QTimer::timeout, &timer, [&timer, &path] {
+        auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+        if (!dialog)
+            return;
+        timer.stop();
+        auto *edit = dialog->findChild<QLineEdit *>(u"fileNameEdit"_s);
+        if (edit && QTest::qWaitFor([edit] { return edit->hasFocus(); })) {
+            QTest::keyClicks(edit, path);
+            QTest::keyClick(edit, Qt::Key_Return);
+        }
+        if (dialog->isVisible())
+            dialog->close();
+    });
+    timer.start(10);
+    clickMenuAction("fileMenu", "openAction");
+    QCOMPARE(window->filePath(), path);
+    QCOMPARE(window->project().wires().size(), 46);
+    QVERIFY(scene->isHandMode());
+    QVERIFY(scene->wireStart().isEmpty());
+    QVERIFY(preview().isEmpty());
+    QCOMPARE(dots().size(), 164);
+    checkDots();
+    canvas->fitToPanel();
+    QVERIFY(saveScreenshot(*window, u"f20"_s, u"points-house"_s));
+}
+
+void TestHandWires::lockedWiresDontMove()
+{
+    showPoints();
+    LockedWires gate;
+    window->setActionGate(&gate);
+    const QMap<QString, QPolygonF> before = routesByEnds();
+    const QString id = wireBetween(u"d1:2"_s, u"d6:1"_s);
+    const QPointF dot = scene->wirePoints(id).at(1);
+    press(dot);
+    dragTo(dot + QPointF(-45, 0));
+    release(dot + QPointF(-45, 0));
+    QCOMPARE(message(), u"Locked"_s);
+    QVERIFY(routesByEnds() == before);
+    checkDots();
+
+    window->statusBar()->clearMessage();
+    QMenu *menu = menuAt(dot);
+    QVERIFY(menu);
+    clickMenuItem(menu, named<QAction>("removePointAction"));
+    QCOMPARE(message(), u"Locked"_s);
+    QVERIFY(!window->project().wire(id)->points);
+    QCOMPARE(window->undoStack().count(), 0);
+    window->setActionGate(nullptr);
 }
 
 QTEST_MAIN(TestHandWires)

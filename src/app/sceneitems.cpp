@@ -74,6 +74,10 @@ constexpr qreal kFaultMarkSize = 7;
 constexpr qreal kFaultMarkInset = 1; // from the picture's left and bottom edges
 constexpr qreal kBurnMarkSize = 14;  // centred in the picture, clear of the terminals and marks
 constexpr qreal kBurnedOpacity = 0.3;
+constexpr qreal kPointRadius = 3;
+constexpr qreal kPointEdgeWidth = 0.8;
+const QColor kPointColor(0xe6, 0xe8, 0xeb);
+const QColor kPointEdgeColor(0x1c, 0x1e, 0x21);
 constexpr int kDropDuration = 150;  // ms, a tripped handle dropping
 constexpr qreal kHeatRimWidth = 2;  // a device body's dark outline, which the glow covers
 constexpr qreal kHeatGlowReach = 3; // a device's glow above and below its body
@@ -1033,6 +1037,17 @@ WireHeat WireItem::heat() const
     return m_heat;
 }
 
+void WireItem::setLit(bool lit)
+{
+    if (std::exchange(m_lit, lit) != lit)
+        update();
+}
+
+bool WireItem::isLit() const
+{
+    return m_lit;
+}
+
 // The shape is at least as wide as anything painted.
 QRectF WireItem::boundingRect() const
 {
@@ -1057,7 +1072,7 @@ void WireItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidge
         stroke(Theme::overloadedColor(), kWireLaneWidth);
     else if (m_heat == WireHeat::Overheating)
         stroke(Theme::trippedColor(), kWireLaneWidth);
-    if (isSelected()) {
+    if (isSelected() || m_lit) {
         // The white keeps the selection colour apart from an N wire's similar blue.
         const qreal outer = std::min(kWireLaneWidth, core + 2 * kWireSelectionWidth);
         stroke(Theme::selectionColor(), outer);
@@ -1188,4 +1203,36 @@ QRectF WireItem::placeCurrentLabel(const QList<QRectF> &labels, const QList<QRec
     }
     m_currentLabel->setPos(centre);
     return label.translated(centre);
+}
+
+PointItem::PointItem(QString wireId, qsizetype index)
+    : m_wireId(std::move(wireId))
+    , m_index(index)
+{
+    setData(EditorScene::IdKey, QStringLiteral("point"));
+    setAcceptedMouseButtons(Qt::NoButton);
+    setZValue(PointZ);
+}
+
+QString PointItem::wireId() const
+{
+    return m_wireId;
+}
+
+qsizetype PointItem::index() const
+{
+    return m_index;
+}
+
+QRectF PointItem::boundingRect() const
+{
+    return { -kPointRadius, -kPointRadius, 2 * kPointRadius, 2 * kPointRadius };
+}
+
+void PointItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
+{
+    constexpr qreal radius = kPointRadius - kPointEdgeWidth / 2;
+    painter->setPen(QPen(kPointEdgeColor, kPointEdgeWidth));
+    painter->setBrush(kPointColor);
+    painter->drawEllipse(QPointF(), radius, radius);
 }

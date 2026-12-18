@@ -46,6 +46,7 @@
 #include <QTest>
 #include <QTimer>
 #include <QToolBar>
+#include <QToolButton>
 #include <QUndoStack>
 
 #include <algorithm>
@@ -185,6 +186,7 @@ private slots:
     void supplyConditionsEndOnTheirOwn();
     void penBreakWithRelays();
     void newClearsPenBreak();
+    void surgeButtonWithoutText();
 
 private:
     void clickMenuAction(const char *menu, const char *action);
@@ -1356,6 +1358,32 @@ void TestThreePhase::newClearsPenBreak()
     QVERIFY(!window->simulation().isPenBroken());
     QVERIFY(!window->simulation().isBurned(u"l6"_s));
     QCOMPARE(message(), u"L3 has the most connected. Move a line to L2."_s);
+}
+
+// Its name moves to the tooltip where the toolbar has no room for it.
+void TestThreePhase::surgeButtonWithoutText()
+{
+    const QString tip
+            = u"Raises the supply to 350 V for 10 s, as when the neutral breaks in the building."_s;
+    const auto *button = qobject_cast<QToolButton *>(
+            named<QToolBar>("simulationToolBar")->widgetForAction(named<QAction>("surgeAction")));
+    QVERIFY(button);
+    QCOMPARE(button->toolButtonStyle(), Qt::ToolButtonTextBesideIcon);
+    QCOMPARE(button->text(), u"Voltage surge"_s);
+    QCOMPARE(button->toolTip(), tip);
+
+    clickFileAction("newThreePhaseAction");
+    QCOMPARE(button->toolButtonStyle(), Qt::ToolButtonIconOnly);
+    QCOMPARE(button->toolTip(), u"Voltage surge\n"_s + tip);
+    clickMenuAction("languageMenu", "languageAction_ru");
+    QVERIFY2(button->toolTip().startsWith(u"Скачок напряжения\nПоднимает"_s),
+             qPrintable(button->toolTip()));
+
+    clickFileAction("newAction");
+    QCOMPARE(button->toolButtonStyle(), Qt::ToolButtonTextBesideIcon);
+    QVERIFY2(button->toolTip().startsWith(u"Поднимает"_s), qPrintable(button->toolTip()));
+    clickMenuAction("languageMenu", "languageAction_en");
+    QCOMPARE(button->toolTip(), tip);
 }
 
 QTEST_MAIN(TestThreePhase)

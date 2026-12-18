@@ -310,6 +310,8 @@ public:
     // An orange (Overloaded) or red (Overheating) halo under the wire, conductor colour kept.
     void setHeat(WireHeat heat);
     [[nodiscard]] WireHeat heat() const;
+    void setLit(bool lit); // drawn as when selected
+    [[nodiscard]] bool isLit() const;
     // The route's segments, each with the width of a wire's core around it.
     [[nodiscard]] QList<QRectF> cores() const;
     // Puts the label on its route or beside it. Spots rank by how much of labels they cover, then
@@ -337,5 +339,26 @@ private:
     Conductor m_conductor{};
     double m_section = 0;
     WireHeat m_heat{};
+    bool m_lit = false;
     CurrentLabelItem *m_currentLabel;
+};
+
+// A point of a wire while wires are drawn by hand: a dot centred on its position, light with a dark
+// edge in both themes. HandPoints finds the one under the mouse, so it takes no presses itself.
+class PointItem : public QGraphicsItem
+{
+public:
+    static constexpr qreal PointZ = 1.9;     // above wires and their labels
+    static constexpr qreal SelectedZ = 1.95; // a selected wire's
+
+    PointItem(QString wireId, qsizetype index);
+    [[nodiscard]] QString wireId() const;
+    [[nodiscard]] qsizetype index() const; // in EditorScene::wirePoints()
+
+    [[nodiscard]] QRectF boundingRect() const override;
+    void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override;
+
+private:
+    QString m_wireId;
+    qsizetype m_index;
 };

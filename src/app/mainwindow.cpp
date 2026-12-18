@@ -715,8 +715,6 @@ void MainWindow::retranslateUi()
     m_timeLabel->setText(tr("Time"));
     m_pauseAction->setText(tr("Pause"));
     m_surgeAction->setText(tr("Voltage surge"));
-    m_surgeAction->setToolTip(
-            tr("Raises the supply to 350 V for 10 s, as when the neutral breaks in the building."));
     updateSupply();
     m_deleteAction->setText(tr("Delete"));
     m_viewMenu->setTitle(tr("View"));
@@ -778,10 +776,15 @@ void MainWindow::updateSupply()
     m_surgeAction->setChecked(live.isSurging());
 
     m_supplyCurrentsAction->setVisible(m_project->threePhase());
-    // The currents of three phases leave no room for the button's text in a 1280 px window.
+    const QString surgeTip = tr(
+            "Raises the supply to 350 V for 10 s, as when the neutral breaks in the building.");
+    // The currents of three phases leave no room for the button's text in a 1280 px window, so its
+    // tooltip says it.
     qobject_cast<QToolButton *>(m_simulationToolBar->widgetForAction(m_surgeAction))
             ->setToolButtonStyle(m_project->threePhase() ? Qt::ToolButtonIconOnly
                                                          : Qt::ToolButtonTextBesideIcon);
+    m_surgeAction->setToolTip(m_project->threePhase() ? m_surgeAction->text() + u'\n' + surgeTip
+                                                      : surgeTip);
     if (!m_project->threePhase())
         return;
     for (const auto &[conductor, label] : std::as_const(m_supplyCurrents).asKeyValueRange()) {
