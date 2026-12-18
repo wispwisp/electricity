@@ -7,6 +7,7 @@
 #include "app/language.h"
 #include "app/mainwindow.h"
 #include "app/palettewidget.h"
+#include "app/panelprint.h"
 #include "app/sceneitems.h"
 #include "app/settings.h"
 #include "app/theme.h"
@@ -24,6 +25,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
+#include <QDate>
 #include <QDir>
 #include <QFileDialog>
 #include <QGraphicsLineItem>
@@ -38,6 +40,7 @@
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QStatusBar>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
 #include <QToolBar>
@@ -199,6 +202,7 @@ private slots:
     void openingAProjectShowsItsDots();
     void newWiresUnderADeletedSelection();
     void lockedWiresDontMove();
+    void drawsAndCorrectsWiresByHand();
 
 private:
     void freezingAWireMovesNothing(bool house);
@@ -265,6 +269,8 @@ private:
     [[nodiscard]] QMenu *menuAt(QPointF scenePos);
     void pressUndo();
     void pressDelete();
+    // Clicks a File menu action and types the path into the dialog it opens.
+    void chooseFile(const char *action, const QString &path);
     void zoomIn(QPointF scenePos);
 
     const QString From = u"d3:2"_s;
@@ -2002,6 +2008,198 @@ void TestHandWires::lockedWiresDontMove()
     QVERIFY(!window->project().wire(id)->points);
     QCOMPARE(window->undoStack().count(), 0);
     window->setActionGate(nullptr);
+}
+
+void TestHandWires::chooseFile(const char *action, const QString &path)
+{
+    QTimer timer;
+    connect(&timer, &QTimer::timeout, &timer, [&timer, &path] {
+        auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+        if (!dialog)
+            return;
+        timer.stop();
+        auto *edit = dialog->findChild<QLineEdit *>(u"fileNameEdit"_s);
+        if (edit && QTest::qWaitFor([edit] { return edit->hasFocus(); })) {
+            QTest::keyClicks(edit, path);
+            QTest::keyClick(edit, Qt::Key_Return);
+        }
+        if (dialog->isVisible())
+            dialog->close();
+    });
+    timer.start(10);
+    clickMenuAction("fileMenu", action);
+}
+
+// The whole feature as the user meets it, on the tutorial panel and by mouse.
+void TestHandWires::drawsAndCorrectsWiresByHand()
+{
+    addPanel(false);
+    Project &project = window->project();
+    QUndoStack &stack = window->undoStack();
+    const auto checkRoutes = [this, &project] {
+        for (const Wire &wire : project.wires()) {
+            const QPolygonF route = wireItem(wire.id)->route();
+            QVERIFY2(orthogonal(route), qPrintable(wire.id));
+            QCOMPARE(route.first(), scene->terminalPos(wire.from));
+            QCOMPARE(route.last(), scene->terminalPos(wire.to));
+        }
+    };
+    checkRoutes();
+    QList<QList<Wire>> wiresAfter{ project.wires() };
+    QList<QMap<QString, QPolygonF>> routesAfter{ routesByEnds() };
+    const auto remember = [&] {
+        wiresAfter << project.wires();
+        routesAfter << routesByEnds();
+        checkRoutes();
+        checkDots();
+    };
+
+    clickToolButton("handAction");
+    QVERIFY(scene->isHandMode());
+    checkDots();
+    QVERIFY(saveScreenshot(*window, u"f20-scenario"_s, u"regime"_s));
+
+    // Delete the wire From-To through the menu of one of its points, and draw it anew.
+    const QString old = wireBetween(From, To);
+    QMenu *menu = menuAt(scene->wirePoints(old).at(1));
+    QVERIFY(menu);
+    QCOMPARE(scene->selectedWireId(), old);
+    clickMenuItem(menu, named<QAction>("deleteAction"));
+    QVERIFY(wireBetween(From, To).isEmpty());
+    remember();
+
+    const QPointF start = scene->terminalPos(From);
+    const QPointF end = scene->terminalPos(To);
+    const QPointF first = leftOfPanel(0, start.y() + 18);
+    const QPointF second = leftOfPanel(0, (start.y() + end.y()) / 2);
+    const QPointF third = leftOfPanel(0, end.y() - 18);
+    clickTerminal(From);
+    const QPointF firstPoint = snapped(first);
+    clickPlace(first);
+    const QPointF secondPoint = snapped(second, { firstPoint });
+    clickPlace(second);
+    const QPointF thirdPoint = snapped(third, { firstPoint, secondPoint });
+    clickPlace(third);
+    clickTerminal(To);
+    const QString drawn = wireBetween(From, To);
+    QVERIFY(!drawn.isEmpty());
+    QCOMPARE(drawnPoints(), joined({ firstPoint, secondPoint, thirdPoint }));
+    for (const QPointF &point : { firstPoint, secondPoint, thirdPoint })
+        QVERIFY(drawnPoints().contains(point));
+    QVERIFY(!project.wire(drawn)->startedAutomatic);
+    remember();
+    QVERIFY(saveScreenshot(*window, u"f20-scenario"_s, u"drawn"_s));
+
+    // Drag a turn of an automatic wire.
+    const QString turned = wireBetween(u"d1:2"_s, u"d6:1"_s);
+    const QMap<QString, QPolygonF> beforeDrag = routesByEnds();
+    const QList<QPointF> turns = scene->wirePoints(turned);
+    const QPointF by(-27, 18);
+    const QList<QPointF> afterDrag = dragged(turned, 1, by);
+    press(turns[1]);
+    dragTo(turns[1] + by);
+    release(turns[1] + by);
+    QCOMPARE(storedPoints(turned), afterDrag);
+    QVERIFY(project.wire(turned)->startedAutomatic);
+    QVERIFY(differing(beforeDrag, routesByEnds(), endsKey(*project.wire(turned))) <= 3);
+    remember();
+    QVERIFY(saveScreenshot(*window, u"f20-scenario"_s, u"dragged"_s));
+
+    // Remove a point of another automatic wire.
+    QString shortened;
+    QList<QPointF> afterRemoval;
+    for (const Wire &wire : project.wires()) {
+        const QList<QPointF> points = scene->wirePoints(wire.id);
+        const auto [from, to] = scene->handEnds(wire.from, wire.to);
+        if (wire.points || points.size() < 4)
+            continue;
+        const auto without = withoutPoint(from, points, to, 1);
+        if (without && wire.id != turned) {
+            shortened = wire.id;
+            afterRemoval = *without;
+            break;
+        }
+    }
+    QVERIFY(!shortened.isEmpty());
+    menu = menuAt(scene->wirePoints(shortened).at(1));
+    QVERIFY(menu);
+    QCOMPARE(scene->selectedWireId(), shortened);
+    clickMenuItem(menu, named<QAction>("removePointAction"));
+    QCOMPARE(storedPoints(shortened), afterRemoval);
+    remember();
+
+    // Add a point to a wire and pull it into a step.
+    const QString stepped = wireBetween(u"d5:2"_s, u"l5:L"_s);
+    const QList<QPointF> line = scene->wirePoints(stepped);
+    const QPointF middle = (line[1] + line[2]) / 2;
+    menu = menuAt(middle);
+    QVERIFY(menu);
+    QCOMPARE(scene->selectedWireId(), stepped);
+    clickMenuItem(menu, named<QAction>("addPointAction"));
+    const QList<QPointF> added = storedPoints(stepped);
+    QCOMPARE(added.size(), line.size() + 1);
+    remember();
+    const QPointF pull(27, 0);
+    const QList<QPointF> step = dragged(stepped, 2, pull);
+    press(added[2]);
+    dragTo(added[2] + pull);
+    release(added[2] + pull);
+    QCOMPARE(storedPoints(stepped), step);
+    remember();
+    QCOMPARE(stack.count(), 6);
+    QVERIFY(saveScreenshot(*window, u"f20-scenario"_s, u"corrected"_s));
+
+    // Undo all of it, then redo all of it.
+    for (qsizetype i = stack.count(); i > 0; --i) {
+        stack.undo();
+        QCOMPARE(project.wires(), wiresAfter[i - 1]);
+        QVERIFY(routesByEnds() == routesAfter[i - 1]);
+        checkDots();
+    }
+    for (qsizetype i = 1; i <= wiresAfter.size() - 1; ++i) {
+        stack.redo();
+        QCOMPARE(project.wires(), wiresAfter[i]);
+        QVERIFY(routesByEnds() == routesAfter[i]);
+        checkDots();
+    }
+
+    // Leaving the regime hides the dots; the printout never had any.
+    clickToolButton("handAction");
+    QVERIFY(!scene->isHandMode());
+    QVERIFY(dots().isEmpty());
+    QCOMPARE(routesByEnds(), routesAfter.last());
+    QVERIFY(saveScreenshot(*window, u"f20-scenario"_s, u"left"_s));
+    QTemporaryDir folder;
+    QVERIFY(folder.isValid());
+    PanelPrint print(project, u"Flat 12"_s, QDate(2026, 12, 18));
+    const QString png = folder.filePath(u"printout.png"_s);
+    QCOMPARE(print.writePng(png), QString());
+    QImage page(png);
+    QVERIFY(!page.isNull());
+    QVERIFY(saveScreenshot(QPixmap::fromImage(page), u"f20"_s, u"printout"_s));
+
+    // Moving a device by a module keeps every wire on its terminals.
+    mouseDrag(canvas->viewport(), viewportPoint(canvas, scene->slotRect(0, 8, 1).center()),
+              viewportPoint(canvas, scene->slotRect(0, 9, 1).center()));
+    QCOMPARE(project.device(u"d5"_s)->module, 9);
+    QCOMPARE(stack.count(), 7);
+    checkRoutes();
+    QVERIFY(saveScreenshot(*window, u"f20-scenario"_s, u"device-moved"_s));
+
+    // Save, start anew and open: every wire is where it was.
+    const QString path = folder.filePath(u"hand.panel"_s);
+    const QList<Wire> wires = project.wires();
+    const QMap<QString, QPolygonF> routes = routesByEnds();
+    chooseFile("saveAsAction", path);
+    QCOMPARE(window->filePath(), path);
+    clickMenuAction("fileMenu", "newAction");
+    QVERIFY(window->project().wires().isEmpty());
+    chooseFile("openAction", path);
+    QCOMPARE(window->filePath(), path);
+    QCOMPARE(window->project().wires(), wires);
+    QVERIFY(routesByEnds() == routes);
+    checkRoutes();
+    QVERIFY(saveScreenshot(*window, u"f20-scenario"_s, u"reopened"_s));
 }
 
 QTEST_MAIN(TestHandWires)

@@ -34,6 +34,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F17 | Three-phase panels | ☑ |
 | F18 | Release: About, licenses, packaging | ☑ |
 | F19 | Clearer wire routes | ☑ |
+| F20 | Drawing wires by hand | ☑ |
 
 ---
 
@@ -428,3 +429,15 @@ keep their own lanes, run outside the enclosure where that is clearer, and
 give the same picture whatever order they were drawn in.
 
 **Scenario test:** `tst_routing`.
+
+## F20. Drawing wires by hand
+
+Added 2026-12-18 after F19. Design:
+[docs/superpowers/specs/2026-12-18-f20-drawing-wires-by-hand-design.md](superpowers/specs/2026-12-18-f20-drawing-wires-by-hand-design.md);
+decisions in [0044](adr/0044-wires-drawn-by-hand.md).
+
+**Goal:** the user draws a wire point by point in a "Draw by hand" regime and
+moves, removes or adds the points of any wire; automatic wires make way and
+only those in the way move.
+
+**Scenario test:** `tst_handwires::drawsAndCorrectsWiresByHand`.

@@ -520,7 +520,7 @@ void TestWires::enclosureCarriesPointsOfBarAndLoadWires()
 
     QVERIFY(project.setEnclosure(after));
     const QList<QPointF> expected{ { 40, yAfter }, { 80, yAfter } };
-    QCOMPARE(*project.wire(id)->points, expected);
+    QCOMPARE(project.wire(id)->points.value_or(QList<QPointF>()), expected);
     QCOMPARE(project.handPoints().value(id), expected);
 }
 
