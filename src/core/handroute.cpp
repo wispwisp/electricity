@@ -44,10 +44,10 @@ Vertices vertices(const QList<QPointF> &points)
     return result;
 }
 
-QList<QPointF> pointsOf(const Vertices &vertices)
+QList<QPointF> pointsOf(const Vertices &list)
 {
     QList<QPointF> result;
-    for (const Vertex &vertex : vertices)
+    for (const Vertex &vertex : list)
         result.append(vertex.point);
     return result;
 }
@@ -307,6 +307,7 @@ QList<QPointF> followedPoints(const HandEnd &from, const QList<QPointF> &points,
 QList<QPointF> movedPoint(const HandEnd &from, const QList<QPointF> &points, const HandEnd &to,
                           qsizetype index, QPointF target)
 {
+    Q_ASSERT(index >= 0 && index < points.size());
     Drag drag{ points, straightPoints(points), from, to, vertices(points), {}, {} };
     // The coordinate shared along the line that leads to the point.
     const Axis inShared = index == 0 || points[index - 1].x() == points[index].x() ? X : Y;
@@ -350,6 +351,7 @@ QList<QPointF> movedPoint(const HandEnd &from, const QList<QPointF> &points, con
 std::optional<QList<QPointF>> withoutPoint(const HandEnd &from, const QList<QPointF> &points,
                                            const HandEnd &to, qsizetype index)
 {
+    Q_ASSERT(index >= 0 && index < points.size());
     const QList<bool> straight = straightPoints(points);
     if (straight[index]) {
         QList<QPointF> result = points;
@@ -423,11 +425,11 @@ QPointF snappedPoint(QPointF p, const QList<QPointF> &level, double laneX)
     QPointF result = p;
     for (const Axis axis : { X, Y }) {
         std::optional<double> nearest;
-        for (const QPointF &other : level) {
-            const double distance = std::abs(coordinate(other, axis) - coordinate(p, axis));
+        for (const QPointF &levelPoint : level) {
+            const double distance = std::abs(coordinate(levelPoint, axis) - coordinate(p, axis));
             if (distance <= Reach
                 && (!nearest || distance < std::abs(*nearest - coordinate(p, axis))))
-                nearest = coordinate(other, axis);
+                nearest = coordinate(levelPoint, axis);
         }
         setCoordinate(result, axis,
                       nearest ? *nearest : nearestLane(coordinate(p, axis), axis == X ? laneX : 0));
