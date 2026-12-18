@@ -49,11 +49,13 @@ router still links only Qt Core ([0006](0006-core-and-app-layering.md)).
 
 ## Rejected alternatives
 
-- **Cables** (several wires drawn as one) — the owner declined.
+- **Cables** (a load's wires bundled as one) — the owner rejected it: every
+  wire keeps its own path and can be traced alone.
 - **Keeping drawn wires in place** and routing only new ones — the owner
   chose a relayout on every change.
-- **Corridors first**, then wires inside them — more machinery, and the grid
-  search with costs gave the same lanes.
+- **Corridors first** (choose each wire's corridors, then order wires within
+  them) — loads can stand anywhere on the canvas, so the corridors are
+  irregular, and it is much more code.
 - **A hard gap rule** — see above.
 
 ## Consequences
