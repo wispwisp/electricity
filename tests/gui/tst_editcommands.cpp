@@ -38,6 +38,8 @@ private slots:
     void removeRestoresDeviceAndDesignations();
     void updateUndoRestoresPositionAndParameters();
     void setEnclosureUndo();
+    void setEnclosureUndoRestoresPoints_data();
+    void setEnclosureUndoRestoresPoints();
     void setSupplyUndoRedo();
     void addWireUndoRedoKeepsId();
     void removeWireRestoresIdAndOrder();
@@ -153,6 +155,57 @@ void TestEditCommands::setEnclosureUndo()
 
     stack.redo();
     QCOMPARE(project.enclosure().id, u"enclosure-24"_s);
+}
+
+void TestEditCommands::setEnclosureUndoRestoresPoints_data()
+{
+    QTest::addColumn<QString>("before");
+    QTest::addColumn<QString>("after");
+    QTest::addColumn<double>("lampY");
+    QTest::addColumn<QList<double>>("ys"); // of the bar wire, the load wire and the jumper
+    QTest::newRow("grow") << u"enclosure-12"_s << u"enclosure-24"_s << 270.0
+                          << QList<double>{ 216, 144, 216 };
+    QTest::newRow("grow, load wire below the bars")
+            << u"enclosure-12"_s << u"enclosure-24"_s << 270.0 << QList<double>{ 216, 216, 144 };
+    QTest::newRow("shrink") << u"enclosure-24"_s << u"enclosure-12"_s << 396.0
+                            << QList<double>{ 342, 270, 270 };
+    QTest::newRow("shrink, wires to move a lane multiple")
+            << u"enclosure-24"_s << u"enclosure-12"_s << 396.0 << QList<double>{ 270, 342, 342 };
+}
+
+void TestEditCommands::setEnclosureUndoRestoresPoints()
+{
+    QFETCH(QString, before);
+    QFETCH(QString, after);
+    QFETCH(double, lampY);
+    QFETCH(QList<double>, ys);
+
+    Project project(embeddedCatalog());
+    QVERIFY(project.setEnclosure(before));
+    QCOMPARE(project.addDevice(preset("breaker-1p-c10", 0, 0)), u"d1"_s);
+    QCOMPARE(project.addDevice(preset("breaker-1p-c10", 0, 1)), u"d2"_s);
+    PlacedLoad lamp = loadOf("ceiling-lamp", { 0, lampY });
+    lamp.id = u"l1"_s;
+    QCOMPARE(project.addLoad(lamp), u"l1"_s);
+    const QList<QStringList> ends{ { u"pebar:1"_s, u"l1:PE"_s },
+                                   { u"d1:2"_s, u"l1:L"_s },
+                                   { u"d1:2"_s, u"d2:2"_s } };
+    for (qsizetype i = 0; i < ends.size(); ++i) {
+        Wire w{ {}, ends[i][0], ends[i][1], 2.5, project.conductorFor(ends[i][0], ends[i][1]) };
+        w.points = QList<QPointF>{ { 40, ys[i] }, { 80, ys[i] } };
+        QVERIFY(!project.addWire(w).isEmpty());
+    }
+    const QList<Wire> start = project.wires();
+
+    QUndoStack stack;
+    stack.push(new SetEnclosureCommand(project, after));
+    const QList<Wire> changed = project.wires();
+    QVERIFY(changed != start);
+
+    stack.undo();
+    QCOMPARE(project.wires(), start);
+    stack.redo();
+    QCOMPARE(project.wires(), changed);
 }
 
 void TestEditCommands::setSupplyUndoRedo()

@@ -117,6 +117,8 @@ private slots:
     void relayIsNeverSavedOn();
     void roundTripKeepsRelaySettings();
     void roundTripsThreePhase();
+    void roundTripKeepsHandDrawnPoints();
+    void opensVersion4Fixture();
 };
 
 // The appliance comes before its socket in loads().
@@ -165,7 +167,7 @@ void TestProjectFile::writesCurrentVersionFormat()
     const QJsonObject o = QJsonDocument::fromJson(writeProject(source, on)).object();
 
     QCOMPARE(o["format"].toString(), u"electricity-panel"_s);
-    QCOMPARE(o["version"].toInt(), 4);
+    QCOMPARE(o["version"].toInt(), 5);
     QCOMPARE(o["supply"].toObject()["type"].toString(), u"supply-1p"_s);
     QCOMPARE(o["enclosures"].toArray().size(), 1);
     QVERIFY(!o.contains(u"view"_s));
@@ -228,7 +230,7 @@ void TestProjectFile::refuses_data()
     row("no version", top(u"version"_s, gone), S::NotPanelFile, "version");
     row("version 0", top(u"version"_s, 0), S::NotPanelFile, "version");
     row("version 1.5", top(u"version"_s, 1.5), S::NotPanelFile, "version");
-    row("newer", top(u"version"_s, 5), S::NewerVersion, "version");
+    row("newer", top(u"version"_s, 6), S::NewerVersion, "version");
     const QJsonObject bar{
         { "id", "b1" }, { "type", "comb-1p" }, { "row", 0 }, { "module", 0 }, { "modules", 2 }
     };
@@ -308,6 +310,33 @@ void TestProjectFile::refuses_data()
     row("aluminium on 1.5 mm2", changed([](QJsonObject &o) {
             setField(o, u"wires"_s, 0, u"section"_s, 1.5);
             setField(o, u"wires"_s, 0, u"material"_s, u"aluminium"_s);
+        }),
+        S::Refused, "wires[0]");
+    const auto point = [](const QJsonValue &x) { return QJsonArray{ x, 2 }; };
+    row("points as text", field(u"wires"_s, 0, u"points"_s, u"x"_s), S::Refused, "wires[0]");
+    row("point of one number", field(u"wires"_s, 0, u"points"_s, QJsonArray{ QJsonArray{ 1 } }),
+        S::Refused, "wires[0]");
+    row("point with text", field(u"wires"_s, 0, u"points"_s, QJsonArray{ QJsonArray{ 1, "2" } }),
+        S::Refused, "wires[0]");
+    row("point of three numbers",
+        field(u"wires"_s, 0, u"points"_s, QJsonArray{ QJsonArray{ 1, 2, 3 } }), S::Refused,
+        "wires[0]");
+    row("501 points",
+        field(u"wires"_s, 0, u"points"_s,
+              [&] {
+                  QJsonArray points;
+                  for (int i = 0; i <= MaxWirePoints; ++i)
+                      points.append(point(1));
+                  return points;
+              }()),
+        S::Refused, "wires[0]");
+    row("point beyond 10000", field(u"wires"_s, 0, u"points"_s, QJsonArray{ point(10001) }),
+        S::Refused, "wires[0]");
+    row("started automatic without points", field(u"wires"_s, 0, u"startedAutomatic"_s, true),
+        S::Refused, "wires[0]");
+    row("started automatic as text", changed([&](QJsonObject &o) {
+            setField(o, u"wires"_s, 0, u"points"_s, QJsonArray{ point(1) });
+            setField(o, u"wires"_s, 0, u"startedAutomatic"_s, u"yes"_s);
         }),
         S::Refused, "wires[0]");
     row("wire ampacity as text", field(u"wires"_s, 0, u"ampacity"_s, u"x"_s), S::Refused,
@@ -566,7 +595,7 @@ void TestProjectFile::opensVersion2Unchanged()
     QCOMPARE(project.loads().size(), 10);
     QCOMPARE(project.wires().size(), 27);
     const QJsonObject o = QJsonDocument::fromJson(writeProject(project, {})).object();
-    QCOMPARE(o["version"].toInt(), 4);
+    QCOMPARE(o["version"].toInt(), 5);
     QVERIFY(o["busbars"].toArray().isEmpty());
 }
 
@@ -660,7 +689,7 @@ void TestProjectFile::roundTripsThreePhase()
 
     const QByteArray data = writeProject(source, {});
     const QJsonObject o = QJsonDocument::fromJson(data).object();
-    QCOMPARE(o["version"].toInt(), 4);
+    QCOMPARE(o["version"].toInt(), 5);
     QCOMPARE(o["wires"].toArray()[2].toObject()["conductor"].toString(), u"L3"_s);
 
     Project copy(embeddedCatalog());
@@ -669,6 +698,61 @@ void TestProjectFile::roundTripsThreePhase()
     QCOMPARE(copy.supplySettings(), source.supplySettings());
     compareModels(source, copy);
     QCOMPARE(copy.wires()[1].conductor, Conductor::L2);
+}
+
+void TestProjectFile::roundTripKeepsHandDrawnPoints()
+{
+    Project source(embeddedCatalog());
+    QVERIFY(source.setEnclosure(u"enclosure-24"_s));
+    for (int i = 0; i < 3; ++i) {
+        const QString device = source.addDevice(preset("breaker-1p-c16", 0, i));
+        const QString lamp = source.addLoad(load("ceiling-lamp", { 200.0 * i, 500 }));
+        QVERIFY(!device.isEmpty() && !lamp.isEmpty());
+        Wire w;
+        w.from = device + u":2"_s;
+        w.to = terminalId(lamp, u"L"_s);
+        w.section = 1.5;
+        w.length = 5;
+        if (i > 0)
+            w.points = QList<QPointF>();
+        if (i == 2) {
+            w.points = QList<QPointF>{ { 40.5, 144 }, { 80, 144 }, { 80, 162.5 } };
+            w.startedAutomatic = true;
+        }
+        QVERIFY(!source.addWire(w).isEmpty());
+    }
+
+    const QByteArray data = writeProject(source, {});
+    const QJsonArray wires = QJsonDocument::fromJson(data).object()["wires"].toArray();
+    const QJsonObject first = wires[0].toObject();
+    QVERIFY(!first.contains(u"points"_s));
+    QVERIFY(!first.contains(u"startedAutomatic"_s));
+    QCOMPARE(wires[1].toObject()["points"].toArray(), QJsonArray());
+    QVERIFY(wires[1].toObject().contains(u"points"_s));
+    QVERIFY(!wires[1].toObject().contains(u"startedAutomatic"_s));
+    QCOMPARE(wires[2].toObject()["points"].toArray().size(), 3);
+    QVERIFY(wires[2].toObject()["startedAutomatic"].toBool());
+
+    Project copy(embeddedCatalog());
+    QCOMPARE(readProject(data, copy).status, OpenResult::Status::Opened);
+    compareModels(source, copy);
+}
+
+void TestProjectFile::opensVersion4Fixture()
+{
+    Project project(embeddedCatalog());
+    const OpenResult r = openProject(TEST_DATA_DIR "/v4-house.panel"_L1, project);
+    QCOMPARE(r.status, OpenResult::Status::Opened);
+    QCOMPARE(project.wires().size(), 46);
+    for (const Wire &w : project.wires()) {
+        QVERIFY(!w.points);
+        QVERIFY(!w.startedAutomatic);
+    }
+    QJsonObject expected
+            = QJsonDocument::fromJson(readAll(TEST_DATA_DIR "/v4-house.panel"_L1)).object();
+    QCOMPARE(expected["version"].toInt(), 4);
+    expected["version"] = 5;
+    QCOMPARE(QJsonDocument::fromJson(writeProject(project, r.on)).object(), expected);
 }
 
 void TestProjectFile::roundTripKeepsRelaySettings()

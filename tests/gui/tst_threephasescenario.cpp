@@ -901,7 +901,7 @@ void TestThreePhaseScenario::files()
     const QStringList on = window->simulation().switchedOn();
     const QString path = folder->filePath(u"saved.panel"_s);
     QVERIFY(chooseFile("saveAsAction", "saveDialog", path));
-    QCOMPARE(QJsonDocument::fromJson(readAll(path)).object()[u"version"_s].toInt(), 4);
+    QCOMPARE(QJsonDocument::fromJson(readAll(path)).object()[u"version"_s].toInt(), 5);
     clickMenuAction("fileMenu", "newAction");
     const Project &project = window->project();
     QVERIFY(!project.threePhase());
@@ -918,7 +918,7 @@ void TestThreePhaseScenario::files()
     QCOMPARE(window->simulation().switchedOn(), on);
     QVERIFY(screenshot(u"10-reopened"_s));
 
-    // Each older file, as a copy, opened and saved: version 4 with everything it said.
+    // Each older file, as a copy, opened and saved: version 5 with everything it said.
     for (const QString &name :
          { u"v1-tutorial.panel"_s, u"v2-engineering.panel"_s, u"v3-busbars.panel"_s }) {
         const QString copy = folder->filePath(name);
@@ -931,7 +931,7 @@ void TestThreePhaseScenario::files()
         QVERIFY(screenshot(u"10-older-"_s + name.first(2)));
         clickMenuAction("fileMenu", "saveAction");
         const QJsonObject newer = QJsonDocument::fromJson(readAll(copy)).object();
-        QCOMPARE(newer[u"version"_s].toInt(), 4);
+        QCOMPARE(newer[u"version"_s].toInt(), 5);
         QCOMPARE(older.take(u"version"_s).toInt(), name[1].digitValue());
         QVERIFY2(keeps(older, newer), qPrintable(name));
     }

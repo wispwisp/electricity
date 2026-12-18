@@ -109,6 +109,11 @@ const std::vector<Upgrade> UpgradeSteps{ [](const QJsonObject &root) {
                                              QJsonObject upgraded = root;
                                              upgraded[u"version"_s] = 4;
                                              return upgraded;
+                                         },
+                                         [](const QJsonObject &root) {
+                                             QJsonObject upgraded = root;
+                                             upgraded[u"version"_s] = 5;
+                                             return upgraded;
                                          } };
 
 std::optional<Problem> readDevices(const QJsonObject &root, Project &project)
@@ -201,6 +206,29 @@ std::optional<Problem> readLoads(const QJsonObject &root, Project &project)
     return std::nullopt;
 }
 
+// Without "points" the wire is automatic. Their number and size are checked with the wire.
+bool readPoints(const QJsonObject &o, Wire &w)
+{
+    if (o.contains(u"startedAutomatic"_s)) {
+        if (!o[u"startedAutomatic"_s].isBool())
+            return false;
+        w.startedAutomatic = o[u"startedAutomatic"_s].toBool();
+    }
+    if (!o.contains(u"points"_s))
+        return true;
+    if (!o[u"points"_s].isArray())
+        return false;
+    QList<QPointF> points;
+    for (const auto &item : o[u"points"_s].toArray()) {
+        const QJsonArray pair = item.toArray();
+        if (!item.isArray() || pair.size() != 2 || !pair[0].isDouble() || !pair[1].isDouble())
+            return false;
+        points.append({ pair[0].toDouble(), pair[1].toDouble() });
+    }
+    w.points = points;
+    return true;
+}
+
 std::optional<Problem> readWires(const QJsonObject &root, Project &project)
 {
     if (!root[u"wires"_s].isArray())
@@ -242,6 +270,8 @@ std::optional<Problem> readWires(const QJsonObject &root, Project &project)
             return refused(where, u"unknown material"_s);
         if (!readOptionalNumber(o, u"ampacity"_s, w.ampacity)
             || !readOptionalNumber(o, u"timeConstant"_s, w.timeConstant))
+            return refused(where, u"missing or malformed field"_s);
+        if (!readPoints(o, w))
             return refused(where, u"missing or malformed field"_s);
         if (project.addWire(w).isEmpty())
             return refused(where, u"wire is not valid here"_s);
@@ -410,6 +440,14 @@ QByteArray writeProject(const Project &project, const QStringList &on)
             o["material"] = u"aluminium"_s;
         writeOptional(o, "ampacity", w.ampacity);
         writeOptional(o, "timeConstant", w.timeConstant);
+        if (w.points) {
+            QJsonArray points;
+            for (const QPointF &p : *w.points)
+                points.append(QJsonArray{ p.x(), p.y() });
+            o["points"] = points;
+        }
+        if (w.startedAutomatic)
+            o["startedAutomatic"] = true;
         wires.append(o);
     }
     QJsonObject supply{ { "type", project.supply().id } };

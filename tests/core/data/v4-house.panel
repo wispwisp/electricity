@@ -1,0 +1,604 @@
+{
+    "busbars": [
+    ],
+    "devices": [
+        {
+            "id": "d1",
+            "module": 0,
+            "on": true,
+            "parameters": {
+                "curve": "C",
+                "ratedCurrent": 25
+            },
+            "poles": "3P",
+            "row": 0,
+            "type": "breaker"
+        },
+        {
+            "id": "d2",
+            "module": 3,
+            "parameters": {
+                "ratedCurrent": 63
+            },
+            "poles": "1P+N",
+            "row": 0,
+            "type": "voltage-relay"
+        },
+        {
+            "id": "d3",
+            "module": 5,
+            "parameters": {
+                "ratedCurrent": 63
+            },
+            "poles": "1P+N",
+            "row": 0,
+            "type": "voltage-relay"
+        },
+        {
+            "id": "d4",
+            "module": 7,
+            "parameters": {
+                "ratedCurrent": 63
+            },
+            "poles": "1P+N",
+            "row": 0,
+            "type": "voltage-relay"
+        },
+        {
+            "id": "d5",
+            "module": 0,
+            "on": true,
+            "parameters": {
+                "ratedCurrent": 40,
+                "rcdType": "A",
+                "residualCurrent": 30
+            },
+            "poles": "4P",
+            "row": 1,
+            "type": "rcd"
+        },
+        {
+            "id": "d6",
+            "module": 4,
+            "on": true,
+            "parameters": {
+                "curve": "C",
+                "ratedCurrent": 16
+            },
+            "poles": "3P",
+            "row": 1,
+            "type": "breaker"
+        },
+        {
+            "id": "d7",
+            "module": 7,
+            "on": true,
+            "parameters": {
+                "curve": "C",
+                "ratedCurrent": 10
+            },
+            "poles": "1P",
+            "row": 1,
+            "type": "breaker"
+        },
+        {
+            "id": "d8",
+            "module": 8,
+            "on": true,
+            "parameters": {
+                "curve": "C",
+                "ratedCurrent": 16
+            },
+            "poles": "1P",
+            "row": 1,
+            "type": "breaker"
+        },
+        {
+            "id": "d9",
+            "module": 9,
+            "on": true,
+            "parameters": {
+                "curve": "C",
+                "ratedCurrent": 16
+            },
+            "poles": "1P",
+            "row": 1,
+            "type": "breaker"
+        },
+        {
+            "id": "d10",
+            "module": 10,
+            "on": true,
+            "parameters": {
+                "curve": "C",
+                "ratedCurrent": 16
+            },
+            "poles": "1P",
+            "row": 1,
+            "type": "breaker"
+        },
+        {
+            "id": "d11",
+            "module": 11,
+            "on": true,
+            "parameters": {
+                "curve": "C",
+                "ratedCurrent": 16
+            },
+            "poles": "1P",
+            "row": 1,
+            "type": "breaker"
+        }
+    ],
+    "enclosures": [
+        {
+            "type": "enclosure-24"
+        }
+    ],
+    "format": "electricity-panel",
+    "loads": [
+        {
+            "id": "l1",
+            "power": 10,
+            "type": "ceiling-lamp",
+            "x": 0,
+            "y": 394
+        },
+        {
+            "id": "l2",
+            "power": 10,
+            "type": "ceiling-lamp",
+            "x": 45,
+            "y": 394
+        },
+        {
+            "id": "l3",
+            "power": 0,
+            "type": "socket",
+            "x": 94.5,
+            "y": 394
+        },
+        {
+            "id": "l4",
+            "on": true,
+            "place": 1,
+            "power": 2000,
+            "socket": "l3",
+            "type": "kettle",
+            "x": 0,
+            "y": 394
+        },
+        {
+            "id": "l5",
+            "power": 0,
+            "type": "socket",
+            "x": 175.5,
+            "y": 394
+        },
+        {
+            "id": "l6",
+            "on": true,
+            "place": 1,
+            "power": 120,
+            "socket": "l5",
+            "type": "tv",
+            "x": 0,
+            "y": 394
+        },
+        {
+            "id": "l7",
+            "power": 0,
+            "type": "socket",
+            "x": 256.5,
+            "y": 394
+        },
+        {
+            "id": "l8",
+            "on": true,
+            "place": 1,
+            "power": 2000,
+            "socket": "l7",
+            "type": "kettle",
+            "x": 0,
+            "y": 394
+        },
+        {
+            "id": "l9",
+            "on": true,
+            "place": 2,
+            "power": 2000,
+            "socket": "l7",
+            "type": "heater",
+            "x": 0,
+            "y": 394
+        },
+        {
+            "id": "l10",
+            "power": 0,
+            "type": "socket",
+            "x": 337.5,
+            "y": 394
+        },
+        {
+            "id": "l11",
+            "power": 7000,
+            "type": "cooktop-3p",
+            "x": 418.5,
+            "y": 394
+        }
+    ],
+    "supply": {
+        "type": "supply-3p"
+    },
+    "version": 4,
+    "wires": [
+        {
+            "conductor": "L1",
+            "from": "supply:L1",
+            "id": "w1",
+            "length": 0.3,
+            "section": 6,
+            "to": "d1:1"
+        },
+        {
+            "conductor": "L2",
+            "from": "supply:L2",
+            "id": "w2",
+            "length": 0.3,
+            "section": 6,
+            "to": "d1:3"
+        },
+        {
+            "conductor": "L3",
+            "from": "supply:L3",
+            "id": "w3",
+            "length": 0.3,
+            "section": 6,
+            "to": "d1:5"
+        },
+        {
+            "conductor": "N",
+            "from": "supply:N",
+            "id": "w4",
+            "length": 0.3,
+            "section": 6,
+            "to": "d2:N1"
+        },
+        {
+            "conductor": "N",
+            "from": "d2:N1",
+            "id": "w5",
+            "length": 0.3,
+            "section": 6,
+            "to": "d3:N1"
+        },
+        {
+            "conductor": "N",
+            "from": "d3:N1",
+            "id": "w6",
+            "length": 0.3,
+            "section": 6,
+            "to": "d4:N1"
+        },
+        {
+            "conductor": "L1",
+            "from": "d1:2",
+            "id": "w7",
+            "length": 0.3,
+            "section": 6,
+            "to": "d2:1"
+        },
+        {
+            "conductor": "L2",
+            "from": "d1:4",
+            "id": "w8",
+            "length": 0.3,
+            "section": 6,
+            "to": "d3:1"
+        },
+        {
+            "conductor": "L3",
+            "from": "d1:6",
+            "id": "w9",
+            "length": 0.3,
+            "section": 6,
+            "to": "d4:1"
+        },
+        {
+            "conductor": "L1",
+            "from": "d2:2",
+            "id": "w10",
+            "length": 0.3,
+            "section": 6,
+            "to": "d5:1"
+        },
+        {
+            "conductor": "L2",
+            "from": "d3:2",
+            "id": "w11",
+            "length": 0.3,
+            "section": 6,
+            "to": "d5:3"
+        },
+        {
+            "conductor": "L3",
+            "from": "d4:2",
+            "id": "w12",
+            "length": 0.3,
+            "section": 6,
+            "to": "d5:5"
+        },
+        {
+            "conductor": "N",
+            "from": "d4:N2",
+            "id": "w13",
+            "length": 0.3,
+            "section": 6,
+            "to": "d5:N1"
+        },
+        {
+            "conductor": "L1",
+            "from": "d5:2",
+            "id": "w14",
+            "length": 0.3,
+            "section": 6,
+            "to": "d6:1"
+        },
+        {
+            "conductor": "L1",
+            "from": "d6:1",
+            "id": "w15",
+            "length": 0.3,
+            "section": 6,
+            "to": "d7:1"
+        },
+        {
+            "conductor": "L1",
+            "from": "d7:1",
+            "id": "w16",
+            "length": 0.3,
+            "section": 6,
+            "to": "d8:1"
+        },
+        {
+            "conductor": "L2",
+            "from": "d5:4",
+            "id": "w17",
+            "length": 0.3,
+            "section": 6,
+            "to": "d6:3"
+        },
+        {
+            "conductor": "L2",
+            "from": "d6:3",
+            "id": "w18",
+            "length": 0.3,
+            "section": 6,
+            "to": "d9:1"
+        },
+        {
+            "conductor": "L2",
+            "from": "d9:1",
+            "id": "w19",
+            "length": 0.3,
+            "section": 6,
+            "to": "d11:1"
+        },
+        {
+            "conductor": "L3",
+            "from": "d5:6",
+            "id": "w20",
+            "length": 0.3,
+            "section": 6,
+            "to": "d6:5"
+        },
+        {
+            "conductor": "L3",
+            "from": "d6:5",
+            "id": "w21",
+            "length": 0.3,
+            "section": 6,
+            "to": "d10:1"
+        },
+        {
+            "conductor": "N",
+            "from": "d5:N2",
+            "id": "w22",
+            "length": 0.3,
+            "section": 6,
+            "to": "nbar:1"
+        },
+        {
+            "conductor": "PE",
+            "from": "supply:PE",
+            "id": "w23",
+            "length": 0.3,
+            "section": 6,
+            "to": "pebar:1"
+        },
+        {
+            "conductor": "L",
+            "from": "d7:2",
+            "id": "w24",
+            "length": 15,
+            "section": 1.5,
+            "to": "l1:L"
+        },
+        {
+            "conductor": "N",
+            "from": "nbar:2",
+            "id": "w25",
+            "length": 15,
+            "section": 1.5,
+            "to": "l1:N"
+        },
+        {
+            "conductor": "PE",
+            "from": "pebar:2",
+            "id": "w26",
+            "length": 15,
+            "section": 1.5,
+            "to": "l1:PE"
+        },
+        {
+            "conductor": "L",
+            "from": "l1:L",
+            "id": "w27",
+            "length": 15,
+            "section": 1.5,
+            "to": "l2:L"
+        },
+        {
+            "conductor": "N",
+            "from": "l1:N",
+            "id": "w28",
+            "length": 15,
+            "section": 1.5,
+            "to": "l2:N"
+        },
+        {
+            "conductor": "PE",
+            "from": "l1:PE",
+            "id": "w29",
+            "length": 15,
+            "section": 1.5,
+            "to": "l2:PE"
+        },
+        {
+            "conductor": "L",
+            "from": "d8:2",
+            "id": "w30",
+            "length": 15,
+            "section": 2.5,
+            "to": "l3:L"
+        },
+        {
+            "conductor": "N",
+            "from": "nbar:3",
+            "id": "w31",
+            "length": 15,
+            "section": 2.5,
+            "to": "l3:N"
+        },
+        {
+            "conductor": "PE",
+            "from": "pebar:3",
+            "id": "w32",
+            "length": 15,
+            "section": 2.5,
+            "to": "l3:PE"
+        },
+        {
+            "conductor": "L",
+            "from": "d9:2",
+            "id": "w33",
+            "length": 15,
+            "section": 2.5,
+            "to": "l5:L"
+        },
+        {
+            "conductor": "N",
+            "from": "nbar:4",
+            "id": "w34",
+            "length": 15,
+            "section": 2.5,
+            "to": "l5:N"
+        },
+        {
+            "conductor": "PE",
+            "from": "pebar:4",
+            "id": "w35",
+            "length": 15,
+            "section": 2.5,
+            "to": "l5:PE"
+        },
+        {
+            "conductor": "L",
+            "from": "d10:2",
+            "id": "w36",
+            "length": 15,
+            "section": 2.5,
+            "to": "l7:L"
+        },
+        {
+            "conductor": "N",
+            "from": "nbar:5",
+            "id": "w37",
+            "length": 15,
+            "section": 2.5,
+            "to": "l7:N"
+        },
+        {
+            "conductor": "PE",
+            "from": "pebar:5",
+            "id": "w38",
+            "length": 15,
+            "section": 2.5,
+            "to": "l7:PE"
+        },
+        {
+            "conductor": "L",
+            "from": "d11:2",
+            "id": "w39",
+            "length": 15,
+            "section": 2.5,
+            "to": "l10:L"
+        },
+        {
+            "conductor": "N",
+            "from": "nbar:6",
+            "id": "w40",
+            "length": 15,
+            "section": 2.5,
+            "to": "l10:N"
+        },
+        {
+            "conductor": "PE",
+            "from": "pebar:6",
+            "id": "w41",
+            "length": 15,
+            "section": 2.5,
+            "to": "l10:PE"
+        },
+        {
+            "conductor": "L1",
+            "from": "d6:2",
+            "id": "w42",
+            "length": 15,
+            "section": 2.5,
+            "to": "l11:L1"
+        },
+        {
+            "conductor": "L2",
+            "from": "d6:4",
+            "id": "w43",
+            "length": 15,
+            "section": 2.5,
+            "to": "l11:L2"
+        },
+        {
+            "conductor": "L3",
+            "from": "d6:6",
+            "id": "w44",
+            "length": 15,
+            "section": 2.5,
+            "to": "l11:L3"
+        },
+        {
+            "conductor": "N",
+            "from": "nbar:7",
+            "id": "w45",
+            "length": 15,
+            "section": 2.5,
+            "to": "l11:N"
+        },
+        {
+            "conductor": "PE",
+            "from": "pebar:7",
+            "id": "w46",
+            "length": 15,
+            "section": 2.5,
+            "to": "l11:PE"
+        }
+    ]
+}

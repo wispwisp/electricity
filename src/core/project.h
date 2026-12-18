@@ -3,6 +3,7 @@
 
 #include "core/catalog.h"
 
+#include <QHash>
 #include <QJsonObject>
 #include <QList>
 #include <QObject>
@@ -72,8 +73,11 @@ enum class BusbarPlacement : std::uint8_t {
 
 inline constexpr std::array<double, 6> WireSections{ 1.5, 2.5, 4, 6, 10, 16 };
 
-inline constexpr double LoadWireLength = 15;                                  // m
-inline constexpr double MaxWireLength = 500;                                  // m
+inline constexpr double LoadWireLength = 15; // m
+inline constexpr double MaxWireLength = 500; // m
+inline constexpr qsizetype MaxWirePoints = 500;
+inline constexpr double MaxPointCoordinate = 10000;
+inline constexpr double BarsHeight = 76; // from the N bar's top to the enclosure's bottom edge
 inline constexpr double MinAmpacity = 1, MaxAmpacity = 200;                   // A
 inline constexpr double MinWireTimeConstant = 10, MaxWireTimeConstant = 1000; // s
 
@@ -86,8 +90,10 @@ struct Wire
     Conductor conductor = Conductor::L;
     double length = 0.3; // m
     Material material = Material::Copper;
-    std::optional<double> ampacity{};     // A; none: the catalog's for section and material
-    std::optional<double> timeConstant{}; // s, heating; none: the catalog's wire time constant
+    std::optional<double> ampacity{};       // A; none: the catalog's for section and material
+    std::optional<double> timeConstant{};   // s, heating; none: the catalog's wire time constant
+    std::optional<QList<QPointF>> points{}; // drawn by hand, from `from` to `to`; none: automatic
+    bool startedAutomatic = false; // drawn by hand now, but keeps its place in the automatic layout
     friend bool operator==(const Wire &, const Wire &) = default;
 };
 
@@ -100,7 +106,9 @@ enum class WireCheck : std::uint8_t {
     InvalidSection,
     InvalidLength,     // not in (0, MaxWireLength]
     NoAluminiumRating, // aluminium on a section without an aluminium rating (1.5 mm²)
-    InvalidOverride    // ampacity or timeConstant outside its range, or NaN
+    InvalidOverride,   // ampacity or timeConstant outside its range, or NaN
+    InvalidPoints      // over MaxWirePoints, outside ±MaxPointCoordinate, NaN, or startedAutomatic
+                       // without points
 };
 
 [[nodiscard]] QString terminalId(const QString &objectId, const QString &terminal); // "d1:N1"
@@ -248,6 +256,11 @@ public:
     // the same, moving exactly these loads with the bottom edge; an undo passes the loads its
     // change moved, as after a shrink a load beside the enclosure can be below the new bottom edge
     bool setEnclosure(const QString &enclosureId, const QStringList &movedLoadIds);
+    // as setEnclosure(id, movedLoadIds), but puts these points back instead of moving them: an undo
+    bool setEnclosure(const QString &enclosureId, const QStringList &movedLoadIds,
+                      const QHash<QString, QList<QPointF>> &handPoints);
+    // the points of the hand-drawn wires, by wire id
+    [[nodiscard]] QHash<QString, QList<QPointF>> handPoints() const;
 
     // same id and index rules as addDevice, ids "b<n>"; returns the id, "" if refused
     QString addBusbar(Busbar busbar, qsizetype index = -1);
@@ -311,6 +324,8 @@ signals:
     void enclosureChanged(); // after changed(), when the enclosure changed
 
 private:
+    bool changeEnclosure(const QString &enclosureId, const QStringList &movedLoadIds,
+                         const QHash<QString, QList<QPointF>> *restored);
     [[nodiscard]] const EnclosureType *findEnclosure(QAnyStringView id) const;
     // the band above a wired load's picture, kept free of other loads; empty for a plug-in
     [[nodiscard]] QRectF entryLane(const PlacedLoad &load) const;

@@ -53,6 +53,10 @@ private slots:
     void removingDeviceRemovesItsWires();
     void poleChangeRefusedWhenItOrphansWires();
     void enclosureShrinkRefusedWithWiredBarHole();
+    void checksHandDrawnPoints_data();
+    void checksHandDrawnPoints();
+    void enclosureCarriesPointsOfBarAndLoadWires_data();
+    void enclosureCarriesPointsOfBarAndLoadWires();
 
 private:
     [[nodiscard]] Wire wire(const QString &from, const QString &to, double section = 2.5) const
@@ -418,6 +422,106 @@ void TestWires::enclosureShrinkRefusedWithWiredBarHole()
     QVERIFY(m_project->keepsBarWires(u"enclosure-12"));
     QVERIFY(m_project->setEnclosure(u"enclosure-12"_s));
     QCOMPARE(m_project->wires().size(), 1);
+}
+
+void TestWires::checksHandDrawnPoints_data()
+{
+    using Points = std::optional<QList<QPointF>>;
+    QTest::addColumn<Points>("points");
+    QTest::addColumn<bool>("startedAutomatic");
+    QTest::addColumn<WireCheck>("expected");
+    QTest::newRow("none") << Points() << false << WireCheck::Ok;
+    QTest::newRow("empty") << Points(QList<QPointF>()) << false << WireCheck::Ok;
+    QTest::newRow("500 points") << Points(QList<QPointF>(MaxWirePoints, QPointF(1, 2))) << false
+                                << WireCheck::Ok;
+    QTest::newRow("far corners") << Points(QList<QPointF>{ { 10000, 10000 }, { -10000, -10000 } })
+                                 << false << WireCheck::Ok;
+    QTest::newRow("started automatic") << Points(QList<QPointF>()) << true << WireCheck::Ok;
+    QTest::newRow("501 points") << Points(QList<QPointF>(MaxWirePoints + 1, QPointF(1, 2))) << false
+                                << WireCheck::InvalidPoints;
+    QTest::newRow("too far") << Points(QList<QPointF>{ { 0, 10000.5 } }) << false
+                             << WireCheck::InvalidPoints;
+    QTest::newRow("NaN") << Points(QList<QPointF>{ { qQNaN(), 0 } }) << false
+                         << WireCheck::InvalidPoints;
+    QTest::newRow("infinity") << Points(QList<QPointF>{ { 0, qInf() } }) << false
+                              << WireCheck::InvalidPoints;
+    QTest::newRow("started automatic without points")
+            << Points() << true << WireCheck::InvalidPoints;
+}
+
+void TestWires::checksHandDrawnPoints()
+{
+    using Points = std::optional<QList<QPointF>>;
+    QFETCH(Points, points);
+    QFETCH(bool, startedAutomatic);
+    QFETCH(WireCheck, expected);
+    Wire w = wire(u"d1:1"_s, u"d2:1"_s);
+    w.points = points;
+    w.startedAutomatic = startedAutomatic;
+    QCOMPARE(m_project->wireCheck(w), expected);
+}
+
+void TestWires::enclosureCarriesPointsOfBarAndLoadWires_data()
+{
+    QTest::addColumn<QString>("from");
+    QTest::addColumn<QString>("to");
+    QTest::addColumn<QString>("before");
+    QTest::addColumn<QString>("after");
+    QTest::addColumn<double>("yBefore");
+    QTest::addColumn<double>("yAfter");
+    // 12 to 24 modules: one step of 124 is 126 in whole lanes; the bars' top is at 168
+    QTest::newRow("grow bar wire below bars") << u"pebar:1"_s << u"l1:PE"_s << u"enclosure-12"_s
+                                              << u"enclosure-24"_s << 216.0 << 342.0;
+    QTest::newRow("grow load wire above bars")
+            << u"d1:2"_s << u"l1:L"_s << u"enclosure-12"_s << u"enclosure-24"_s << 144.0 << 144.0;
+    QTest::newRow("grow load wire below bars")
+            << u"d1:2"_s << u"l1:L"_s << u"enclosure-12"_s << u"enclosure-24"_s << 216.0 << 342.0;
+    QTest::newRow("grow jumper above bars")
+            << u"d1:2"_s << u"d2:2"_s << u"enclosure-12"_s << u"enclosure-24"_s << 144.0 << 144.0;
+    QTest::newRow("grow jumper below bars")
+            << u"d1:2"_s << u"d2:2"_s << u"enclosure-12"_s << u"enclosure-24"_s << 216.0 << 216.0;
+    QTest::newRow("shrink bar wire moves a lane multiple")
+            << u"pebar:1"_s << u"l1:PE"_s << u"enclosure-24"_s << u"enclosure-12"_s << 342.0
+            << 216.0;
+    QTest::newRow("shrink load wire moves a lane multiple")
+            << u"d1:2"_s << u"l1:L"_s << u"enclosure-24"_s << u"enclosure-12"_s << 342.0 << 216.0;
+    QTest::newRow("shrink load wire goes above the new bars")
+            << u"d1:2"_s << u"l1:L"_s << u"enclosure-24"_s << u"enclosure-12"_s << 270.0 << 162.0;
+    QTest::newRow("shrink bar wire goes above the new bars")
+            << u"pebar:1"_s << u"l1:PE"_s << u"enclosure-24"_s << u"enclosure-12"_s << 270.0
+            << 162.0;
+    QTest::newRow("shrink jumper stays")
+            << u"d1:2"_s << u"d2:2"_s << u"enclosure-24"_s << u"enclosure-12"_s << 270.0 << 270.0;
+}
+
+void TestWires::enclosureCarriesPointsOfBarAndLoadWires()
+{
+    QFETCH(QString, from);
+    QFETCH(QString, to);
+    QFETCH(QString, before);
+    QFETCH(QString, after);
+    QFETCH(double, yBefore);
+    QFETCH(double, yAfter);
+
+    Project project(embeddedCatalog());
+    QVERIFY(project.setEnclosure(before));
+    QCOMPARE(project.addDevice(preset("breaker-1p-c10", 0, 0)), u"d1"_s);
+    QCOMPARE(project.addDevice(preset("breaker-1p-c10", 0, 1)), u"d2"_s);
+    const LoadType *lamp = embeddedCatalog().loadType(u"ceiling-lamp");
+    QVERIFY(lamp);
+    // below the enclosure of 12 modules, and 126 lower below the one of 24
+    PlacedLoad placed = loadFromType(*lamp, { 0, before == u"enclosure-12" ? 270.0 : 396.0 });
+    placed.id = u"l1"_s;
+    QCOMPARE(project.addLoad(placed), u"l1"_s);
+    Wire w{ {}, from, to, 2.5, project.conductorFor(from, to) };
+    w.points = QList<QPointF>{ { 40, yBefore }, { 80, yBefore } };
+    const QString id = project.addWire(w);
+    QVERIFY(!id.isEmpty());
+
+    QVERIFY(project.setEnclosure(after));
+    const QList<QPointF> expected{ { 40, yAfter }, { 80, yAfter } };
+    QCOMPARE(*project.wire(id)->points, expected);
+    QCOMPARE(project.handPoints().value(id), expected);
 }
 
 QTEST_APPLESS_MAIN(TestWires)

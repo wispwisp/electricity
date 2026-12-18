@@ -30,6 +30,7 @@ private slots:
     void devicePicturesMatchCatalog();
     void barAndEnclosurePicturesMatchCatalog();
     void busbarPictureMatchesCatalog();
+    void barsHeightMatchesThePictures();
     void rendersAtDevicePixelRatio();
     void rendersEveryPictureAt32px();
     void loadPicturesFollowArtRulesAndMatchCatalog();
@@ -228,6 +229,15 @@ void TestCatalogArt::barAndEnclosurePicturesMatchCatalog()
         }
         QVERIFY2(r.elementExists(QStringLiteral("nbar-mount")), qPrintable(enclosure.picture));
         QVERIFY2(r.elementExists(QStringLiteral("pebar-mount")), qPrintable(enclosure.picture));
+    }
+}
+
+void TestCatalogArt::barsHeightMatchesThePictures()
+{
+    for (const EnclosureType &enclosure : embeddedCatalog().enclosures) {
+        const QSvgRenderer r(picturePath(enclosure.picture));
+        QCOMPARE(enclosure.size.height() - mappedBounds(r, QStringLiteral("nbar-mount")).top(),
+                 BarsHeight);
     }
 }
 

@@ -9,7 +9,7 @@
 
 class Project;
 
-inline constexpr int ProjectFileVersion = 4;
+inline constexpr int ProjectFileVersion = 5;
 
 struct OpenResult
 {

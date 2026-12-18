@@ -141,6 +141,7 @@ private:
     QString m_before;
     QString m_after;
     QStringList m_movedLoads; // the loads below the enclosure when created; both ways move these
+    QHash<QString, QList<QPointF>> m_points; // hand-drawn wires' points when created
 };
 
 class AddLoadCommand : public QUndoCommand

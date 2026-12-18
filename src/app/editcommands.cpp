@@ -222,12 +222,13 @@ SetEnclosureCommand::SetEnclosureCommand(Project &project, QString enclosureId)
     , m_before(project.enclosure().id)
     , m_after(std::move(enclosureId))
     , m_movedLoads(project.loadsBelowEnclosure())
+    , m_points(project.handPoints())
 {
 }
 
 void SetEnclosureCommand::undo()
 {
-    [[maybe_unused]] const bool set = m_project.setEnclosure(m_before, m_movedLoads);
+    [[maybe_unused]] const bool set = m_project.setEnclosure(m_before, m_movedLoads, m_points);
     Q_ASSERT(set);
 }
 

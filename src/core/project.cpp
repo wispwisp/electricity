@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/project.h"
+#include "core/wirerouter.h"
 
 #include <QJsonArray>
 
@@ -509,6 +510,15 @@ WireCheck Project::wireCheck(const Wire &wire) const
     if (outside(wire.ampacity, MinAmpacity, MaxAmpacity)
         || outside(wire.timeConstant, MinWireTimeConstant, MaxWireTimeConstant))
         return WireCheck::InvalidOverride;
+    if (wire.startedAutomatic && !wire.points)
+        return WireCheck::InvalidPoints;
+    if (wire.points
+        && (wire.points->size() > MaxWirePoints || std::ranges::any_of(*wire.points, [](QPointF p) {
+                return !std::isfinite(p.x()) || !std::isfinite(p.y())
+                        || std::abs(p.x()) > MaxPointCoordinate
+                        || std::abs(p.y()) > MaxPointCoordinate;
+            })))
+        return WireCheck::InvalidPoints;
     const auto others = [&](const QString &terminal) {
         return std::ranges::count_if(m_wires,
                                      [&](const Wire &w) {
@@ -673,12 +683,59 @@ bool Project::setEnclosure(const QString &enclosureId)
 
 bool Project::setEnclosure(const QString &enclosureId, const QStringList &movedLoadIds)
 {
+    return changeEnclosure(enclosureId, movedLoadIds, nullptr);
+}
+
+bool Project::setEnclosure(const QString &enclosureId, const QStringList &movedLoadIds,
+                           const QHash<QString, QList<QPointF>> &handPoints)
+{
+    return changeEnclosure(enclosureId, movedLoadIds, &handPoints);
+}
+
+QHash<QString, QList<QPointF>> Project::handPoints() const
+{
+    QHash<QString, QList<QPointF>> all;
+    for (const Wire &w : m_wires) {
+        if (w.points)
+            all.insert(w.id, *w.points);
+    }
+    return all;
+}
+
+// Wires with an end on a bar or a moved load carry their points along: those level with the old
+// bars or lower move by whole lanes, so their spacing stays. After a shrink the others that would
+// lie on the new bars go to the lane above them.
+bool Project::changeEnclosure(const QString &enclosureId, const QStringList &movedLoadIds,
+                              const QHash<QString, QList<QPointF>> *restored)
+{
     if (!fitsEnclosure(enclosureId, movedLoadIds))
         return false;
     const EnclosureType *next = findEnclosure(enclosureId);
     if (next == m_enclosure)
         return true;
     const qreal shift = next->size.height() - m_enclosure->size.height();
+    const double oldBarsTop = m_enclosure->size.height() - BarsHeight;
+    const double newBarsTop = next->size.height() - BarsHeight;
+    const double lanes = std::round(shift / LaneWidth) * LaneWidth;
+    const auto follows = [&](const QString &terminal) {
+        const QString object = terminalObject(terminal);
+        return object == NBarObject || object == PeBarObject || movedLoadIds.contains(object);
+    };
+    for (Wire &w : m_wires) {
+        if (!w.points)
+            continue;
+        if (restored) {
+            if (const auto it = restored->constFind(w.id); it != restored->constEnd())
+                w.points = *it;
+        } else if (follows(w.from) || follows(w.to)) {
+            for (QPointF &p : *w.points) {
+                if (p.y() >= oldBarsTop)
+                    p.ry() += lanes;
+                else if (shift < 0 && p.y() >= newBarsTop)
+                    p.setY(std::floor((newBarsTop - WireHalfWidth) / LaneWidth) * LaneWidth);
+            }
+        }
+    }
     for (PlacedLoad &load : m_loads) {
         if (movedLoadIds.contains(load.id))
             load.position.ry() += shift;
