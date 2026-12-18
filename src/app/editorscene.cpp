@@ -1413,18 +1413,40 @@ void EditorScene::syncLoads()
 void EditorScene::syncWires()
 {
     const QList<Wire> &wires = m_project.wires();
+    const QList<QRectF> obstacles = routeObstacles();
+    // A hand-drawn wire has a place among the requests only if it started as an automatic one.
     QList<RouteRequest> requests;
-    for (const Wire &wire : wires)
-        requests << RouteRequest{ routeEnd(wire.from), routeEnd(wire.to) };
+    QList<qsizetype> requestOf;
+    QList<FixedRoute> fixed;
+    for (const Wire &wire : wires) {
+        qsizetype request = -1;
+        if (!wire.points || wire.startedAutomatic) {
+            request = requests.size();
+            requests << RouteRequest{ routeEnd(wire.from), routeEnd(wire.to) };
+        }
+        requestOf << request;
+        if (wire.points) {
+            const HandEnd from = handEnd(routeEnd(wire.from), obstacles);
+            const HandEnd to = handEnd(routeEnd(wire.to), obstacles);
+            fixed << FixedRoute{ handRoute(from, followedPoints(from, *wire.points, to), to),
+                                 request };
+        }
+    }
     // Edits that move nothing, such as a cable's length, keep the routes: routing takes time, and
     // the same input gives the same routes.
-    const QList<QRectF> obstacles = routeObstacles();
-    if (obstacles != m_routedObstacles || requests != m_routedRequests) {
-        m_routes = routeWires(obstacles, requests);
+    const bool routed = obstacles != m_routedObstacles || requests != m_routedRequests;
+    if (routed) {
+        m_baseRoutes = routeWires(obstacles, requests);
         m_routedObstacles = obstacles;
         m_routedRequests = requests;
     }
+    if (routed || fixed != m_routedFixed) {
+        m_routes = fixed.isEmpty() ? m_baseRoutes
+                                   : makeWay(obstacles, requests, m_baseRoutes, fixed);
+        m_routedFixed = fixed;
+    }
     QHash<QString, WireItem *> previous = std::exchange(m_wires, {});
+    qsizetype next = 0; // the next hand-drawn wire's place in fixed
     for (qsizetype i = 0; i < wires.size(); ++i) {
         WireItem *item = previous.take(wires[i].id);
         if (!item) {
@@ -1432,7 +1454,9 @@ void EditorScene::syncWires()
             item->currentLabel()->setPrinted(m_look == SceneLook::Print);
             addItem(item);
         }
-        item->setWire(QPolygonF(m_routes.at(i)), wires[i].conductor, wires[i].section);
+        item->setWire(
+                QPolygonF(wires[i].points ? fixed.at(next++).route : m_routes.at(requestOf[i])),
+                wires[i].conductor, wires[i].section);
         m_wires.insert(wires[i].id, item);
     }
     qDeleteAll(previous);
@@ -1527,6 +1551,33 @@ void EditorScene::placeCurrentLabels()
         }
         labels << item->placeCurrentLabel(labels, obstacles, otherWires);
     }
+}
+
+QList<QPointF> EditorScene::wirePoints(const QString &wireId) const
+{
+    const Wire *wire = m_project.wire(wireId);
+    if (!wire)
+        return {};
+    if (!wire->points) {
+        const QPolygonF route = m_wires.value(wireId)->route();
+        return route.mid(1, route.size() - 2);
+    }
+    const auto [from, to] = handEnds(wire->from, wire->to);
+    return followedPoints(from, *wire->points, to);
+}
+
+double EditorScene::laneX() const
+{
+    const QString first = m_project.supply().terminals.first().name;
+    const double x
+            = std::fmod(terminalPos(terminalId(QStringLiteral("supply"), first)).x(), LaneWidth);
+    return x < 0 ? x + LaneWidth : x;
+}
+
+std::pair<HandEnd, HandEnd> EditorScene::handEnds(const QString &from, const QString &to) const
+{
+    const QList<QRectF> obstacles = routeObstacles();
+    return { handEnd(routeEnd(from), obstacles), handEnd(routeEnd(to), obstacles) };
 }
 
 RouteEnd EditorScene::routeEnd(const QString &terminalId) const

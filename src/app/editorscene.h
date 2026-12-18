@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "core/handroute.h"
 #include "core/wirerouter.h"
 
 #include <QGraphicsScene>
@@ -9,6 +10,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <utility>
 
 class ActionGate;
 class BusbarItem;
@@ -75,6 +77,13 @@ public:
     [[nodiscard]] QRectF panelRect() const;
     // scene position of a terminal of the project, for a device at its slot in the model
     [[nodiscard]] QPointF terminalPos(const QString &terminalId) const;
+    // A hand-drawn wire's points where the terminals are now, an automatic wire's turns.
+    [[nodiscard]] QList<QPointF> wirePoints(const QString &wireId) const;
+    // The x of a lane, for snappedPoint() and withPoint().
+    [[nodiscard]] double laneX() const;
+    // The two ends of a wire between these terminals, for the shape rules.
+    [[nodiscard]] std::pair<HandEnd, HandEnd> handEnds(const QString &from,
+                                                       const QString &to) const;
     // A device's handle, both positions, or a load's on/off button; empty if none.
     [[nodiscard]] QRectF switchSceneRect(const QString &id) const;
     // A device with its designation band, a busbar's rail and teeth, a load's picture with its
@@ -145,9 +154,10 @@ private:
     void syncBusbars();
     // Captions are translated here, so retranslate() re-syncs too.
     void syncLoads();
-    // Re-routes every wire when a wire's end or an obstacle has changed, with a device being moved
-    // still at its slot in the model. Their labels are placed by syncLive(), after the solve that
-    // follows every change.
+    // Re-routes every automatic wire when a wire's end or an obstacle has changed, with a device
+    // being moved still at its slot in the model; hand-drawn wires follow their points, and the
+    // automatic ones lying on them move. Their labels are placed by syncLive(), after the solve
+    // that follows every change.
     void syncWires();
     // Shows the simulation's switch settings and results: each device's handle up or down, each
     // load's button and glow, and the current labels where current flows.
@@ -248,9 +258,12 @@ private:
     QHash<QString, BusbarItem *> m_busbars;
     QHash<QString, LoadItem *> m_loads;
     QHash<QString, WireItem *> m_wires;
-    // What the wires were last routed from, and their routes, in wire order.
+    // What the wires were last routed from, and their routes, in request order: first as the
+    // router gave them, then with the way made for the hand-drawn ones.
     QList<QRectF> m_routedObstacles;
     QList<RouteRequest> m_routedRequests;
+    QList<QList<QPointF>> m_baseRoutes;
+    QList<FixedRoute> m_routedFixed;
     QList<QList<QPointF>> m_routes;
     Simulation *m_simulation = nullptr;
     SceneLook m_look = SceneLook::Screen;

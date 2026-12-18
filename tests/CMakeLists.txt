@@ -225,6 +225,8 @@ add_gui_test(tst_threephasescenario gui/tst_threephasescenario.cpp housepanel.cp
 target_include_directories(tst_threephasescenario PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 add_gui_test(tst_routing gui/tst_routing.cpp housepanel.cpp)
 target_include_directories(tst_routing PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+add_gui_test(tst_handwires gui/tst_handwires.cpp housepanel.cpp)
+target_include_directories(tst_handwires PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 add_gui_test(tst_about gui/tst_about.cpp)
 
 # Strings must be extracted before scanning: the fixture .ts has no unfinished entries,

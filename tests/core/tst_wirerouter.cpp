@@ -171,6 +171,7 @@ private slots:
     void noFixedRoutesChangeNothing();
     void onlyTheWireInTheWayMoves();
     void crossingIsNotInTheWay();
+    void movedWiresKeepOffTheOnesThatStay();
     void betweenLanesIsStillInTheWay();
     void sharedStubIsNotInTheWay();
     void aMovedWireMayUseItsOldLane();
@@ -492,6 +493,16 @@ void TestWireRouter::onlyTheWireInTheWayMoves()
     QVERIFY(!overlaps(result[1], fixed.route));
     QVERIFY(!overlaps(result[1], result[0]));
     QVERIFY(!overlaps(result[1], result[2]));
+}
+
+void TestWireRouter::movedWiresKeepOffTheOnesThatStay()
+{
+    const QList<RouteRequest> requests{ request({ 45, 0 }, Exit::Down, { 45, 200 }, Exit::Up),
+                                        request({ 49.5, 0 }, Exit::Down, { 49.5, 200 }, Exit::Up) };
+    const QList<QList<QPointF>> routes = routeWires({}, requests);
+    const QList<QList<QPointF>> result = makeWay({}, requests, routes, { steppingTo(45) });
+    QCOMPARE(result[1], routes[1]);
+    QVERIFY(!overlaps(result[0], result[1]));
 }
 
 void TestWireRouter::crossingIsNotInTheWay()

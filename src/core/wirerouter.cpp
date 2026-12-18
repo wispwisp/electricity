@@ -78,8 +78,7 @@ struct Grid
     }
 };
 
-// Whether a request starts from its larger end (x, then y). Every wire is routed from its smaller
-// one.
+// Whether a request starts from its larger end (x, then y).
 bool flipped(const RouteRequest &r)
 {
     return std::pair(r.to.point.x(), r.to.point.y())
