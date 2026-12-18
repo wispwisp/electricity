@@ -1102,7 +1102,7 @@ QRectF WireItem::placeCurrentLabel(const QList<QRectF> &labels, const QList<QRec
 {
     QList<QLineF> segments;
     for (qsizetype i = 1; i < m_route.size(); ++i)
-        segments << QLineF(m_route[i - 1], m_route[i]);
+        segments << QLineF(m_route.at(i - 1), m_route.at(i));
     std::ranges::stable_sort(segments, std::ranges::greater(), &QLineF::length);
     const QRectF label = m_currentLabel->boundingRect();
     // Routes are orthogonal. From a segment's centre line to a label beside it.

@@ -13,12 +13,14 @@ struct RouteEnd
 {
     QPointF point; // the terminal
     Exit exit;     // the side the wire leaves its own obstacle from
+    friend bool operator==(const RouteEnd &, const RouteEnd &) = default;
 };
 
 struct RouteRequest
 {
     RouteEnd from;
     RouteEnd to;
+    friend bool operator==(const RouteRequest &, const RouteRequest &) = default;
 };
 
 // One polyline per request, in request order. Each starts at from.point, ends at to.point and

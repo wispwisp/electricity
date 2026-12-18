@@ -1416,7 +1416,14 @@ void EditorScene::syncWires()
     QList<RouteRequest> requests;
     for (const Wire &wire : wires)
         requests << RouteRequest{ routeEnd(wire.from), routeEnd(wire.to) };
-    const QList<QList<QPointF>> routes = routeWires(routeObstacles(), requests);
+    // Edits that move nothing, such as a cable's length, keep the routes: routing takes time, and
+    // the same input gives the same routes.
+    const QList<QRectF> obstacles = routeObstacles();
+    if (obstacles != m_routedObstacles || requests != m_routedRequests) {
+        m_routes = routeWires(obstacles, requests);
+        m_routedObstacles = obstacles;
+        m_routedRequests = requests;
+    }
     QHash<QString, WireItem *> previous = std::exchange(m_wires, {});
     for (qsizetype i = 0; i < wires.size(); ++i) {
         WireItem *item = previous.take(wires[i].id);
@@ -1425,7 +1432,7 @@ void EditorScene::syncWires()
             item->currentLabel()->setPrinted(m_look == SceneLook::Print);
             addItem(item);
         }
-        item->setWire(QPolygonF(routes[i]), wires[i].conductor, wires[i].section);
+        item->setWire(QPolygonF(m_routes.at(i)), wires[i].conductor, wires[i].section);
         m_wires.insert(wires[i].id, item);
     }
     qDeleteAll(previous);

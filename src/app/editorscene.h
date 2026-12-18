@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "core/wirerouter.h"
+
 #include <QGraphicsScene>
 #include <QHash>
 #include <QList>
@@ -31,7 +33,6 @@ struct LoadType;
 struct PlacedDevice;
 struct PlacedLoad;
 struct Preset;
-struct RouteEnd;
 struct UserAction;
 
 struct RailSlot
@@ -144,8 +145,9 @@ private:
     void syncBusbars();
     // Captions are translated here, so retranslate() re-syncs too.
     void syncLoads();
-    // Re-routes every wire, with a device being moved still at its slot in the model. Their
-    // labels are placed by syncLive(), after the solve that follows every change.
+    // Re-routes every wire when a wire's end or an obstacle has changed, with a device being moved
+    // still at its slot in the model. Their labels are placed by syncLive(), after the solve that
+    // follows every change.
     void syncWires();
     // Shows the simulation's switch settings and results: each device's handle up or down, each
     // load's button and glow, and the current labels where current flows.
@@ -246,6 +248,10 @@ private:
     QHash<QString, BusbarItem *> m_busbars;
     QHash<QString, LoadItem *> m_loads;
     QHash<QString, WireItem *> m_wires;
+    // What the wires were last routed from, and their routes, in wire order.
+    QList<QRectF> m_routedObstacles;
+    QList<RouteRequest> m_routedRequests;
+    QList<QList<QPointF>> m_routes;
     Simulation *m_simulation = nullptr;
     SceneLook m_look = SceneLook::Screen;
     bool m_currentsShown = true;

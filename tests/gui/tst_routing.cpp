@@ -71,6 +71,8 @@ private slots:
     void tutorialPanelWiresDontOverlap();
     void housePanelWiresDontOverlap();
     void layoutSpeed();
+    void editsThatMoveNothingKeepTheRoutes();
+    void newLoadMovesWiresOutOfItsWay();
     void redrawnWireLeavesThePictureAlone();
     void fitShowsWiresOutsideThePanel();
 
@@ -295,6 +297,47 @@ void TestRouting::layoutSpeed()
         QVERIFY(project.setCableLength(id, flip ? 15 : 16));
         flip = !flip;
     }
+}
+
+// Routing again would give an equal route in a new list, so a route that still shares its points
+// with the copy taken before the edit was not routed again.
+void TestRouting::editsThatMoveNothingKeepTheRoutes()
+{
+    Project &project = window->project();
+    addRelayTutorialPanel(project);
+    addTutorialLoads(project);
+    const QString id = wireBetween(u"d3:2"_s, u"l1:L"_s);
+    QVERIFY(!id.isEmpty());
+    const QPolygonF before = wireItem(id)->route();
+
+    QVERIFY(project.setCableLength(id, 16));
+    QCOMPARE(wireItem(id)->route().constData(), before.constData());
+
+    Wire wire = *project.wire(id);
+    wire.section = 2.5;
+    QVERIFY(project.updateWire(wire));
+    QCOMPARE(wireItem(id)->route().constData(), before.constData());
+
+    PlacedLoad lamp = *project.load(u"l1"_s);
+    lamp.power += 40;
+    QVERIFY(project.updateLoad(lamp));
+    QCOMPARE(wireItem(id)->route().constData(), before.constData());
+}
+
+// No wire is added or changes its ends: only what the wires go around changes.
+void TestRouting::newLoadMovesWiresOutOfItsWay()
+{
+    Project &project = window->project();
+    addRelayTutorialPanel(project);
+    addTutorialLoads(project);
+    // The supply PE comes down just left of the enclosure.
+    const QPolygonF before = wireItem(wireBetween(u"supply:PE"_s, u"pebar:1"_s))->route();
+    const QString id = project.addLoad(
+            loadFromType(*project.catalog().loadType(u"ceiling-lamp"_s), { -40.5, 90 }));
+    QVERIFY(!id.isEmpty());
+    QVERIFY2(crossesInside(before, project.loadOutline(*project.load(id))),
+             qPrintable(points(before)));
+    checkRoutes();
 }
 
 void TestRouting::redrawnWireLeavesThePictureAlone()

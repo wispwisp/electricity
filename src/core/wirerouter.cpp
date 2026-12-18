@@ -19,6 +19,7 @@ constexpr double Pitch = 4.5;     // grid spacing, so neighbouring wires run 4.5
 constexpr double Clearance = 1.0; // kept free around every obstacle
 constexpr double HalfWidth = 1.8; // from the middle of a 10 mm² wire to its painted edge
 constexpr int MinPadding = 10;    // pitches of free room around everything, at least
+constexpr int MaxPadding = 30;    // and at most
 
 // What a wire pays besides its length. Like all route costs, in whole pitches.
 constexpr int BendCost = 3;
@@ -95,8 +96,10 @@ Grid makeGrid(const QList<QRectF> &obstacles, const QList<RouteRequest> &request
         include(request.from.point);
         include(request.to.point);
     }
-    // Room for every wire to run round the outside with a free lane beside it.
-    const double padding = std::max(MinPadding, 2 * int(requests.size()) + 2) * Pitch;
+    // Room for every wire to run round the outside with a free lane beside it, up to MaxPadding: a
+    // wider border changes no route on full panels, but a search that finds no free way floods all
+    // of it.
+    const double padding = std::clamp(2 * int(requests.size()) + 2, MinPadding, MaxPadding) * Pitch;
     bounds.adjust(-padding, -padding, padding, padding);
 
     Grid grid;
@@ -422,7 +425,7 @@ QList<QList<QPointF>> routeWires(const QList<QRectF> &obstacles,
                 }))
                 sharing.push_back(&wire);
         }
-        if (round > 1 && !changed && sharing.empty())
+        if (!changed && sharing.empty())
             break;
         for (int node : contested)
             ++grid.nodes[node].history;
