@@ -128,8 +128,9 @@ void TestRouting::checkRoutes()
         QCOMPARE(route.first(), scene->terminalPos(wire.from));
         QCOMPARE(route.last(), scene->terminalPos(wire.to));
         for (const PlacedDevice &device : project.devices())
-            QVERIFY2(!crossesInside(route, scene->slotRect(device.row, device.module,
-                                                           project.moduleWidth(device))),
+            QVERIFY2(!crossesInside(route,
+                                    scene->slotRect(device.row, device.module,
+                                                    project.moduleWidth(device))),
                      qPrintable(wire.id + u" crosses "_s + device.id));
         QVERIFY2(!crossesInside(route, sceneItem(scene, u"supply"_s)->sceneBoundingRect()),
                  qPrintable(wire.id));
@@ -289,7 +290,8 @@ void TestRouting::layoutSpeed()
     }
     QVERIFY(!id.isEmpty());
     bool flip = false;
-    QBENCHMARK {
+    QBENCHMARK
+    {
         QVERIFY(project.setCableLength(id, flip ? 15 : 16));
         flip = !flip;
     }

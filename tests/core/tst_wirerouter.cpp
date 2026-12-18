@@ -152,9 +152,8 @@ private slots:
 
 void TestWireRouter::endsOnTerminalsAndIsOrthogonal()
 {
-    const QList<QList<QPointF>> routes
-            = routeWires({ DeviceA, DeviceB },
-                         { request({ 41, 56 }, Exit::Up, { 77, 56 }, Exit::Up) });
+    const QList<QList<QPointF>> routes = routeWires(
+            { DeviceA, DeviceB }, { request({ 41, 56 }, Exit::Up, { 77, 56 }, Exit::Up) });
     QCOMPARE(routes.size(), 1);
     const QList<QPointF> &route = routes.first();
     QVERIFY(route.size() >= 3);
@@ -186,8 +185,8 @@ void TestWireRouter::avoidsObstacles()
 
 void TestWireRouter::routesAroundOwnObstacle()
 {
-    const QList<QList<QPointF>> routes = routeWires(
-            { DeviceA }, { request({ 41, 56 }, Exit::Up, { 41, 130 }, Exit::Down) });
+    const QList<QList<QPointF>> routes
+            = routeWires({ DeviceA }, { request({ 41, 56 }, Exit::Up, { 41, 130 }, Exit::Down) });
     QCOMPARE(routes.size(), 1);
     QVERIFY(routes.first().size() >= 3);
     QVERIFY(orthogonal(routes.first()));
@@ -240,9 +239,11 @@ void TestWireRouter::routesDoNotDependOnRequestOrder()
 void TestWireRouter::routeDoesNotDependOnDirection()
 {
     const QList<QPointF> there
-            = routeWires({ D1 }, { request({ 41, 56 }, Exit::Up, { 41, 130 }, Exit::Down) }).value(0);
+            = routeWires({ D1 }, { request({ 41, 56 }, Exit::Up, { 41, 130 }, Exit::Down) })
+                      .value(0);
     QList<QPointF> back
-            = routeWires({ D1 }, { request({ 41, 130 }, Exit::Down, { 41, 56 }, Exit::Up) }).value(0);
+            = routeWires({ D1 }, { request({ 41, 130 }, Exit::Down, { 41, 56 }, Exit::Up) })
+                      .value(0);
     std::ranges::reverse(back);
     QCOMPARE(back, there);
 }
@@ -277,8 +278,8 @@ void TestWireRouter::fallsBackWhenBoxedIn()
         QRectF(10, 20, 6, 70),  // left wall
         QRectF(66, 20, 6, 70),  // right wall
     };
-    const QList<QList<QPointF>> routes = routeWires(
-            obstacles, { request({ 41, 56 }, Exit::Up, { 122, 110 }, Exit::Down) });
+    const QList<QList<QPointF>> routes
+            = routeWires(obstacles, { request({ 41, 56 }, Exit::Up, { 122, 110 }, Exit::Down) });
     const QList<QPointF> fallback{ QPointF(41, 56), QPointF(41, 110), QPointF(122, 110) };
     QCOMPARE(routes, QList<QList<QPointF>>{ fallback });
 }
