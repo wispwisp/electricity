@@ -10,17 +10,18 @@
 #include <optional>
 #include <set>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 namespace {
 
 constexpr double Pitch = 4.5;     // grid spacing, so neighbouring wires run 4.5 apart
-constexpr double Clearance = 1.5; // kept free around every obstacle
+constexpr double Clearance = 1.0; // kept free around every obstacle
 constexpr int MinPadding = 10;    // pitches of free room around everything, at least
 
 // What a wire pays besides its length. Like all route costs, in whole pitches.
 constexpr int BendCost = 4;
-constexpr int CrossingCost = 6;    // straight across a node another wire runs along
+constexpr int CrossingCost = 8;    // straight across a node another wire runs along
 constexpr int AdjacentCost = 1;    // a step beside another wire's parallel lane
 constexpr int SharedLaneCost = 40; // the most sharing a node with another wire costs
 constexpr int MaxRounds = 8;
@@ -33,6 +34,7 @@ struct Node
     int horizontal = 0; // how many wires run along each axis here
     int vertical = 0;
     int history = 0; // how many rounds found it contested
+    int toll = 0;    // extra cost this round, for every wire
 
     [[nodiscard]] bool used() const { return horizontal + vertical > 0; }
     [[nodiscard]] bool contested() const { return horizontal >= 2 || vertical >= 2; }
@@ -229,11 +231,16 @@ std::vector<int> findPath(const Grid &grid, Search &search, int start, int goal,
         const int bend = BendCost + (here.used() && !ownEnd(node) ? share + here.history : 0);
         for (const Step &step : Steps) {
             const int next = node + step.dRow * grid.columns + step.dColumn;
+            Search::State &reached = states[next * 2 + step.axis];
+            int cost = states[state].cost + 1 + (step.axis == axis ? 0 : bend);
+            // Most neighbours were reached cheaper already; the node can only add to the cost.
+            if (reached.stamp == stamp && cost >= reached.cost)
+                continue;
             const Node &there = grid.nodes[next];
             if (there.blocked)
                 continue;
-            int cost = states[state].cost + 1 + (step.axis == axis ? 0 : bend);
             if (!ownEnd(next)) {
+                cost += there.toll;
                 const bool sideways = step.axis == Horizontal;
                 const int along = sideways ? there.horizontal : there.vertical;
                 if (along > 0)
@@ -247,7 +254,6 @@ std::vector<int> findPath(const Grid &grid, Search &search, int start, int goal,
                              : before.vertical + after.vertical > 0)
                     cost += AdjacentCost;
             }
-            Search::State &reached = states[next * 2 + step.axis];
             if (reached.stamp != stamp || cost < reached.cost)
                 reach(next * 2 + step.axis, column + step.dColumn, row + step.dRow, state, cost);
         }
@@ -368,16 +374,41 @@ QList<QList<QPointF>> routeWires(const QList<QRectF> &obstacles,
     for (Wire &wire : wires)
         place(wire, 0);
     bool changed = true;
+    std::vector<int> tolled;
     for (int round = 1; round < MaxRounds; ++round) {
         std::set<int> contested; // each node once, however many wires meet there
         for (const Wire &wire : wires)
             std::ranges::copy_if(wire.path, std::inserter(contested, contested.end()),
                                  [&](int node) { return grid.nodes[node].contested(); });
-        if (round > 1 && !changed && contested.empty())
+        // Wires on one terminal meet at its end node for good; that costs them nothing.
+        std::vector<Wire *> sharing;
+        for (Wire &wire : wires) {
+            if (std::ranges::any_of(wire.path, [&](int node) {
+                    return node != wire.start && node != wire.goal && contested.contains(node);
+                }))
+                sharing.push_back(&wire);
+        }
+        if (round > 1 && !changed && sharing.empty())
             break;
         for (int node : contested)
             ++grid.nodes[node].history;
         const int share = std::min(SharedLaneCost, (1 << round) - 1);
+        // The way out of a contested node may be held by a wire that shares with nobody, so that
+        // nothing makes it move. Where a contested wire would go if sharing were free, the nodes
+        // other wires hold cost every wire a toll that grows with share. It lasts one round: kept
+        // for longer, it would drive wires off lanes that are free again.
+        for (int node : std::exchange(tolled, {}))
+            grid.nodes[node].toll = 0;
+        for (const Wire *wire : sharing) {
+            addUsage(grid, wire->path, -1);
+            for (int node : findPath(grid, search, *wire->start, *wire->goal, 0)) {
+                if (grid.nodes[node].used()) {
+                    grid.nodes[node].toll = 1 + share / 4;
+                    tolled.push_back(node);
+                }
+            }
+            addUsage(grid, wire->path, 1);
+        }
         changed = false;
         for (Wire &wire : wires) {
             addUsage(grid, wire.path, -1);

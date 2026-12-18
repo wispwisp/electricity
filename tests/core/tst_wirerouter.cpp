@@ -144,6 +144,7 @@ private slots:
     void boxedInWireLeavesOthersAlone();
     void reachesAFarTerminal();
     void comesStraightToATerminalOffTheGrid();
+    void aWireInTheWayMakesRoom();
 };
 
 void TestWireRouter::endsOnTerminalsAndIsOrthogonal()
@@ -363,6 +364,28 @@ void TestWireRouter::comesStraightToATerminalOffTheGrid()
     }
     QCOMPARE(routes[1].last(), QPointF(18, 204.5));
     QCOMPARE(routes[2].first(), QPointF(18, 204.5));
+}
+
+// Two ways lead down for the first wire: the lane x 94.5 between the blocks, and the gap x 40.5
+// beside the wall, which the third wire fills. The second wire takes the lane too, but can go
+// round the right block 36 longer. It shares with nobody once the first wire squeezes into the
+// gap, and still has to make room.
+void TestWireRouter::aWireInTheWayMakesRoom()
+{
+    const QList<QRectF> obstacles{
+        QRectF(45, 0, 45, 180),        QRectF(99, 0, 63, 180),       // the blocks
+        QRectF(-2000, 81, 2036, 13.5),                               // the wall
+        QRectF(72, -20.5, 2000, 13.5), QRectF(72, 187, 2000, 13.5),  // the first two wires' bodies
+        QRectF(31.5, 36, 13.5, 9),     QRectF(31.5, 130.5, 13.5, 9), // the third wire's
+    };
+    const QList<QList<QPointF>> routes
+            = routeWires(obstacles,
+                         { request({ 81, -7 }, Exit::Down, { 81, 187 }, Exit::Up),
+                           request({ 121.5, -7 }, Exit::Down, { 121.5, 187 }, Exit::Up),
+                           request({ 40.5, 45 }, Exit::Down, { 40.5, 130.5 }, Exit::Up) });
+    QVERIFY(!overlaps(routes[0], routes[1]));
+    QVERIFY(!overlaps(routes[0], routes[2]));
+    QVERIFY(!overlaps(routes[1], routes[2]));
 }
 
 QTEST_APPLESS_MAIN(TestWireRouter)
