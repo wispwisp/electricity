@@ -4,6 +4,8 @@
 #include <QtTest>
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 
 namespace {
 
@@ -58,6 +60,58 @@ bool overlaps(const QList<QPointF> &a, const QList<QPointF> &b)
     return false;
 }
 
+// Pairs of perpendicular segments, one from each route, that meet at a point inside both, not at
+// a segment's end.
+int crossings(const QList<QPointF> &a, const QList<QPointF> &b)
+{
+    const auto meet = [](const QRectF &h, const QRectF &v) {
+        return h.height() == 0 && v.width() == 0 && h.left() < v.left() && v.left() < h.right()
+                && v.top() < h.top() && h.top() < v.bottom();
+    };
+    int count = 0;
+    for (qsizetype i = 1; i < a.size(); ++i) {
+        const QRectF s = QRectF(a[i - 1], a[i]).normalized();
+        for (qsizetype j = 1; j < b.size(); ++j) {
+            const QRectF t = QRectF(b[j - 1], b[j]).normalized();
+            if (meet(s, t) || meet(t, s))
+                ++count;
+        }
+    }
+    return count;
+}
+
+// The least distance between two parallel segments, one from each route, whose runs overlap, or
+// infinity.
+double parallelGap(const QList<QPointF> &a, const QList<QPointF> &b)
+{
+    double gap = std::numeric_limits<double>::infinity();
+    for (qsizetype i = 1; i < a.size(); ++i) {
+        const QRectF s = QRectF(a[i - 1], a[i]).normalized();
+        for (qsizetype j = 1; j < b.size(); ++j) {
+            const QRectF t = QRectF(b[j - 1], b[j]).normalized();
+            if (s.height() == 0 && t.height() == 0
+                && std::min(s.right(), t.right()) > std::max(s.left(), t.left()))
+                gap = std::min(gap, std::abs(s.top() - t.top()));
+            if (s.width() == 0 && t.width() == 0
+                && std::min(s.bottom(), t.bottom()) > std::max(s.top(), t.top()))
+                gap = std::min(gap, std::abs(s.left() - t.left()));
+        }
+    }
+    return gap;
+}
+
+// Three short wires stand between Top and Bottom; the fourth runs from Left to Right. Over Top
+// is 45 longer with one more bend; across is three crossings.
+QList<QList<QPointF>> groupAndCrossing(const QRectF &top)
+{
+    const QRectF bottom(90, 121.5, 36, 18), left(36, 103.5, 18, 27), right(162, 103.5, 18, 27);
+    QList<RouteRequest> requests;
+    for (double x : { 99.0, 108.0, 117.0 })
+        requests << request({ x, top.bottom() }, Exit::Down, { x, 121.5 }, Exit::Up);
+    requests << request({ 45, 103.5 }, Exit::Up, { 171, 103.5 }, Exit::Up);
+    return routeWires({ top, bottom, left, right }, requests);
+}
+
 // From A's bottom-left terminal to B's top-left one: the route has to go around A.
 QList<QPointF> bottomToTopRoute()
 {
@@ -83,6 +137,13 @@ private slots:
     void sharedTerminalKeepsRequestOrder();
     void noRequestsGiveNoRoutes();
     void fallsBackWhenBoxedIn();
+    void keepsALaneFreeBetweenParallelWires();
+    void goesAroundAGroupRatherThanAcross();
+    void crossesRatherThanALongDetour();
+    void aLongWireGetsTheChannelAShortOneCanLeave();
+    void boxedInWireLeavesOthersAlone();
+    void reachesAFarTerminal();
+    void comesStraightToATerminalOffTheGrid();
 };
 
 void TestWireRouter::endsOnTerminalsAndIsOrthogonal()
@@ -216,6 +277,92 @@ void TestWireRouter::fallsBackWhenBoxedIn()
             obstacles, { request({ 41, 56 }, Exit::Up, { 122, 110 }, Exit::Down) });
     const QList<QPointF> fallback{ QPointF(41, 56), QPointF(41, 110), QPointF(122, 110) };
     QCOMPARE(routes, QList<QList<QPointF>>{ fallback });
+}
+
+void TestWireRouter::keepsALaneFreeBetweenParallelWires()
+{
+    const QList<QList<QPointF>> routes
+            = routeWires({ DeviceA, DeviceB, DeviceC },
+                         { request({ 41, 56 }, Exit::Up, { 113, 56 }, Exit::Up),
+                           request({ 59, 56 }, Exit::Up, { 131, 56 }, Exit::Up) });
+    QVERIFY(parallelGap(routes[0], routes[1]) >= 9);
+}
+
+void TestWireRouter::goesAroundAGroupRatherThanAcross()
+{
+    const QList<QList<QPointF>> routes = groupAndCrossing(QRectF(90, 81, 36, 9));
+    for (int i = 0; i < 3; ++i)
+        QCOMPARE(crossings(routes[3], routes[i]), 0);
+}
+
+void TestWireRouter::crossesRatherThanALongDetour() // guard: over a tall Top is 207 longer
+{
+    const QList<QList<QPointF>> routes = groupAndCrossing(QRectF(90, 0, 36, 90));
+    QVERIFY(std::ranges::all_of(routes[3], [](QPointF p) { return p.y() > 90 && p.y() < 121.5; }));
+}
+
+// One free lane, x 94.5, between two tall blocks. The short wire takes it alone but can go round
+// the left block 54 longer; the long wire's way round is 108 longer with three bends.
+void TestWireRouter::aLongWireGetsTheChannelAShortOneCanLeave()
+{
+    const QList<QRectF> obstacles{
+        QRectF(45, 0, 45, 180),      QRectF(99, 0, 45, 180),        // the blocks
+        QRectF(72, -27, 18, 13.5),   QRectF(72, 193.5, 18, 13.5),   // the short wire's bodies
+        QRectF(85.5, -36, 18, 13.5), QRectF(85.5, 202.5, 18, 13.5), // the long wire's
+    };
+    const QList<QList<QPointF>> routes
+            = routeWires(obstacles,
+                         { request({ 81, -13.5 }, Exit::Down, { 81, 193.5 }, Exit::Up),
+                           request({ 94.5, -22.5 }, Exit::Down, { 94.5, 202.5 }, Exit::Up) });
+    QVERIFY(std::ranges::all_of(routes[1], [](QPointF p) { return p.x() == 94.5; }));
+    QVERIFY(std::ranges::any_of(routes[0], [](QPointF p) { return p.x() < 45; }));
+}
+
+void TestWireRouter::boxedInWireLeavesOthersAlone() // guard
+{
+    // a copy of fallsBackWhenBoxedIn's five obstacles; that test stays as it is
+    const QList<QRectF> obstacles{
+        QRectF(36, 50, 10, 10), // the terminal's own body
+        QRectF(10, 20, 62, 6),  // top wall
+        QRectF(10, 84, 62, 6),  // bottom wall
+        QRectF(10, 20, 6, 70),  // left wall
+        QRectF(66, 20, 6, 70),  // right wall
+    };
+    const RouteRequest free = request({ 140, 140 }, Exit::Up, { 200, 140 }, Exit::Up);
+    const QList<QList<QPointF>> routes = routeWires(
+            obstacles, { request({ 41, 56 }, Exit::Up, { 122, 110 }, Exit::Down), free });
+    QCOMPARE(routes[0], (QList<QPointF>{ { 41, 56 }, { 41, 110 }, { 122, 110 } }));
+    QCOMPARE(routes[1], routeWires(obstacles, { free }).value(0));
+}
+
+void TestWireRouter::reachesAFarTerminal() // guard
+{
+    const QList<QPointF> route
+            = routeWires({ DeviceA }, { request({ 41, 56 }, Exit::Up, { 2000.5, 56 }, Exit::Up) })
+                      .value(0);
+    QVERIFY(orthogonal(route));
+    QCOMPARE(route.last(), QPointF(2000.5, 56));
+    QVERIFY(route[1].y() < 56);
+    QVERIFY(!crossesInside(route, DeviceA));
+}
+
+// The device's terminals set the grid's columns, and the loads' terminals stand half a unit beside
+// one, as on the canvas. The feed comes down to the first load, where the second wire starts.
+void TestWireRouter::comesStraightToATerminalOffTheGrid()
+{
+    const QList<QRectF> obstacles{ DeviceA, QRectF(0, 200, 36, 45), QRectF(45, 200, 36, 45) };
+    const QList<QList<QPointF>> routes
+            = routeWires(obstacles,
+                         { request({ 41, 56 }, Exit::Up, { 59, 56 }, Exit::Up),
+                           request({ 41, 130 }, Exit::Down, { 18, 204.5 }, Exit::Up),
+                           request({ 18, 204.5 }, Exit::Up, { 63, 204.5 }, Exit::Up) });
+    for (const QList<QPointF> &route : routes) {
+        QVERIFY(orthogonal(route));
+        for (qsizetype i = 1; i < route.size(); ++i)
+            QVERIFY(QLineF(route[i - 1], route[i]).length() >= 4);
+    }
+    QCOMPARE(routes[1].last(), QPointF(18, 204.5));
+    QCOMPARE(routes[2].first(), QPointF(18, 204.5));
 }
 
 QTEST_APPLESS_MAIN(TestWireRouter)

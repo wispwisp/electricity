@@ -5,29 +5,38 @@
 #include <array>
 #include <cmath>
 #include <cstdlib>
-#include <functional>
-#include <limits>
+#include <iterator>
 #include <numeric>
 #include <optional>
+#include <set>
 #include <tuple>
 #include <vector>
-#include <queue>
 
 namespace {
 
 constexpr double Pitch = 4.5;     // grid spacing, so neighbouring wires run 4.5 apart
 constexpr double Clearance = 1.5; // kept free around every obstacle
-constexpr int BoundsPadding = 10; // pitches of free room around everything
-constexpr double BendCost = 3 * Pitch;
-constexpr double SharedLaneCost = 40 * Pitch; // along or bending on a node an earlier route used
-constexpr double CrossingCost = Pitch;        // straight across a node an earlier route used
+constexpr int MinPadding = 10;    // pitches of free room around everything, at least
+
+// What a wire pays besides its length. Like all route costs, in whole pitches.
+constexpr int BendCost = 4;
+constexpr int CrossingCost = 6;    // straight across a node another wire runs along
+constexpr int AdjacentCost = 1;    // a step beside another wire's parallel lane
+constexpr int SharedLaneCost = 40; // the most sharing a node with another wire costs
+constexpr int MaxRounds = 8;
 
 enum Axis : std::uint8_t { Horizontal, Vertical };
 
-constexpr std::uint8_t bit(Axis axis)
+struct Node
 {
-    return std::uint8_t(1 << axis);
-}
+    bool blocked = false;
+    int horizontal = 0; // how many wires run along each axis here
+    int vertical = 0;
+    int history = 0; // how many rounds found it contested
+
+    [[nodiscard]] bool used() const { return horizontal + vertical > 0; }
+    [[nodiscard]] bool contested() const { return horizontal >= 2 || vertical >= 2; }
+};
 
 // Grid nodes are numbered row by row from 0; node n is column n % columns, row n / columns.
 struct Grid
@@ -37,8 +46,7 @@ struct Grid
     int firstRow = 0;    // grid line index of row 0: y = (firstRow + row) * Pitch
     int columns = 0;
     int rows = 0;
-    std::vector<bool> blocked;
-    std::vector<std::uint8_t> used; // per node, bit(axis) for each axis earlier routes ran along
+    std::vector<Node> nodes;
 
     [[nodiscard]] int nodeCount() const { return columns * rows; }
     [[nodiscard]] bool contains(int column, int row) const
@@ -82,7 +90,8 @@ Grid makeGrid(const QList<QRectF> &obstacles, const QList<RouteRequest> &request
         include(request.from.point);
         include(request.to.point);
     }
-    const double padding = BoundsPadding * Pitch;
+    // Room for every wire to run round the outside with a free lane beside it.
+    const double padding = std::max(MinPadding, 2 * int(requests.size()) + 2) * Pitch;
     bounds.adjust(-padding, -padding, padding, padding);
 
     Grid grid;
@@ -91,13 +100,33 @@ Grid makeGrid(const QList<QRectF> &obstacles, const QList<RouteRequest> &request
     grid.firstRow = int(std::ceil(bounds.top() / Pitch));
     grid.columns = int(std::floor((bounds.right() - grid.x0) / Pitch)) - grid.firstColumn + 1;
     grid.rows = int(std::floor(bounds.bottom() / Pitch)) - grid.firstRow + 1;
-    grid.blocked.assign(grid.nodeCount(), false);
-    grid.used.assign(grid.nodeCount(), 0);
+    grid.nodes.assign(grid.nodeCount(), {});
+    // The edge is blocked, so a search never has to check that a neighbour is on the grid.
+    for (int column = 0; column < grid.columns; ++column) {
+        grid.nodes[grid.node(column, 0)].blocked = true;
+        grid.nodes[grid.node(column, grid.rows - 1)].blocked = true;
+    }
+    for (int row = 0; row < grid.rows; ++row) {
+        grid.nodes[grid.node(0, row)].blocked = true;
+        grid.nodes[grid.node(grid.columns - 1, row)].blocked = true;
+    }
     for (const QRectF &obstacle : obstacles) {
         const QRectF grown = obstacle.adjusted(-Clearance, -Clearance, Clearance, Clearance);
-        for (int node = 0; node < grid.nodeCount(); ++node) {
-            if (strictlyInside(grown, grid.point(node)))
-                grid.blocked[node] = true;
+        // The nodes the rect may cover, one more on each side; strictlyInside decides.
+        const int left
+                = std::max(0, int(std::floor((grown.left() - grid.x0) / Pitch)) - grid.firstColumn);
+        const int right
+                = std::min(grid.columns - 1,
+                           int(std::ceil((grown.right() - grid.x0) / Pitch)) - grid.firstColumn);
+        const int top = std::max(0, int(std::floor(grown.top() / Pitch)) - grid.firstRow);
+        const int bottom
+                = std::min(grid.rows - 1, int(std::ceil(grown.bottom() / Pitch)) - grid.firstRow);
+        for (int row = top; row <= bottom; ++row) {
+            for (int column = left; column <= right; ++column) {
+                const int node = grid.node(column, row);
+                if (strictlyInside(grown, grid.point(node)))
+                    grid.nodes[node].blocked = true;
+            }
         }
     }
     return grid;
@@ -111,15 +140,35 @@ std::optional<int> endNode(const Grid &grid, const RouteEnd &end)
     const bool up = end.exit == Exit::Up;
     for (int r = int(up ? std::floor(row) : std::ceil(row)); grid.contains(column, r);
          r += up ? -1 : 1) {
-        if (!grid.blocked[grid.node(column, r)])
+        if (!grid.nodes[grid.node(column, r)].blocked)
             return grid.node(column, r);
     }
     return std::nullopt;
 }
 
+// The buffers of a search, allocated once for all searches on a grid.
+struct Search
+{
+    struct State
+    {
+        int cost;
+        int parent;
+        std::uint32_t stamp = 0; // cost and parent belong to the search with this stamp
+        std::uint32_t done = 0;  // the last search that expanded the state
+    };
+
+    std::vector<State> states;
+    // Reached states by cost plus the least that is left to pay. Costs are small whole numbers, so
+    // a list for each is faster than a heap; equal ones are expanded in the order they were
+    // reached.
+    std::vector<std::vector<int>> open;
+    std::uint32_t stamp = 0;
+};
+
 // A* over (node, axis of arrival) states, numbered node * 2 + axis. Returns the nodes from start
-// to goal, or an empty list if the goal can't be reached.
-std::vector<int> findPath(const Grid &grid, int start, int goal)
+// to goal, or an empty list if the goal can't be reached. The grid's usage is the other wires';
+// share is what running along or bending on one of their nodes costs on top of its history.
+std::vector<int> findPath(const Grid &grid, Search &search, int start, int goal, int share)
 {
     struct Step
     {
@@ -130,76 +179,94 @@ std::vector<int> findPath(const Grid &grid, int start, int goal)
     static constexpr std::array<Step, 4> Steps{
         { { 1, 0, Horizontal }, { -1, 0, Horizontal }, { 0, 1, Vertical }, { 0, -1, Vertical } }
     };
-    const auto heuristic = [&](int node) {
-        return (std::abs(node % grid.columns - goal % grid.columns)
-                + std::abs(node / grid.columns - goal / grid.columns))
-                * Pitch;
-    };
+    const int goalColumn = goal % grid.columns;
+    const int goalRow = goal / grid.columns;
     const auto ownEnd = [&](int node) { return node == start || node == goal; };
 
-    const int states = grid.nodeCount() * 2;
-    std::vector<double> cost(states, std::numeric_limits<double>::infinity());
-    std::vector<int> parent(states, -1);
-    std::vector<bool> done(states, false);
-    // (f, insertion order, state): equal f costs pop in insertion order.
-    using Entry = std::tuple<double, std::size_t, int>;
-    std::priority_queue<Entry, std::vector<Entry>, std::greater<>> open;
-    std::size_t order = 0;
-    const auto reach = [&](int state, int from, double g) {
-        cost[state] = g;
-        parent[state] = from;
-        open.emplace(g + heuristic(state / 2), order++, state);
+    const std::uint32_t stamp = ++search.stamp;
+    std::vector<Search::State> &states = search.states;
+    for (std::vector<int> &reached : search.open)
+        reached.clear();
+    const auto reach = [&](int state, int column, int row, int from, int cost) {
+        states[state].cost = cost;
+        states[state].parent = from;
+        states[state].stamp = stamp;
+        // At least this much is left: the distance, and a bend unless the goal is straight ahead.
+        const bool aligned = state % 2 == Vertical ? column == goalColumn : row == goalRow;
+        const std::size_t least = cost + std::abs(column - goalColumn) + std::abs(row - goalRow)
+                + (aligned ? 0 : BendCost);
+        if (least >= search.open.size())
+            search.open.resize(least + 1);
+        search.open[least].push_back(state);
     };
 
-    reach(start * 2 + Vertical, -1, 0);
-    while (!open.empty()) {
-        const int state = std::get<2>(open.top());
-        open.pop();
-        if (done[state])
+    reach(start * 2 + Vertical, start % grid.columns, start / grid.columns, -1, 0);
+    std::size_t total = 0; // the list being expanded, and how far; both it and open still grow
+    std::size_t expanded = 0;
+    while (total < search.open.size()) {
+        if (expanded == search.open[total].size()) {
+            ++total;
+            expanded = 0;
             continue;
-        done[state] = true;
+        }
+        const int state = search.open[total][expanded++];
+        if (states[state].done == stamp)
+            continue;
+        states[state].done = stamp;
         const int node = state / 2;
         const auto axis = Axis(state % 2);
         if (node == goal) {
             std::vector<int> path;
-            for (int s = state; s != -1; s = parent[s])
+            for (int s = state; s != -1; s = states[s].parent)
                 path.push_back(s / 2);
             std::ranges::reverse(path);
             return path;
         }
+        const int column = node % grid.columns;
+        const int row = node / grid.columns;
+        const Node &here = grid.nodes[node];
+        // What bending here costs; the wire's own ends are free to share.
+        const int bend = BendCost + (here.used() && !ownEnd(node) ? share + here.history : 0);
         for (const Step &step : Steps) {
-            const int column = node % grid.columns + step.dColumn;
-            const int row = node / grid.columns + step.dRow;
-            if (!grid.contains(column, row) || grid.blocked[grid.node(column, row)])
+            const int next = node + step.dRow * grid.columns + step.dColumn;
+            const Node &there = grid.nodes[next];
+            if (there.blocked)
                 continue;
-            const int next = grid.node(column, row);
-            double g = cost[state] + Pitch;
-            if (step.axis != axis) {
-                g += BendCost;
-                if (grid.used[node] != 0 && !ownEnd(node))
-                    g += SharedLaneCost;
-            }
+            int cost = states[state].cost + 1 + (step.axis == axis ? 0 : bend);
             if (!ownEnd(next)) {
-                if ((grid.used[next] & bit(step.axis)) != 0)
-                    g += SharedLaneCost;
-                else if (grid.used[next] != 0)
-                    g += CrossingCost;
+                const bool sideways = step.axis == Horizontal;
+                const int along = sideways ? there.horizontal : there.vertical;
+                if (along > 0)
+                    cost += share + there.history;
+                else if (there.used())
+                    cost += CrossingCost;
+                // The blocked edge of the grid keeps both neighbours on it.
+                const Node &before = grid.nodes[sideways ? next - grid.columns : next - 1];
+                const Node &after = grid.nodes[sideways ? next + grid.columns : next + 1];
+                if (sideways ? before.horizontal + after.horizontal > 0
+                             : before.vertical + after.vertical > 0)
+                    cost += AdjacentCost;
             }
-            const int nextState = next * 2 + step.axis;
-            if (g < cost[nextState])
-                reach(nextState, state, g);
+            Search::State &reached = states[next * 2 + step.axis];
+            if (reached.stamp != stamp || cost < reached.cost)
+                reach(next * 2 + step.axis, column + step.dColumn, row + step.dRow, state, cost);
         }
     }
     return {};
 }
 
-// The stubs to the terminals run vertically through both end nodes.
-void markUsed(Grid &grid, const std::vector<int> &path)
+// Adds a wire's usage (delta 1) or takes it away (delta -1). The stubs to the terminals run
+// vertically through both end nodes.
+void addUsage(Grid &grid, const std::vector<int> &path, int delta)
 {
     for (std::size_t i = 0; i < path.size(); ++i) {
         const Axis in = i == 0 ? Vertical : grid.axisBetween(path[i - 1], path[i]);
         const Axis out = i + 1 == path.size() ? Vertical : grid.axisBetween(path[i], path[i + 1]);
-        grid.used[path[i]] |= bit(in) | bit(out);
+        Node &node = grid.nodes[path[i]];
+        if (in == Horizontal || out == Horizontal)
+            node.horizontal += delta;
+        if (in == Vertical || out == Vertical)
+            node.vertical += delta;
     }
 }
 
@@ -222,14 +289,28 @@ QList<QPointF> simplified(const QList<QPointF> &points)
     return result;
 }
 
+// Where a terminal stands beside its grid column, the vertical run from it is drawn at the
+// terminal's own x: a jog between the two would lie on another wire that leaves the terminal
+// sideways. A run moved no further than Clearance still misses every obstacle.
+template<typename Iterator>
+void alignRun(Iterator begin, Iterator end, double x)
+{
+    const double column = begin->x();
+    if (std::abs(x - column) > Clearance)
+        return;
+    for (Iterator p = begin; p != end && p->x() == column; ++p)
+        p->setX(x);
+}
+
 QList<QPointF> polyline(const Grid &grid, const RouteRequest &request, const std::vector<int> &path)
 {
-    const QPointF first = grid.point(path.front());
-    const QPointF last = grid.point(path.back());
-    QList<QPointF> points{ request.from.point, QPointF(request.from.point.x(), first.y()) };
+    QList<QPointF> nodes;
     for (int node : path)
-        points << grid.point(node);
-    points << QPointF(request.to.point.x(), last.y()) << request.to.point;
+        nodes << grid.point(node);
+    alignRun(nodes.begin(), nodes.end(), request.from.point.x());
+    alignRun(nodes.rbegin(), nodes.rend(), request.to.point.x());
+    QList<QPointF> points{ request.from.point, QPointF(request.from.point.x(), nodes.first().y()) };
+    points << nodes << QPointF(request.to.point.x(), nodes.last().y()) << request.to.point;
     return points;
 }
 
@@ -264,21 +345,57 @@ QList<QList<QPointF>> routeWires(const QList<QRectF> &obstacles,
         ordered << normalised[i];
 
     Grid grid = makeGrid(obstacles, ordered);
-    for (int i : order) {
-        const RouteRequest &request = normalised[i];
-        const std::optional<int> start = endNode(grid, request.from);
-        const std::optional<int> goal = endNode(grid, request.to);
-        const std::vector<int> path
-                = start && goal ? findPath(grid, *start, *goal) : std::vector<int>();
-        QList<QPointF> route;
-        if (path.empty()) {
-            route = simplified({ request.from.point,
-                                 QPointF(request.from.point.x(), request.to.point.y()),
-                                 request.to.point });
-        } else {
-            markUsed(grid, path);
-            route = simplified(polyline(grid, request, path));
+    struct Wire
+    {
+        std::optional<int> start;
+        std::optional<int> goal;
+        std::vector<int> path; // empty for the boxed-in fallback, which takes no usage
+    };
+    std::vector<Wire> wires; // in canonical order
+    for (const RouteRequest &request : ordered)
+        wires.push_back({ endNode(grid, request.from), endNode(grid, request.to), {} });
+    Search search;
+    search.states.resize(std::size_t(grid.nodeCount()) * 2);
+    const auto place = [&](Wire &wire, int share) {
+        wire.path = wire.start && wire.goal ? findPath(grid, search, *wire.start, *wire.goal, share)
+                                            : std::vector<int>();
+        addUsage(grid, wire.path, 1);
+    };
+
+    // Negotiated congestion: round 0 lets every wire take its own best path, sharing for free.
+    // Each later round re-routes every wire with the others in place, sharing dearer each round
+    // and dearer still where it was contested before, so the wire with the cheaper way out moves.
+    for (Wire &wire : wires)
+        place(wire, 0);
+    bool changed = true;
+    for (int round = 1; round < MaxRounds; ++round) {
+        std::set<int> contested; // each node once, however many wires meet there
+        for (const Wire &wire : wires)
+            std::ranges::copy_if(wire.path, std::inserter(contested, contested.end()),
+                                 [&](int node) { return grid.nodes[node].contested(); });
+        if (round > 1 && !changed && contested.empty())
+            break;
+        for (int node : contested)
+            ++grid.nodes[node].history;
+        const int share = std::min(SharedLaneCost, (1 << round) - 1);
+        changed = false;
+        for (Wire &wire : wires) {
+            addUsage(grid, wire.path, -1);
+            const std::vector<int> before = std::move(wire.path);
+            place(wire, share);
+            changed = changed || wire.path != before;
         }
+    }
+
+    for (qsizetype k = 0; k < ordered.size(); ++k) {
+        const RouteRequest &request = ordered[k];
+        const std::vector<int> &path = wires[k].path;
+        QList<QPointF> route = path.empty()
+                ? simplified({ request.from.point,
+                               QPointF(request.from.point.x(), request.to.point.y()),
+                               request.to.point })
+                : simplified(polyline(grid, request, path));
+        const int i = order[k];
         if (flipped(requests[i]))
             std::ranges::reverse(route);
         routes[i] = route;
