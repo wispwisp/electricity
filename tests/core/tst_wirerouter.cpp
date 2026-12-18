@@ -145,6 +145,9 @@ private slots:
     void reachesAFarTerminal();
     void comesStraightToATerminalOffTheGrid();
     void aWireInTheWayMakesRoom();
+    void keepsClearOfBodiesWhereThereIsRoom();
+    void chainedJumpersKeepClearOfBodies();
+    void aRunBetweenTwoOffGridTerminalsStaysOutOfBodies();
 };
 
 void TestWireRouter::endsOnTerminalsAndIsOrthogonal()
@@ -386,6 +389,54 @@ void TestWireRouter::aWireInTheWayMakesRoom()
     QVERIFY(!overlaps(routes[0], routes[1]));
     QVERIFY(!overlaps(routes[0], routes[2]));
     QVERIFY(!overlaps(routes[1], routes[2]));
+}
+
+// Two bodies whose bottoms (y 386) leave a lane 1.0 below: a jumper keeps off it when the next
+// lane is free.
+void TestWireRouter::keepsClearOfBodiesWhereThereIsRoom()
+{
+    const QList<QPointF> route
+            = routeWires({ QRectF(32, 287, 36, 99), QRectF(68, 287, 36, 99) },
+                         { request({ 41, 378 }, Exit::Down, { 95, 378 }, Exit::Down) })
+                      .value(0);
+    QVERIFY(route.size() >= 4);
+    for (qsizetype i = 1; i + 1 < route.size(); ++i)
+        QVERIFY(route[i].y() >= 387.8);
+}
+
+// Both wires on the middle terminal go down until they are clear of the bodies, then part.
+void TestWireRouter::chainedJumpersKeepClearOfBodies()
+{
+    const QList<QList<QPointF>> routes
+            = routeWires({ QRectF(32, 287, 36, 99), QRectF(68, 287, 36, 99) },
+                         { request({ 41, 378 }, Exit::Down, { 59, 378 }, Exit::Down),
+                           request({ 59, 378 }, Exit::Down, { 95, 378 }, Exit::Down) });
+    for (const QList<QPointF> &route : routes) {
+        QVERIFY(route.size() >= 4);
+        for (qsizetype i = 1; i + 1 < route.size(); ++i)
+            QVERIFY(route[i].y() >= 387.8);
+    }
+}
+
+// The first wire sets the grid. Both terminals of the second stand beside its column x 45, 1 and 2
+// to the right, and a body starts just right of the first. The run between them is drawn at one
+// terminal's x at most Clearance from the column, so it stays left of the body.
+void TestWireRouter::aRunBetweenTwoOffGridTerminalsStaysOutOfBodies()
+{
+    const QRectF body(46.05, 43, 18, 4);
+    const QList<QPointF> route
+            = routeWires({ body },
+                         { request({ 90, 0 }, Exit::Up, { 99, 0 }, Exit::Up),
+                           request({ 46, 18 }, Exit::Down, { 47, 72 }, Exit::Up) })
+                      .value(1);
+    QCOMPARE(route.first(), QPointF(46, 18));
+    QCOMPARE(route.last(), QPointF(47, 72));
+    QVERIFY(orthogonal(route));
+    for (qsizetype i = 1; i < route.size(); ++i) {
+        const QRectF segment = QRectF(route[i - 1], route[i]).normalized();
+        QVERIFY(segment.right() <= body.left() || segment.left() >= body.right()
+                || segment.bottom() <= body.top() || segment.top() >= body.bottom());
+    }
 }
 
 QTEST_APPLESS_MAIN(TestWireRouter)
