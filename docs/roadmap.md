@@ -423,7 +423,8 @@ Added 2026-12-17 after F18. Design:
 [docs/superpowers/specs/2026-12-17-f19-clearer-wire-routes-design.md](superpowers/specs/2026-12-17-f19-clearer-wire-routes-design.md);
 decisions in [0043](adr/0043-wire-routes-laid-out-together.md).
 
-**Goal:** automatic wire routes that keep off device bodies, avoid sharing
-lanes and crossings, and do not depend on the order the wires were drawn in.
+**Goal:** anyone can follow each wire by eye from one end to the other. Wires
+keep their own lanes, run outside the enclosure where that is clearer, and
+give the same picture whatever order they were drawn in.
 
 **Scenario test:** `tst_routing`.
