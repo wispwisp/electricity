@@ -277,9 +277,10 @@ QStringList lineCells(const Project &project, const DiagramLine &line)
 QString warningText(const Project &project, const Diagram &diagram, const DiagramWarning &warning)
 {
     using Kind = DiagramWarning::Kind;
+    // its line's loads and a colon; nothing if it has no line
     const auto lineName = [&] {
-        const DiagramLine &line = diagram.lines[warning.line];
-        return loadsText(project, line.loads);
+        const DiagramLine line = diagram.lines.value(warning.line);
+        return line.loads.isEmpty() ? QString() : loadsText(project, line.loads) + u": "_s;
     };
     // its loads, or its device or the supply
     const auto subject = [&] {
@@ -293,7 +294,7 @@ QString warningText(const Project &project, const Diagram &diagram, const Diagra
     case Kind::Loop:
         return objectsText(project, warning) + u": "_s + DiagramText::tr("loop in the wiring");
     case Kind::TwoFeeds:
-        return lineName() + u": "_s
+        return lineName()
                 + DiagramText::tr("fed from both %1 and %2")
                           .arg(feederName(project, warning.objects.value(0)),
                                feederName(project, warning.objects.value(1)));
@@ -307,7 +308,7 @@ QString warningText(const Project &project, const Diagram &diagram, const Diagra
             parts << DiagramText::tr("N bypasses %1").arg(namesText(project, warning.bypassed));
         if (!warning.through.isEmpty())
             parts << DiagramText::tr("N goes through %1").arg(namesText(project, warning.through));
-        return lineName() + u": "_s + parts.join(u"; "_s);
+        return lineName() + parts.join(u"; "_s);
     }
     case Kind::LineToNeutral:
         return objectsText(project, warning) + u": "_s + DiagramText::tr("L joined to N");

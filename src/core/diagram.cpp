@@ -68,9 +68,9 @@ public:
             addLines(0);
         }
         // A warning's line is known only once the lines are made.
-        for (const auto &[warning, device] : m_findings.warnedLines) {
-            const int line = m_diagram.nodes[nodeOf(m_diagram, device)].line;
-            m_findings.warnings[warning].line = line;
+        for (const Findings::WarnedLine &warned : std::as_const(m_findings.warnedLines)) {
+            const int line = lineOf(warned);
+            m_findings.warnings[warned.warning].line = line;
             if (line >= 0)
                 m_diagram.lines[line].marked = true;
         }
@@ -599,6 +599,19 @@ private:
         }
         for (const int child : m_diagram.nodes[node].children)
             addLines(child);
+    }
+
+    // The device's line; for a net, only if it has a load on it, else the first line that does.
+    [[nodiscard]] int lineOf(const Findings::WarnedLine &warned) const
+    {
+        const int own = m_diagram.nodes[nodeOf(m_diagram, warned.device)].line;
+        const auto feeds
+                = [&](const DiagramLine &line) { return netsOf(line.loads).contains(warned.net); };
+        if (warned.net < 0 || (own >= 0 && feeds(m_diagram.lines[own])))
+            return own;
+        const auto line = std::ranges::find_if(m_diagram.lines, feeds);
+        return line == m_diagram.lines.end() ? -1
+                                             : static_cast<int>(line - m_diagram.lines.begin());
     }
 
     [[nodiscard]] static QStringList devicesOf(const DiagramNode &node)

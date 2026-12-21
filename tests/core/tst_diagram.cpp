@@ -316,6 +316,9 @@ private slots:
     void swappedAtRcdInput();
     void supplyOnDeviceNeutral();
     void loadOnSupplyAndLineWarnsOnce();
+    void twoFeedsOnAThreePhaseLoad();
+    void twoFeedsNamesTheLoadsOnItsNet();
+    void phasesJoinedOnAThreePhaseLoad();
     void busbarGivesSameTreeAsJumpers();
     void housePanelTree();
     void housePanelSums();
@@ -945,6 +948,52 @@ void TestDiagram::loadOnSupplyAndLineWarnsOnce()
     const Diagram d = traceDiagram(project);
     QCOMPARE(std::ranges::count(d.warnings, Kind::TwoFeeds, &DiagramWarning::kind), 1);
     QCOMPARE(d.warnings.first(), W(Kind::TwoFeeds, { u"d4"_s, u""_s }, 1));
+}
+
+// KV2 feeds the cooktop's L2 beside QF2, and has no line: the cooktop is in the line of its L1.
+void TestDiagram::twoFeedsOnAThreePhaseLoad()
+{
+    Project project(embeddedCatalog());
+    addHousePanel(project);
+    addWire(project, u"l11:L2"_s, u"d5:3"_s, 15, 2.5);
+    const Diagram d = traceDiagram(project);
+    const int line = d.nodes[nodeOf(d, u"d6"_s)].line;
+    QVERIFY(line >= 0);
+    QCOMPARE(d.lines[line].loads, QStringList({ u"l11"_s }));
+    QCOMPARE(d.warnings,
+             warningList({ W(Kind::TwoFeeds, { u"d3"_s, u"d6"_s }, line),
+                           W(Kind::CannotMerge, { u"l11"_s }, line) }));
+    QVERIFY(d.lines[line].marked);
+    QCOMPARE(std::ranges::count(d.lines, true, &DiagramLine::marked), 1);
+    QVERIFY(d.nodes[nodeOf(d, u"d3"_s)].marked);
+    QVERIFY(d.nodes[nodeOf(d, u"d6"_s)].marked);
+}
+
+// The supply has a line, the lamps on its L1, but it is the cooktop's L2 that it feeds twice.
+void TestDiagram::twoFeedsNamesTheLoadsOnItsNet()
+{
+    Project project(embeddedCatalog());
+    addHousePanel(project);
+    QVERIFY(project.removeWire(wireBetween(project, u"d7:2"_s, u"l1:L"_s)));
+    addWire(project, u"supply:L1"_s, u"l1:L"_s, 15, 1.5);
+    addWire(project, u"supply:L2"_s, u"l11:L2"_s, 15, 2.5);
+    const Diagram d = traceDiagram(project);
+    QCOMPARE(d.lines[d.nodes[0].line].loads, QStringList({ u"l1"_s, u"l2"_s }));
+    const int line = d.nodes[nodeOf(d, u"d6"_s)].line;
+    QVERIFY(d.warnings.contains(W(Kind::TwoFeeds, { u""_s, u"d6"_s }, line)));
+    QVERIFY(d.lines[line].marked);
+}
+
+// QD1's L3 input is joined to the cooktop's L2; KV3, which feeds it, has no line.
+void TestDiagram::phasesJoinedOnAThreePhaseLoad()
+{
+    Project project(embeddedCatalog());
+    addHousePanel(project);
+    addWire(project, u"l11:L2"_s, u"d5:5"_s, 15, 2.5);
+    const Diagram d = traceDiagram(project);
+    const int line = d.nodes[nodeOf(d, u"d6"_s)].line;
+    QVERIFY(d.warnings.contains(P(Kind::PhasesJoined, { u"d4"_s, u"d6"_s }, { L2, L3 }, line)));
+    QVERIFY(d.lines[line].marked);
 }
 
 void TestDiagram::busbarGivesSameTreeAsJumpers()

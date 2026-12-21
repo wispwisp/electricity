@@ -144,10 +144,10 @@ bool Findings::warn(DiagramWarning::Kind kind, const QStringList &objects,
 }
 
 void Findings::warnLine(DiagramWarning::Kind kind, const QStringList &objects,
-                        const QString &device, const QList<Conductor> &phases)
+                        const QString &device, const QList<Conductor> &phases, int net)
 {
     if (warn(kind, objects, phases))
-        warnedLines.append({ static_cast<int>(warnings.size()) - 1, device });
+        warnedLines.append({ static_cast<int>(warnings.size()) - 1, device, net });
 }
 
 Walk::Walk(const Wiring &wiring, Findings &findings, Reached &reached, Conductor phase)
@@ -276,7 +276,8 @@ void Walk::feed(const QString &deviceId, int input, int output)
         if (phase != m_phase) {
             joinPhases(output, deviceId);
         } else if (m_wiring.loadNets.contains(output)) {
-            m_findings.warnLine(DiagramWarning::Kind::TwoFeeds, { other, deviceId }, other);
+            m_findings.warnLine(DiagramWarning::Kind::TwoFeeds, { other, deviceId }, other, {},
+                                output);
             m_findings.marked.insert(other);
         } else {
             m_findings.warn(DiagramWarning::Kind::Loop, { deviceId });
@@ -307,7 +308,7 @@ void Walk::joinPhases(int net, const QString &deviceId)
     if (!deviceId.isEmpty())
         objects = other == deviceId ? QStringList{ deviceId } : QStringList{ other, deviceId };
     if (!deviceId.isEmpty() && m_wiring.loadNets.contains(net))
-        m_findings.warnLine(DiagramWarning::Kind::PhasesJoined, objects, other, phases);
+        m_findings.warnLine(DiagramWarning::Kind::PhasesJoined, objects, other, phases, net);
     else
         m_findings.warn(DiagramWarning::Kind::PhasesJoined, objects, phases);
     m_findings.marked.insert(other);

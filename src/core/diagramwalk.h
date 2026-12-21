@@ -11,7 +11,6 @@
 #include <QStringList>
 
 #include <cstdint>
-#include <utility>
 
 // traceDiagram()'s walks: the phases followed through the wiring (Trace rules 1-3 of ADR 0038's
 // plan, Merge rules 1 and 2 of ADR 0040).
@@ -63,13 +62,21 @@ struct Findings
     bool warn(DiagramWarning::Kind kind, const QStringList &objects,
               const QList<Conductor> &phases = {});
 
-    // Its line is the device's, set and marked once the lines are made.
+    struct WarnedLine
+    {
+        int warning; // index
+        QString device;
+        int net = -1;
+    };
+
+    // Its line is the device's, set and marked once the lines are made. With a net it is the line
+    // of the loads on that net, as the device that feeds a three-phase load may have no line.
     void warnLine(DiagramWarning::Kind kind, const QStringList &objects, const QString &device,
-                  const QList<Conductor> &phases = {});
+                  const QList<Conductor> &phases = {}, int net = -1);
 
     QList<DiagramWarning> warnings;
-    QSet<QString> marked;                       // the devices whose nodes are marked
-    QList<std::pair<int, QString>> warnedLines; // warning index, device whose line it names
+    QSet<QString> marked; // the devices whose nodes are marked
+    QList<WarnedLine> warnedLines;
 };
 
 // What the walks share (Merge rule 1), so that a net and a contact belong to one phase.

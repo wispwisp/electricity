@@ -506,10 +506,14 @@ private slots:
     void scenarioTutorialPanel();
     void threePhaseSupplyAndCells();
     void threePhaseWarningTexts();
+    void warningsWithoutALine();
+    void everyWireHasItsTexts_data();
+    void everyWireHasItsTexts();
     void symbolLabels();
     void symbolFeedsALine();
     void wideLabelsClearTheNextColumn();
     void threePhaseDiagram();
+    void threePhaseLoadFedTwice();
     void cleanup();
 
 private:
@@ -1490,6 +1494,69 @@ void TestDiagramGui::threePhaseWarningTexts()
     installLanguage(Language::English);
 }
 
+// The trace gives these kinds a line; without one the text still says what is wrong.
+void TestDiagramGui::warningsWithoutALine()
+{
+    Project p(embeddedCatalog());
+    panel(p);
+    const Diagram d = traceDiagram(p);
+    QCOMPARE(warningText(p, d, W(Kind::TwoFeeds, { u"d4"_s, u"d5"_s })),
+             u"fed from both QF3 and QF4"_s);
+    QCOMPARE(warningText(p, d, N(-1, { u"d2"_s }, {})), u"N bypasses QD1"_s);
+}
+
+void TestDiagramGui::everyWireHasItsTexts_data()
+{
+    QTest::addColumn<bool>("house");
+    QTest::newRow("tutorial panel") << false;
+    QTest::newRow("house panel") << true;
+}
+
+// Every wire the panel can take, one at a time.
+void TestDiagramGui::everyWireHasItsTexts()
+{
+    QFETCH(bool, house);
+    Project p(embeddedCatalog());
+    if (house) {
+        addHousePanel(p);
+    } else {
+        addTutorialDevices(p);
+        addTutorialWires(p);
+        addTutorialLoads(p);
+    }
+    // The holes of a bar are one conductor, so its first free one stands for the others.
+    QStringList terminals;
+    QString lastBar;
+    for (const QString &terminal : p.terminalIds()) {
+        const QString object = terminalObject(terminal);
+        if (object == u"nbar"_s || object == u"pebar"_s) {
+            if (object == lastBar || p.wireCount(terminal) > 0)
+                continue;
+            lastBar = object;
+        }
+        terminals << terminal;
+    }
+    int wires = 0;
+    for (const QString &from : std::as_const(terminals)) {
+        for (const QString &to : std::as_const(terminals)) {
+            const Wire wire{ {}, from, to, 2.5, p.conductorFor(from, to), 1 };
+            if (from >= to || p.wireCheck(wire) != WireCheck::Ok)
+                continue;
+            const QString id = p.addWire(wire);
+            const QString ends = from + u" - "_s + to;
+            const Diagram d = traceDiagram(p);
+            for (const DiagramWarning &w : d.warnings) {
+                QVERIFY2(!::warningText(p, d, w).isEmpty(), qPrintable(ends));
+                if (w.kind == Kind::TwoFeeds || w.kind == Kind::NeutralMismatch)
+                    QVERIFY2(w.line >= 0 && !d.lines[w.line].loads.isEmpty(), qPrintable(ends));
+            }
+            QVERIFY(p.removeWire(id));
+            ++wires;
+        }
+    }
+    QVERIFY2(wires > 300, qPrintable(QString::number(wires)));
+}
+
 void TestDiagramGui::symbolLabels()
 {
     Project p(embeddedCatalog());
@@ -1658,6 +1725,29 @@ void TestDiagramGui::threePhaseDiagram()
         QCoreApplication::sendPostedEvents();
         QVERIFY(saveScreenshot(*dock, "f17-diagram", u"floating-"_s + QLatin1String(tag)));
     }
+}
+
+// The cooktop's L2 wired to QD1's L2 input as well: KV2, which has no line, feeds it beside QF2.
+void TestDiagramGui::threePhaseLoadFedTwice()
+{
+    createWindow();
+    addHousePanel(window->project());
+    openDiagram();
+    canvas->fitToPanel();
+    QVERIFY(shownWarnings().isEmpty());
+    wireMode(true);
+    clickTerminal(u"l11:L2"_s);
+    clickTerminal(u"d5:3"_s);
+    QVERIFY(!wireBetween(window->project(), u"l11:L2"_s, u"d5:3"_s).isEmpty());
+    QCOMPARE(shownWarnings(),
+             QStringList(
+                     { u"Cooktop 1: fed from both KV2 and QF2"_s,
+                       u"Cooktop 1: the phases come together in a way the diagram can't show"_s }));
+    QVERIFY(saveScreenshot(*window, "f17-diagram", "fed-twice"));
+    QTemporaryDir folder;
+    const QString png = folder.filePath(u"d.png"_s);
+    exportByButton("diagramPngButton", "exportDiagramPngDialog", png);
+    QVERIFY(saveScreenshot(QPixmap(png), "f17-diagram", "fed-twice-page"));
 }
 
 QTEST_MAIN(TestDiagramGui)
