@@ -130,7 +130,7 @@ Leaving the regime, opening another project and losing the start terminal to an
 undo also drop an unfinished wire. A preview in the wire's colour follows the
 cursor and shows the corner before the click (proposed).
 
-A finished wire gets its conductor, section and length by the Wire tool's rules.
+A new wire gets its conductor, section and length by the Wire tool's rules.
 Wires drawn by hand may cross devices, loads and other wires: that is the user's
 choice, and the app doesn't refuse it (my call).
 
