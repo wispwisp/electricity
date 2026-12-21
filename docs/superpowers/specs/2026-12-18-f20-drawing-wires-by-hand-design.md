@@ -105,7 +105,7 @@ top and gets the press, so the user can click the wire first (my call).
 
 | Press | Effect |
 |---|---|
-| Left on a terminal | Starts a wire, with the same checks and hints as the Wire tool |
+| Left on a terminal | Starts a wire, with the same checks and hints as the Wire tool, except that a full terminal can start one too: one of its wires may be redrawn (owner, 2026-12-21) |
 | Left on a dot, then drag | Moves the point |
 | Left on a dot without dragging, or on a wire | Selects the wire (my call) |
 | Right on a dot | Selects the wire; menu: Remove point, Delete (the wire) |
@@ -120,7 +120,8 @@ If a dot and a terminal are both in reach, the nearer one gets the press.
 | Press | Effect |
 |---|---|
 | Left on a free terminal | Finishes the wire |
-| Left on a full or already joined terminal | The Wire tool's hint; the wire goes on |
+| Left on a terminal that a wire already joins to the start | That wire gets the drawn path and keeps everything else, as one undo step; it counts as changed by hand (owner, 2026-12-21) |
+| Left on another terminal, if it or the start is full | The Wire tool's hint, naming the full one; the wire goes on (owner, 2026-12-21) |
 | Left anywhere else | Adds a point; never grabs an existing dot (proposed) |
 | Right | Takes back the last point (proposed); with none left, drops the wire |
 | Esc | Drops the unfinished wire (proposed); the regime stays on |
@@ -212,7 +213,8 @@ regime stays on (my call).
   undo brings both back.
 - **An automatic wire is changed by hand** (owner). Its first dragged, removed or
   added point makes it hand-drawn: all its present turns become its points and
-  the automatic layout doesn't move it any more. Undoing that change makes it
+  the automatic layout doesn't move it any more. Drawing over it does the same,
+  with the drawn points (owner, 2026-12-21). Undoing that change makes it
   automatic again. Changing its section, length or other values doesn't count.
 
 ## Layout

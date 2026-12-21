@@ -28,6 +28,7 @@
 #include <QDate>
 #include <QDir>
 #include <QFileDialog>
+#include <QGraphicsEllipseItem>
 #include <QGraphicsLineItem>
 #include <QGraphicsPathItem>
 #include <QImage>
@@ -49,6 +50,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 
 using namespace Qt::StringLiterals;
 
@@ -207,11 +209,22 @@ private slots:
     void newWiresUnderADeletedSelection();
     void lockedWiresDontMove();
     void drawsAndCorrectsWiresByHand();
+    void drawingOverAnAutomaticWire();
+    void drawingOverMovesOnlyWhatIsInTheWayTutorial() { drawingOverMovesOnlyWhatIsInTheWay(false); }
+    void drawingOverMovesOnlyWhatIsInTheWayHouse() { drawingOverMovesOnlyWhatIsInTheWay(true); }
+    void drawingOverFromTheOtherEnd();
+    void drawingOverAHandDrawnWire();
+    void drawingOverAtFullTerminals();
+    void drawingOverUnderACombBusbar();
+    void fullStartRefusesAnotherWire();
+    void lockedWiresArentDrawnOver();
+    void terminalsAreRedOnlyWhereAClickIsRefused();
 
 private:
     void freezingAWireMovesNothing(bool house);
     void movingAWireMovesFewOthers(bool house);
     void dragsPointsByOneLane(bool house);
+    void drawingOverMovesOnlyWhatIsInTheWay(bool house);
     void addPanel(bool house);
     [[nodiscard]] WireItem *wireItem(const QString &id) const;
     [[nodiscard]] QString wireBetween(const QString &a, const QString &b) const;
@@ -279,6 +292,12 @@ private:
     // Clicks a File menu action and types the path into the dialog it opens.
     void chooseFile(const char *action, const QString &path);
     void zoomIn(QPointF scenePos);
+    // What a wire between these terminals keeps if it is drawn with a click at each of these
+    // places; nullopt if a click would be on a terminal.
+    [[nodiscard]] std::optional<QList<QPointF>>
+    clicked(const QString &from, const QList<QPointF> &places, const QString &to) const;
+    // The colour of the ring on the terminal with the cursor there; none without a ring.
+    [[nodiscard]] QColor ringOn(const QString &terminal);
 
     const QString From = u"d3:2"_s;
     const QString To = u"l1:L"_s;
@@ -2295,6 +2314,356 @@ void TestHandWires::drawsAndCorrectsWiresByHand()
     QVERIFY(routesByEnds() == routes);
     checkRoutes();
     QVERIFY(saveScreenshot(*window, u"f20-scenario"_s, u"reopened"_s));
+}
+
+std::optional<QList<QPointF>>
+TestHandWires::clicked(const QString &from, const QList<QPointF> &places, const QString &to) const
+{
+    const auto [start, end] = scene->handEnds(from, to);
+    QList<QPointF> clicks;
+    for (const QPointF &place : places) {
+        if (!scene->terminalAt(seen(place)).isEmpty())
+            return std::nullopt;
+        clicks << snappedPoint(seen(place), QList<QPointF>{ start.point } + clicks, scene->laneX());
+    }
+    return joinedPoints(start, clicks, end);
+}
+
+QColor TestHandWires::ringOn(const QString &terminal)
+{
+    hover(scene->terminalPos(terminal));
+    const auto *ring
+            = qgraphicsitem_cast<QGraphicsEllipseItem *>(sceneItem(scene, u"terminalHighlight"_s));
+    return ring->isVisible() && ring->pos() == scene->terminalPos(terminal) ? ring->pen().color()
+                                                                            : QColor();
+}
+
+// Between the terminals of an automatic wire no second wire is drawn: that wire gets the new way,
+// and keeps everything else.
+void TestHandWires::drawingOverAnAutomaticWire()
+{
+    showPoints();
+    Project &project = window->project();
+    QUndoStack &stack = window->undoStack();
+    // Nothing a new wire here would get.
+    Wire old = *project.wire(wireBetween(From, To));
+    QVERIFY(!old.points);
+    QCOMPARE(old.from, From);
+    old.length = 7.5;
+    old.conductor = Conductor::N;
+    old.ampacity = 17;
+    QVERIFY(project.updateWire(old));
+    auto *combo = named<QComboBox>("wireSectionCombo");
+    chooseComboItem(combo, combo->itemText(combo->findData(6.0)));
+    QCOMPARE(scene->wireSection(), 6.0);
+    QCOMPARE(old.section, 1.5);
+    const QList<Wire> wires = project.wires();
+    const QMap<QString, QPolygonF> before = routesByEnds();
+
+    const QPointF start = scene->terminalPos(From);
+    const QPointF end = scene->terminalPos(To);
+    const QPointF first = leftOfPanel(0, start.y() + 18);
+    const QPointF second = leftOfPanel(0, end.y() - 18);
+    clickTerminal(From);
+    QCOMPARE(message(), DrawHint);
+    const QPointF firstPoint = snapped(first);
+    clickPlace(first);
+    const QPointF secondPoint = snapped(second, { firstPoint });
+    clickPlace(second);
+    const QList<QPointF> points{
+        { start.x(), firstPoint.y() }, firstPoint, secondPoint, { end.x(), secondPoint.y() }
+    };
+    // Over the terminal the preview is the wire as it will be; the old one is still there.
+    hover(end);
+    QCOMPARE(preview(), QPolygonF(QList<QPointF>{ start } + points + QList<QPointF>{ end }));
+    QVERIFY(routesByEnds() == before);
+    const QPolygonF shown = preview();
+    clickTerminal(To);
+
+    Wire expected = old;
+    expected.points = points;
+    expected.startedAutomatic = true;
+    QList<Wire> wiresAfter = wires;
+    wiresAfter[wires.indexOf(old)] = expected;
+    QCOMPARE(project.wires(), wiresAfter);
+    QCOMPARE(wireItem(old.id)->route(), shown);
+    QCOMPARE(scene->selectedWireId(), old.id);
+    QCOMPARE(scene->selectedItems().size(), 1);
+    QVERIFY(scene->wireStart().isEmpty());
+    QVERIFY(preview().isEmpty());
+    QVERIFY(scene->isHandMode());
+    QCOMPARE(message(), StartHint);
+    checkDots();
+    QCOMPARE(stack.count(), 1);
+    const QMap<QString, QPolygonF> after = routesByEnds();
+
+    pressUndo();
+    QCOMPARE(project.wires(), wires);
+    QVERIFY(routesByEnds() == before);
+    stack.redo();
+    QCOMPARE(project.wires(), wiresAfter);
+    QVERIFY(routesByEnds() == after);
+}
+
+// Along its present line a wire is in nobody's way, so nothing else moves. Each gets one more
+// point on its longest line, as without any change there would be nothing to do.
+void TestHandWires::drawingOverMovesOnlyWhatIsInTheWay(bool house)
+{
+    addPanel(house);
+    clickToolButton("handAction");
+    Project &project = window->project();
+    QUndoStack &stack = window->undoStack();
+    const QMap<QString, QPolygonF> before = routesByEnds();
+    int drawn = 0, others = 0;
+    for (const QString &id : wireIds()) {
+        const Wire wire = *project.wire(id);
+        const QPolygonF route = wireItem(id)->route();
+        qsizetype longest = 1;
+        for (qsizetype i = 2; i < route.size(); ++i) {
+            if (QLineF(route[i - 1], route[i]).length()
+                > QLineF(route[longest - 1], route[longest]).length())
+                longest = i;
+        }
+        const auto [from, to] = scene->handEnds(wire.from, wire.to);
+        const auto added = withPoint(from, scene->wirePoints(id), to,
+                                     (route[longest - 1] + route[longest]) / 2, scene->laneX());
+        if (!added)
+            QFAIL(qPrintable(id));
+        const QList<QPointF> &points = *added;
+        Wire expected = wire;
+        expected.points = points;
+        expected.startedAutomatic = true;
+        const bool toLoad
+                = project.load(terminalObject(wire.from)) || project.load(terminalObject(wire.to));
+        const bool byMouse = clicked(wire.from, points, wire.to) == points;
+        QVERIFY2(byMouse || house || !toLoad, qPrintable(id));
+        if (byMouse) {
+            ++drawn;
+            clickTerminal(wire.from);
+            for (const QPointF &point : points)
+                clickPlace(point);
+            clickTerminal(wire.to);
+        } else {
+            stack.push(new UpdateWireCommand(project, expected));
+        }
+        QCOMPARE(stack.count(), 1);
+        QVERIFY2(*project.wire(id) == expected, qPrintable(id));
+        QCOMPARE(wireItem(id)->route(), route);
+        const int count = differing(before, routesByEnds(), endsKey(wire));
+        others += count;
+        QVERIFY2(count == 0, qPrintable(u"%1 moved %2 others"_s.arg(id).arg(count)));
+        stack.undo();
+        stack.clear();
+    }
+    QVERIFY(routesByEnds() == before);
+    qInfo("%d of %d wires drawn over by mouse, %d others moved", drawn, int(before.size()), others);
+}
+
+// The points are kept in the wire's own order, whichever end it is drawn from.
+void TestHandWires::drawingOverFromTheOtherEnd()
+{
+    showPoints();
+    const QString id = wireBetween(From, To);
+    const Wire old = *window->project().wire(id);
+    const QPointF start = scene->terminalPos(From);
+    const QPointF end = scene->terminalPos(To);
+    const QPointF upper = leftOfPanel(0, start.y() + 18);
+    const QPointF lower = leftOfPanel(0, end.y() - 18);
+    const QPointF upperPoint = snapped(upper);
+    const QPointF lowerPoint = snapped(lower);
+    clickTerminal(To);
+    clickPlace(lower);
+    clickPlace(upper);
+    hover(start);
+    QPolygonF shown = preview();
+    QVERIFY(saveScreenshot(*window, u"f20"_s, u"drawn-over"_s));
+    clickTerminal(From);
+
+    Wire expected = old;
+    expected.points = {
+        { start.x(), upperPoint.y() }, upperPoint, lowerPoint, { end.x(), lowerPoint.y() }
+    };
+    expected.startedAutomatic = true;
+    QCOMPARE(expected.from, From);
+    QVERIFY(*window->project().wire(id) == expected);
+    const QPolygonF route = wireItem(id)->route();
+    QCOMPARE(route, QPolygonF(QList<QPointF>{ start } + *expected.points + QList<QPointF>{ end }));
+    if (shown.first() != start)
+        std::reverse(shown.begin(), shown.end());
+    QCOMPARE(shown, route);
+}
+
+// A wire that never had a place in the automatic layout gets none.
+void TestHandWires::drawingOverAHandDrawnWire()
+{
+    startDrawing();
+    QUndoStack &stack = window->undoStack();
+    clickTerminal(From);
+    clickTerminal(To);
+    const Wire first = window->project().wires().last();
+    QCOMPARE(drawnPoints(), joined({}));
+    QVERIFY(!first.startedAutomatic);
+    QCOMPARE(stack.count(), 1);
+
+    const QPointF place = leftOfPanel(0, scene->terminalPos(From).y() + 18);
+    const QPointF point = snapped(place);
+    Wire expected = first;
+    expected.points = joined({ point });
+    QVERIFY(expected.points != first.points);
+    // The second time there is nothing new to keep.
+    for (int i = 0; i < 2; ++i) {
+        scene->clearSelection();
+        clickTerminal(From);
+        clickPlace(place);
+        clickTerminal(To);
+        QVERIFY(window->project().wires().last() == expected);
+        QCOMPARE(stack.count(), 2);
+        QCOMPARE(scene->selectedWireId(), first.id);
+        QVERIFY(scene->wireStart().isEmpty());
+        QCOMPARE(message(), StartHint);
+    }
+    QCOMPARE(window->project().wires().size(), 29);
+}
+
+void TestHandWires::drawingOverAtFullTerminals()
+{
+    showPoints();
+    Project &project = window->project();
+    const QString hole = u"nbar:2"_s, lamp = u"l1:N"_s;
+    QCOMPARE(project.placesUsed(hole), 1);
+    QCOMPARE(project.wireCapacity(hole), 1);
+    QCOMPARE(project.placesUsed(lamp), 2);
+    QCOMPARE(project.wireCapacity(lamp), 2);
+    const QString id = wireBetween(hole, lamp);
+    // Round the left; the wire starts at the hole.
+    const QPointF start = scene->terminalPos(hole);
+    const QPointF end = scene->terminalPos(lamp);
+    const QPointF first = leftOfPanel(0, start.y() - 18);
+    const QPointF second = leftOfPanel(0, end.y() - 18);
+    const QPointF firstPoint = snapped(first);
+    const QPointF secondPoint = snapped(second);
+    const QList<QPointF> points{
+        { start.x(), firstPoint.y() }, firstPoint, secondPoint, { end.x(), secondPoint.y() }
+    };
+    for (const bool fromHole : { true, false }) {
+        clickTerminal(fromHole ? hole : lamp);
+        QCOMPARE(scene->wireStart(), fromHole ? hole : lamp);
+        QCOMPARE(message(), DrawHint);
+        clickPlace(fromHole ? first : second);
+        clickPlace(fromHole ? second : first);
+        clickTerminal(fromHole ? lamp : hole);
+        QVERIFY(scene->wireStart().isEmpty());
+        QCOMPARE(message(), StartHint);
+        QCOMPARE(project.wires().size(), 29);
+        QCOMPARE(window->undoStack().count(), 1);
+        QCOMPARE(storedPoints(id), points);
+        window->undoStack().undo();
+        window->undoStack().clear();
+        QVERIFY(!project.wire(id)->points);
+    }
+}
+
+// A terminal under a comb busbar is full with one wire.
+void TestHandWires::drawingOverUnderACombBusbar()
+{
+    Project &project = window->project();
+    for (int module : { 4, 5 })
+        project.addDevice(deviceFromPreset(preset(u"breaker-1p-c16"_s), 0, module));
+    QVERIFY(!project.addBusbar(Busbar{ {}, u"comb-1p"_s, 0, 4, 2 }).isEmpty());
+    const QString supply = u"supply:L"_s, comb = u"d1:1"_s;
+    const QString id = project.addWire(Wire{ {}, supply, comb, 10 });
+    QVERIFY(!id.isEmpty());
+    QCOMPARE(project.placesUsed(comb), project.wireCapacity(comb));
+    canvas->fitToPanel();
+    clickToolButton("handAction");
+    const QPointF place = (scene->terminalPos(supply) + scene->terminalPos(comb)) / 2;
+
+    clickTerminal(comb);
+    QCOMPARE(scene->wireStart(), comb);
+    clickPlace(place);
+    clickTerminal(u"d2:2"_s);
+    QCOMPARE(message(), u"This terminal already holds the comb busbar and a wire."_s);
+    QCOMPARE(scene->wireStart(), comb);
+    clickTerminal(supply);
+    QCOMPARE(project.wires().size(), 1);
+    QVERIFY(!storedPoints(id).isEmpty());
+
+    window->undoStack().undo();
+    clickTerminal(supply);
+    clickPlace(place);
+    clickTerminal(comb);
+    QCOMPARE(project.wires().size(), 1);
+    QVERIFY(!storedPoints(id).isEmpty());
+}
+
+void TestHandWires::fullStartRefusesAnotherWire()
+{
+    showPoints();
+    const QList<Wire> wires = window->project().wires();
+    const QString hole = u"nbar:2"_s, lamp = u"l1:N"_s;
+    const QPointF first = leftOfPanel(0, scene->terminalPos(hole).y() - 18);
+    const QPointF second = leftOfPanel(0, scene->terminalPos(lamp).y() - 18);
+    clickTerminal(hole);
+    clickPlace(first);
+    clickPlace(second);
+    // The hint names the terminal that is full, of two the second.
+    clickTerminal(u"d5:2"_s);
+    QCOMPARE(message(), u"This bar hole already has a wire."_s);
+    QCOMPARE(scene->wireStart(), hole);
+    clickTerminal(u"d4:1"_s);
+    QCOMPARE(message(), u"This terminal already has two wires."_s);
+    QCOMPARE(scene->wireStart(), hole);
+    QCOMPARE(window->project().wires(), wires);
+    QCOMPARE(window->undoStack().count(), 0);
+
+    clickTerminal(lamp);
+    const QList<QPointF> stored = storedPoints(wireBetween(hole, lamp));
+    QVERIFY(stored.contains(snapped(first)) && stored.contains(snapped(second)));
+}
+
+void TestHandWires::lockedWiresArentDrawnOver()
+{
+    showPoints();
+    LockedWires gate;
+    window->setActionGate(&gate);
+    const QList<Wire> wires = window->project().wires();
+    clickTerminal(From);
+    clickPlace(leftOfPanel(0, scene->terminalPos(From).y() + 18));
+    clickTerminal(To);
+    QCOMPARE(message(), u"Locked"_s);
+    QCOMPARE(window->project().wires(), wires);
+    QCOMPARE(window->undoStack().count(), 0);
+    QCOMPARE(scene->wireStart(), From);
+    window->setActionGate(nullptr);
+}
+
+void TestHandWires::terminalsAreRedOnlyWhereAClickIsRefused()
+{
+    showPoints();
+    const QString hole = u"nbar:2"_s, lamp = u"l1:N"_s, full = u"d4:1"_s, spare = u"d5:2"_s;
+    const QColor good = Theme::selectionColor();
+    const QColor refused = Theme::refusedColor();
+    // Any wire may be drawn over, so a wire may start anywhere.
+    for (const QString &terminal : { hole, lamp, full, spare })
+        QCOMPARE(ringOn(terminal), good);
+
+    clickTerminal(From);
+    QCOMPARE(ringOn(full), refused);
+    QCOMPARE(ringOn(hole), refused);
+    QCOMPARE(ringOn(spare), good);
+    QCOMPARE(ringOn(To), good); // full too, but joined to the start
+    QCOMPARE(ringOn(From), good);
+    pressEscape();
+
+    clickTerminal(hole);
+    QCOMPARE(ringOn(full), refused);
+    QCOMPARE(ringOn(spare), refused);
+    QCOMPARE(ringOn(lamp), good);
+    QCOMPARE(ringOn(hole), good); // a click there drops the wire
+
+    clickToolButton("wireAction");
+    QCOMPARE(ringOn(full), refused);
+    QCOMPARE(ringOn(spare), good);
 }
 
 QTEST_MAIN(TestHandWires)

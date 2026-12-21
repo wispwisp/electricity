@@ -46,6 +46,14 @@ This refines 0027 and 0043 and adds to [0031](0031-project-files.md).
 - **The first change of a point makes an automatic wire hand-drawn.** There is
   no command to make it automatic again; the user deletes it and draws it
   with the Wire button. Undo of the change does restore it.
+- **Drawing over a wire redraws it.** By hand, a wire drawn between two
+  terminals that a wire already joins gives that wire the new points; the
+  rest of it stays. So a wire can also start at a full terminal. Before, the
+  user had to delete the wire first, and a deleted automatic wire loses its
+  place in step 1: deleting and redrawing on the very same line moved on
+  average 13.9 of 28 others on the tutorial panel and 21.5 of 45 on the house
+  panel. Drawn over, it keeps its place, and only wires in its way move. The
+  Wire tool still refuses joined terminals.
 - **Points follow their terminals.** The stretch next to a moved terminal
   follows it; points of wires on the bars and loads move with the enclosure's
   height.

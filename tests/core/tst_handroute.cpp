@@ -66,6 +66,7 @@ private slots:
     void outsideLane();
     void joinsClicks();
     void joinsWithoutClicks();
+    void joinsWithoutClicksToALevelTerminal();
     void goesRoundWhenLevelWithATerminal();
     void lastClicksTakeTheSecondEndsColumn();
     void clicksBackOverATerminal();
@@ -115,6 +116,18 @@ void TestHandRoute::joinsWithoutClicks()
     const HandEnd up2{ { 95, 56 }, Exit::Up, 36 };
     QCOMPARE(joinedPoints(up1, {}, up2), Points({ { 41, 36 }, { 95, 36 } }));
     QCOMPARE(joinedPoints(A, {}, up2), Points({ { 41, 144 }, { 95, 144 } }));
+}
+
+// The lamp beside the enclosure has its terminal on the lane outside the breaker's.
+void TestHandRoute::joinsWithoutClicksToALevelTerminal()
+{
+    const HandEnd breaker{ { 113, 130 }, Exit::Down, 144 };
+    const HandEnd lamp{ { -81, 144 }, Exit::Up, 135 };
+    const Points points = joinedPoints(breaker, {}, lamp);
+    QCOMPARE(points, Points({ { 113, 135 }, { -81, 135 } }));
+    QVERIFY(keepsTheRules(breaker, points, lamp));
+    QCOMPARE(followedPoints(breaker, points, lamp), points);
+    QCOMPARE(joinedPoints(lamp, {}, breaker), Points({ { -81, 135 }, { 113, 135 } }));
 }
 
 void TestHandRoute::goesRoundWhenLevelWithATerminal()

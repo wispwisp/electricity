@@ -892,7 +892,7 @@ void EditorScene::clickTerminal(const QString &terminalId)
                       .from = terminalId,
                       .section = m_wireSection }))
             return;
-        if (isTerminalFull(terminalId)) {
+        if (refusesWire(terminalId)) {
             emit hint(fullTerminalHint(terminalId));
         } else {
             m_wireStart = terminalId;
@@ -903,10 +903,11 @@ void EditorScene::clickTerminal(const QString &terminalId)
             cancelWire();
         else
             emit hint(progressHint());
-    } else if (allows({ .kind = UserAction::Kind::AddWire,
-                        .from = m_wireStart,
-                        .to = terminalId,
-                        .section = m_wireSection })) {
+    } else if (wireDrawnOver(terminalId) // an edit, which asks for itself
+               || allows({ .kind = UserAction::Kind::AddWire,
+                           .from = m_wireStart,
+                           .to = terminalId,
+                           .section = m_wireSection })) {
         finishWire(terminalId);
     }
 }
@@ -924,14 +925,30 @@ void EditorScene::clickPlace(QPointF scenePos)
         m_clicks << point;
 }
 
+const Wire *EditorScene::wireDrawnOver(const QString &end) const
+{
+    if (m_tool != Tool::Hand)
+        return nullptr;
+    const QList<Wire> &wires = m_project.wires();
+    const auto it = std::ranges::find_if(wires, [&](const Wire &wire) {
+        return (wire.from == m_wireStart && wire.to == end)
+                || (wire.from == end && wire.to == m_wireStart);
+    });
+    return it == wires.end() ? nullptr : &*it;
+}
+
 Wire EditorScene::wireTo(const QString &end) const
 {
     const Conductor conductor = m_project.conductorFor(m_wireStart, end);
     const double length = m_project.newWireLength(m_wireStart, end);
     Wire wire{ {}, m_wireStart, end, m_wireSection, conductor, length };
+    if (const Wire *old = wireDrawnOver(end))
+        wire = *old;
     if (m_tool == Tool::Hand) {
         const auto [from, to] = handEnds(m_wireStart, end);
         wire.points = joinedPoints(from, m_clicks, to);
+        if (wire.from != m_wireStart)
+            std::ranges::reverse(*wire.points);
     }
     return wire;
 }
@@ -942,16 +959,23 @@ void EditorScene::finishWire(const QString &end)
     const Wire wire = wireTo(end);
     const WireCheck check = m_project.wireCheck(wire);
     if (check == WireCheck::Ok) {
+        QString id = wire.id;
+        if (!id.isEmpty() && wire.points && !m_handPoints->edit(id, *wire.points))
+            return;
         m_wireStart.clear();
         m_clicks.clear();
-        auto *command = new AddWireCommand(m_project, wire);
-        m_undoStack.push(command);
+        if (id.isEmpty()) {
+            auto *command = new AddWireCommand(m_project, wire);
+            m_undoStack.push(command);
+            id = command->wireId();
+        }
         clearSelection();
-        m_wires.value(command->wireId())->setSelected(true);
+        m_wires.value(id)->setSelected(true);
         if (m_tool != Tool::None) // the push may have turned the tool off
             emit hint(startHint());
     } else if (check == WireCheck::TerminalFull) {
-        // An undo or a redo may have filled the start since it was clicked.
+        // The start may be the full one: by hand a wire may start at one, and an undo or a redo may
+        // have filled it since it was clicked.
         emit hint(fullTerminalHint(isTerminalFull(end) ? end : m_wireStart));
     } else if (check == WireCheck::Duplicate) {
         emit hint(tr("These terminals are already joined by a wire."));
@@ -1009,7 +1033,7 @@ void EditorScene::updateWireOverlays()
     if (!terminal.isEmpty()) {
         m_terminalHighlight->setPos(terminalPos(terminal));
         const QColor color
-                = isTerminalFull(terminal) ? Theme::refusedColor() : Theme::selectionColor();
+                = refusesWire(terminal) ? Theme::refusedColor() : Theme::selectionColor();
         m_terminalHighlight->setPen(QPen(color, kHighlightWidth));
     }
     m_wirePreview->hide();
@@ -1046,6 +1070,15 @@ void EditorScene::updateWireOverlays()
 bool EditorScene::isTerminalFull(const QString &terminalId) const
 {
     return m_project.placesUsed(terminalId) >= m_project.wireCapacity(terminalId);
+}
+
+bool EditorScene::refusesWire(const QString &terminalId) const
+{
+    if (m_tool != Tool::Hand)
+        return isTerminalFull(terminalId);
+    // One of the wires at a full terminal may be drawn over.
+    return !m_wireStart.isEmpty() && terminalId != m_wireStart && !wireDrawnOver(terminalId)
+            && (isTerminalFull(terminalId) || isTerminalFull(m_wireStart));
 }
 
 QString EditorScene::fullTerminalHint(const QString &terminalId) const

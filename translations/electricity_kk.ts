@@ -781,72 +781,72 @@
         <translation>Екінші клемманы басыңыз. Esc — болдырмау.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="957"/>
+        <location filename="../src/app/editorscene.cpp" line="981"/>
         <source>These terminals are already joined by a wire.</source>
         <translation>Бұл клеммалар сыммен жалғанған.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1054"/>
+        <location filename="../src/app/editorscene.cpp" line="1087"/>
         <source>This bar hole already has a wire.</source>
         <translation>Шинаның бұл ұясында сым бар.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1056"/>
+        <location filename="../src/app/editorscene.cpp" line="1089"/>
         <source>This terminal already holds the comb busbar and a wire.</source>
         <translation>Бұл клеммада тарақ шина мен сым бар.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1057"/>
+        <location filename="../src/app/editorscene.cpp" line="1090"/>
         <source>This terminal already has two wires.</source>
         <translation>Бұл клеммаға екі сым қосылып қойған.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1077"/>
+        <location filename="../src/app/editorscene.cpp" line="1110"/>
         <source>Devices go on a DIN rail inside the enclosure.</source>
         <translation>Аппараттар қалқан ішіндегі DIN-рейкаға орнатылады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1084"/>
+        <location filename="../src/app/editorscene.cpp" line="1117"/>
         <source>A terminal with two wires would be under a comb busbar.</source>
         <translation>Екі сымы бар клемма тарақ шинаның астында қалады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1088"/>
+        <location filename="../src/app/editorscene.cpp" line="1121"/>
         <source>No room here: another device is in the way.</source>
         <translation>Мұнда орын жоқ: басқа аппарат кедергі жасайды.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1126"/>
+        <location filename="../src/app/editorscene.cpp" line="1159"/>
         <source>The comb busbar goes on a DIN rail inside the enclosure.</source>
         <translation>Тарақ шина қалқан ішіндегі DIN-рейкаға орнатылады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1129"/>
+        <location filename="../src/app/editorscene.cpp" line="1162"/>
         <source>Another comb busbar is already there.</source>
         <translation>Мұнда басқа тарақ шина бар.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1132"/>
+        <location filename="../src/app/editorscene.cpp" line="1165"/>
         <source>A terminal under the busbar already holds two wires. Remove the jumpers first.</source>
         <translation>Шина астындағы клеммада екі сым бар. Алдымен секіргіштерді алып тастаңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1254"/>
+        <location filename="../src/app/editorscene.cpp" line="1287"/>
         <source>Loads go outside the enclosure.</source>
         <translation>Жүктемелер қалқаннан тыс орналасады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1257"/>
+        <location filename="../src/app/editorscene.cpp" line="1290"/>
         <source>No room here: something is in the way.</source>
         <translation>Мұнда орын жоқ: бірдеңе кедергі жасайды.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1260"/>
+        <location filename="../src/app/editorscene.cpp" line="1293"/>
         <source>This socket already has an appliance.</source>
         <translation>Бұл розеткаға құрылғы қосылып тұр.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1261"/>
+        <location filename="../src/app/editorscene.cpp" line="1294"/>
         <source>This socket already has two appliances.</source>
         <translation>Бұл розеткаға екі құрылғы қосылып қойған.</translation>
     </message>
@@ -1073,12 +1073,12 @@
 <context>
     <name>HandPoints</name>
     <message>
-        <location filename="../src/app/handpoints.cpp" line="273"/>
+        <location filename="../src/app/handpoints.cpp" line="277"/>
         <source>Remove point</source>
         <translation>Нүктені алып тастау</translation>
     </message>
     <message>
-        <location filename="../src/app/handpoints.cpp" line="274"/>
+        <location filename="../src/app/handpoints.cpp" line="278"/>
         <source>Add point</source>
         <translation>Нүкте қосу</translation>
     </message>

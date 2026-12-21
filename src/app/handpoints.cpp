@@ -255,17 +255,21 @@ void HandPoints::openMenu(const QString &wireId, std::optional<qsizetype> index,
     menu->popup(event->screenPos());
 }
 
-void HandPoints::edit(const QString &wireId, const QList<QPointF> &points)
+bool HandPoints::edit(const QString &wireId, const QList<QPointF> &points)
 {
     const Wire *current = m_project.wire(wireId);
-    if (!current || points == m_scene.wirePoints(wireId))
-        return;
+    if (!current)
+        return false;
+    if (points == m_scene.wirePoints(wireId))
+        return true;
     Wire wire = *current;
     wire.startedAutomatic = wire.startedAutomatic || !wire.points;
     wire.points = points;
-    if (m_project.wireCheck(wire) == WireCheck::Ok
-        && m_scene.allows({ .kind = UserAction::Kind::EditWire, .id = wireId }))
-        m_undoStack.push(new UpdateWireCommand(m_project, wire));
+    if (m_project.wireCheck(wire) != WireCheck::Ok
+        || !m_scene.allows({ .kind = UserAction::Kind::EditWire, .id = wireId }))
+        return false;
+    m_undoStack.push(new UpdateWireCommand(m_project, wire));
+    return true;
 }
 
 void HandPoints::retranslate()

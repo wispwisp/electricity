@@ -258,7 +258,10 @@ private:
     void clickTerminal(const QString &terminalId);
     // A click away from terminals.
     void clickPlace(QPointF scenePos);
-    // The wire in progress, ended at this terminal.
+    // The wire that already joins the start to this terminal, which drawing by hand gives a new
+    // way; nullptr if none does, or with the Wire tool.
+    [[nodiscard]] const Wire *wireDrawnOver(const QString &end) const;
+    // The wire in progress, ended at this terminal: the one drawn over, or a new one.
     [[nodiscard]] Wire wireTo(const QString &end) const;
     void finishWire(const QString &end);
     void cancelWire();
@@ -272,6 +275,9 @@ private:
     // The highlight on the terminal under the cursor, the preview from the start to the cursor.
     void updateWireOverlays();
     [[nodiscard]] bool isTerminalFull(const QString &terminalId) const;
+    // Whether a full terminal keeps the tool from starting a wire here, or from ending the one in
+    // progress here.
+    [[nodiscard]] bool refusesWire(const QString &terminalId) const;
     [[nodiscard]] QString fullTerminalHint(const QString &terminalId) const;
     // The gate's answer; "" without a gate.
     [[nodiscard]] QString refusal(UserAction &action) const;

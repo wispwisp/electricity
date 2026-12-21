@@ -135,7 +135,8 @@ QList<QPointF> defaultPoints(const HandEnd &from, const HandEnd &to)
         if (down.outside <= up.outside)
             y = std::round((down.outside + up.outside) / 2 / LaneWidth) * LaneWidth;
     }
-    return { { from.point.x(), y }, { to.point.x(), y } };
+    // The second turn is on its terminal if that is level with the lane outside the first one's.
+    return settled(from, { { { from.point.x(), y }, false }, { { to.point.x(), y }, false } }, to);
 }
 
 // The clicks with the corners between them. Each click only adds to what is there.

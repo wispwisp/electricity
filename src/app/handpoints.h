@@ -39,6 +39,9 @@ public:
     void move(QGraphicsSceneMouseEvent *event);
     void release(QGraphicsSceneMouseEvent *event);
     bool cancelDrag(); // false if there was none
+    // Gives the wire the points, as one undo step if they are new; false if it can't have them or
+    // the gate refuses.
+    bool edit(const QString &wireId, const QList<QPointF> &points);
     void retranslate();
 
 private:
@@ -68,8 +71,6 @@ private:
     // The menu of the point at index, or with none of the wire at the press.
     void openMenu(const QString &wireId, std::optional<qsizetype> index,
                   QGraphicsSceneMouseEvent *event);
-    // Gives the wire the points, as one undo step, if they are new and the gate lets it.
-    void edit(const QString &wireId, const QList<QPointF> &points);
 
     EditorScene &m_scene;
     Project &m_project;
