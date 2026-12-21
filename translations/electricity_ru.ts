@@ -1177,7 +1177,7 @@
     <message>
         <location filename="../src/app/mainwindow.cpp" line="707"/>
         <source>Draw by hand</source>
-        <translation>Провести вручную</translation>
+        <translation>Вручную</translation>
     </message>
     <message>
         <location filename="../src/app/mainwindow.cpp" line="708"/>

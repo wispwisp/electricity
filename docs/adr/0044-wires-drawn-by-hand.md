@@ -60,7 +60,7 @@ This refines 0027 and 0043 and adds to [0031](0031-project-files.md).
 - **The "Draw by hand" button** stands beside "Wire", is disabled in the
   tutorial and excludes the Wire tool. On three-phase panels the "Voltage
   surge" button shows only its icon, because the toolbars must fit 1280 px
-  in Russian. The owner may still change that.
+  in Russian (the owner agreed, 2026-12-21).
 
 ## Rejected alternatives
 

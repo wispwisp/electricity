@@ -34,6 +34,10 @@ every compile error instead of the first few.
 - **A failing test with no output.** Without a console, Qt Test on Windows
   writes to the debugger (`OutputDebugString`) instead of stdout. The Test
   step sets `QT_FORCE_STDERR_LOGGING=1` so the output reaches the log.
+- **Wider text.** The same font comes out a little wider on Windows, so a
+  toolbar with a few pixels to spare here overflows there. To see it locally,
+  set `QFont::PreferFullHinting` on the application's font, as
+  `tst_threephase::toolBarsFitWithWiderText` does.
 - **Timing in file dialogs.** Type into a `QFileDialog` only once its file name
   field has the focus. Keys sent earlier leave `/` selected, and Return opens it
   instead of saving. Locally this showed only under CPU load.

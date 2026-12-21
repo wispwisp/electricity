@@ -39,6 +39,7 @@
 #include <QPainter>
 #include <QPen>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QStatusBar>
 #include <QTableWidget>
@@ -179,6 +180,7 @@ private slots:
     void balanceHint();
     void noHintOnHalfBuiltPanel();
     void penBreakFromSupplyMenu();
+    void toolBarsFitWithWiderText();
     void supplyMenuOnlyWithDetails();
     void penRestoredWithoutDetails();
     void supplyMenuWhileTripped();
@@ -1149,6 +1151,23 @@ void TestThreePhase::penBreakFromSupplyMenu()
     QVERIFY(settledScreenshot(u"f17-pen"_s, u"restored"_s));
     QCOMPARE(openSupplyMenu(), QStringList{ u"PEN break"_s });
     QTest::keyClick(menu, Qt::Key_Escape);
+}
+
+// Windows draws text a little wider than Linux; full hinting widens it here in much the same way.
+void TestThreePhase::toolBarsFitWithWiderText()
+{
+    const QFont usual = QApplication::font();
+    const auto restore = qScopeGuard([&usual] { QApplication::setFont(usual); });
+    QFont wider = usual;
+    wider.setHintingPreference(QFont::PreferFullHinting);
+    QApplication::setFont(wider);
+
+    openHouse(false);
+    window->simulation().setPenBroken(true); // three voltages on the toolbar instead of one
+    for (const char *language : { "languageAction_ru", "languageAction_kk", "languageAction_en" }) {
+        clickMenuAction("languageMenu", language);
+        checkToolBarsFit();
+    }
 }
 
 // Everything else a right click on the supply did, it still does.
