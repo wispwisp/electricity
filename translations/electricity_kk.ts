@@ -4,57 +4,57 @@
 <context>
     <name>AboutDialog</name>
     <message>
-        <location filename="../src/app/aboutdialog.cpp" line="45"/>
+        <location filename="../src/app/aboutdialog.cpp" line="47"/>
         <source>About Electricity</source>
         <translation>Electricity туралы</translation>
     </message>
     <message>
-        <location filename="../src/app/aboutdialog.cpp" line="69"/>
+        <location filename="../src/app/aboutdialog.cpp" line="71"/>
         <source>Design and test a home electrical panel</source>
         <translation>Үйдің электр қалқанын жобалау және тексеру</translation>
     </message>
     <message>
-        <location filename="../src/app/aboutdialog.cpp" line="71"/>
+        <location filename="../src/app/aboutdialog.cpp" line="73"/>
         <source>Free software under the GNU GPL v3 or later. It comes with ABSOLUTELY NO WARRANTY.</source>
         <translation>GNU GPL v3 немесе одан кейінгі нұсқасы бойынша еркін бағдарлама. ЕШҚАНДАЙ КЕПІЛДІКСІЗ беріледі.</translation>
     </message>
     <message>
-        <location filename="../src/app/aboutdialog.cpp" line="73"/>
+        <location filename="../src/app/aboutdialog.cpp" line="75"/>
         <source>Source code: %1</source>
         <translation>Бастапқы код: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/aboutdialog.cpp" line="74"/>
+        <location filename="../src/app/aboutdialog.cpp" line="76"/>
         <source>Uses Qt %1 under the GNU LGPL v3.</source>
         <translation>Qt %1 кітапханасын GNU LGPL v3 лицензиясы бойынша пайдаланады.</translation>
     </message>
     <message>
-        <location filename="../src/app/aboutdialog.cpp" line="75"/>
+        <location filename="../src/app/aboutdialog.cpp" line="78"/>
         <source>Qt source code: %1</source>
         <translation>Qt бастапқы коды: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/aboutdialog.cpp" line="76"/>
+        <location filename="../src/app/aboutdialog.cpp" line="81"/>
         <source>Font: DejaVu Sans, DejaVu Fonts License</source>
         <translation>Қаріп: DejaVu Sans, DejaVu Fonts License лицензиясы</translation>
     </message>
     <message>
-        <location filename="../src/app/aboutdialog.cpp" line="102"/>
+        <location filename="../src/app/aboutdialog.cpp" line="108"/>
         <source>Third-party code in Qt</source>
         <translation>Qt ішіндегі бөгде код</translation>
     </message>
     <message>
-        <location filename="../src/app/aboutdialog.cpp" line="103"/>
+        <location filename="../src/app/aboutdialog.cpp" line="109"/>
         <source>Libraries linked on Linux</source>
         <translation>Linux құрастырмасындағы кітапханалар</translation>
     </message>
     <message>
-        <location filename="../src/app/aboutdialog.cpp" line="124"/>
+        <location filename="../src/app/aboutdialog.cpp" line="129"/>
         <source>About</source>
         <translation>Бағдарлама туралы</translation>
     </message>
     <message>
-        <location filename="../src/app/aboutdialog.cpp" line="125"/>
+        <location filename="../src/app/aboutdialog.cpp" line="130"/>
         <source>Licenses</source>
         <translation>Лицензиялар</translation>
     </message>
@@ -721,132 +721,132 @@
         <translation>Сымды бастау үшін клемманы басыңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="447"/>
+        <location filename="../src/app/editorscene.cpp" line="454"/>
         <source>Supply</source>
         <translation>Кіріс</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="448"/>
+        <location filename="../src/app/editorscene.cpp" line="455"/>
         <location filename="../src/app/tutorialtext.cpp" line="55"/>
         <source>Short circuit</source>
         <translation>Қысқа тұйықталу</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="449"/>
+        <location filename="../src/app/editorscene.cpp" line="456"/>
         <location filename="../src/app/tutorialtext.cpp" line="57"/>
         <source>Leakage</source>
         <translation>Ток ағуы</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="450"/>
+        <location filename="../src/app/editorscene.cpp" line="457"/>
         <location filename="../src/app/tutorialtext.cpp" line="59"/>
         <source>Earth fault</source>
         <translation>Корпусқа тұйықталу</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="451"/>
+        <location filename="../src/app/editorscene.cpp" line="458"/>
         <location filename="../src/app/tutorialtext.cpp" line="63"/>
         <source>Remove fault</source>
         <translation>Ақауды жою</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="452"/>
+        <location filename="../src/app/editorscene.cpp" line="459"/>
         <location filename="../src/app/tutorialtext.cpp" line="132"/>
         <source>Replace</source>
         <translation>Ауыстыру</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="539"/>
+        <location filename="../src/app/editorscene.cpp" line="546"/>
         <source>Restore PEN</source>
         <translation>PEN-ді қалпына келтіру</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="540"/>
+        <location filename="../src/app/editorscene.cpp" line="547"/>
         <source>PEN break</source>
         <translation>PEN үзілуі</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="639"/>
+        <location filename="../src/app/editorscene.cpp" line="646"/>
         <source>The test button works only when the RCD is on and has power</source>
         <translation>«Тест» батырмасы УЗО қосулы және кернеуде болғанда ғана істейді</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="892"/>
+        <location filename="../src/app/editorscene.cpp" line="433"/>
         <source>Click to add points, then a terminal. Right-click takes back the last point.</source>
-        <translation>Нүктелер қою үшін, содан кейін клемманы басыңыз. Оң жақ түйме соңғы нүктені алып тастайды.</translation>
+        <translation>Нүкте қою үшін басыңыз, соңында клемманы басыңыз. Оң жақ түйме соңғы нүктені алып тастайды.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="894"/>
+        <location filename="../src/app/editorscene.cpp" line="434"/>
         <source>Click the second terminal. Esc cancels.</source>
         <translation>Екінші клемманы басыңыз. Esc — болдырмау.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="950"/>
+        <location filename="../src/app/editorscene.cpp" line="957"/>
         <source>These terminals are already joined by a wire.</source>
         <translation>Бұл клеммалар сыммен жалғанған.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1047"/>
+        <location filename="../src/app/editorscene.cpp" line="1054"/>
         <source>This bar hole already has a wire.</source>
         <translation>Шинаның бұл ұясында сым бар.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1049"/>
+        <location filename="../src/app/editorscene.cpp" line="1056"/>
         <source>This terminal already holds the comb busbar and a wire.</source>
         <translation>Бұл клеммада тарақ шина мен сым бар.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1050"/>
+        <location filename="../src/app/editorscene.cpp" line="1057"/>
         <source>This terminal already has two wires.</source>
         <translation>Бұл клеммаға екі сым қосылып қойған.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1070"/>
+        <location filename="../src/app/editorscene.cpp" line="1077"/>
         <source>Devices go on a DIN rail inside the enclosure.</source>
         <translation>Аппараттар қалқан ішіндегі DIN-рейкаға орнатылады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1077"/>
+        <location filename="../src/app/editorscene.cpp" line="1084"/>
         <source>A terminal with two wires would be under a comb busbar.</source>
         <translation>Екі сымы бар клемма тарақ шинаның астында қалады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1081"/>
+        <location filename="../src/app/editorscene.cpp" line="1088"/>
         <source>No room here: another device is in the way.</source>
         <translation>Мұнда орын жоқ: басқа аппарат кедергі жасайды.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1119"/>
+        <location filename="../src/app/editorscene.cpp" line="1126"/>
         <source>The comb busbar goes on a DIN rail inside the enclosure.</source>
         <translation>Тарақ шина қалқан ішіндегі DIN-рейкаға орнатылады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1122"/>
+        <location filename="../src/app/editorscene.cpp" line="1129"/>
         <source>Another comb busbar is already there.</source>
         <translation>Мұнда басқа тарақ шина бар.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1125"/>
+        <location filename="../src/app/editorscene.cpp" line="1132"/>
         <source>A terminal under the busbar already holds two wires. Remove the jumpers first.</source>
         <translation>Шина астындағы клеммада екі сым бар. Алдымен секіргіштерді алып тастаңыз.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1247"/>
+        <location filename="../src/app/editorscene.cpp" line="1254"/>
         <source>Loads go outside the enclosure.</source>
         <translation>Жүктемелер қалқаннан тыс орналасады.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1250"/>
+        <location filename="../src/app/editorscene.cpp" line="1257"/>
         <source>No room here: something is in the way.</source>
         <translation>Мұнда орын жоқ: бірдеңе кедергі жасайды.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1253"/>
+        <location filename="../src/app/editorscene.cpp" line="1260"/>
         <source>This socket already has an appliance.</source>
         <translation>Бұл розеткаға құрылғы қосылып тұр.</translation>
     </message>
     <message>
-        <location filename="../src/app/editorscene.cpp" line="1254"/>
+        <location filename="../src/app/editorscene.cpp" line="1261"/>
         <source>This socket already has two appliances.</source>
         <translation>Бұл розеткаға екі құрылғы қосылып қойған.</translation>
     </message>
@@ -1073,12 +1073,12 @@
 <context>
     <name>HandPoints</name>
     <message>
-        <location filename="../src/app/handpoints.cpp" line="267"/>
+        <location filename="../src/app/handpoints.cpp" line="273"/>
         <source>Remove point</source>
         <translation>Нүктені алып тастау</translation>
     </message>
     <message>
-        <location filename="../src/app/handpoints.cpp" line="268"/>
+        <location filename="../src/app/handpoints.cpp" line="274"/>
         <source>Add point</source>
         <translation>Нүкте қосу</translation>
     </message>

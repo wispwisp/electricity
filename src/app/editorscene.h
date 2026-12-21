@@ -249,6 +249,8 @@ private:
     void setTool(Tool tool);
     // What a tool that is on says while no wire is in progress.
     [[nodiscard]] QString startHint() const;
+    // What it says while one is.
+    [[nodiscard]] QString progressHint() const;
     // The tool takes every left press, and a right press that takes back a point or cancels a wire
     // in progress; false for a press it leaves to the editor.
     bool pressWireTool(QGraphicsSceneMouseEvent *event);

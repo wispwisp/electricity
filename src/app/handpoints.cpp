@@ -8,7 +8,6 @@
 #include "core/useraction.h"
 
 #include <QAction>
-#include <QApplication>
 #include <QGraphicsSceneMouseEvent>
 #include <QLineF>
 #include <QMenu>
@@ -16,6 +15,14 @@
 
 #include <cmath>
 #include <tuple>
+
+namespace {
+
+// How far a press on a point may shake, in pixels, before it is a drag. Less than
+// QApplication::startDragDistance(), as a lane can be 5 pixels wide.
+constexpr int kShakeDistance = 3;
+
+} // namespace
 
 HandPoints::HandPoints(EditorScene &scene, Project &project, QUndoStack &undoStack)
     : QObject(&scene)
@@ -187,8 +194,7 @@ void HandPoints::move(QGraphicsSceneMouseEvent *event)
     }
     Drag &drag = *m_drag;
     if (!drag.moving
-        && (event->screenPos() - drag.pressScreenPos).manhattanLength()
-                < QApplication::startDragDistance())
+        && (event->screenPos() - drag.pressScreenPos).manhattanLength() <= kShakeDistance)
         return;
     drag.moving = true;
     const Wire &wire = *m_project.wire(drag.wireId);

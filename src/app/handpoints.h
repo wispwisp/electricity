@@ -53,7 +53,7 @@ private:
         QPolygonF route;       // the wire's route at the press
         QPointF grabOffset;    // press point minus the dragged point
         QPoint pressScreenPos;
-        bool moving = false; // moved beyond the start drag distance
+        bool moving = false; // moved further than a shaky click
     };
 
     void addDots(const QString &wireId, const QList<QPointF> &points);

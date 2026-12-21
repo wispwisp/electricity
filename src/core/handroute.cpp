@@ -7,6 +7,8 @@
 
 namespace {
 
+constexpr double SnapReach = 3; // a point this close to level with another is put level with it
+
 enum Axis : std::uint8_t { X, Y };
 
 Axis other(Axis axis)
@@ -95,18 +97,27 @@ Vertices tidied(const HandEnd &from, const Vertices &middle, const HandEnd &to)
 QList<QPointF> settled(const HandEnd &from, const Vertices &middle, const HandEnd &to)
 {
     Vertices result = tidied(from, middle, to);
-    const QPointF afterFrom = result.isEmpty() ? to.point : result.first().point;
-    if (afterFrom.x() != from.point.x()) {
-        result = Vertices{ { { from.point.x(), from.outside }, false },
-                           { { afterFrom.x(), from.outside }, false } }
-                + result;
+    // Where the line doubles back over a terminal, tidying takes the corners added there away
+    // again, and some of the line's own points with them, so it ends after a few rounds. The limit
+    // is for two terminals each level with the lane outside the other: that would never end.
+    for (qsizetype i = 0; i <= middle.size(); ++i) {
+        const qsizetype size = result.size();
+        const QPointF afterFrom = result.isEmpty() ? to.point : result.first().point;
+        if (afterFrom.x() != from.point.x()) {
+            result = Vertices{ { { from.point.x(), from.outside }, false },
+                               { { afterFrom.x(), from.outside }, false } }
+                    + result;
+        }
+        const QPointF beforeTo = result.isEmpty() ? from.point : result.last().point;
+        if (beforeTo.x() != to.point.x()) {
+            result += { { { beforeTo.x(), to.outside }, false },
+                        { { to.point.x(), to.outside }, false } };
+        }
+        if (result.size() == size)
+            break;
+        result = tidied(from, result, to);
     }
-    const QPointF beforeTo = result.isEmpty() ? from.point : result.last().point;
-    if (beforeTo.x() != to.point.x()) {
-        result += { { { beforeTo.x(), to.outside }, false },
-                    { { to.point.x(), to.outside }, false } };
-    }
-    return pointsOf(tidied(from, result, to));
+    return pointsOf(result);
 }
 
 // The two turns of a wire that is finished without any point.
@@ -256,7 +267,14 @@ QList<QPointF> joinedPoints(const HandEnd &from, const QList<QPointF> &clicks, c
 {
     if (clicks.isEmpty())
         return defaultPoints(from, to);
-    Vertices result = joinClicks(from, clicks);
+    // The second end wasn't known at the last clicks: they snap level with it now.
+    QList<QPointF> levelled = clicks;
+    const double column = clicks.last().x();
+    if (std::abs(column - to.point.x()) <= SnapReach) {
+        for (qsizetype i = clicks.size() - 1; i >= 0 && clicks[i].x() == column; --i)
+            levelled[i].setX(to.point.x());
+    }
+    Vertices result = joinClicks(from, levelled);
     const QPointF last = result.last().point;
     if (last.x() != to.point.x())
         result.append({ { to.point.x(), last.y() }, false });
@@ -421,13 +439,12 @@ QList<QPointF> handRoute(const HandEnd &from, const QList<QPointF> &points, cons
 
 QPointF snappedPoint(QPointF p, const QList<QPointF> &level, double laneX)
 {
-    constexpr double Reach = 3;
     QPointF result = p;
     for (const Axis axis : { X, Y }) {
         std::optional<double> nearest;
         for (const QPointF &levelPoint : level) {
             const double distance = std::abs(coordinate(levelPoint, axis) - coordinate(p, axis));
-            if (distance <= Reach
+            if (distance <= SnapReach
                 && (!nearest || distance < std::abs(*nearest - coordinate(p, axis))))
                 nearest = coordinate(levelPoint, axis);
         }

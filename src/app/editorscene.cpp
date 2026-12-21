@@ -427,6 +427,13 @@ QString EditorScene::startHint() const
                                 : tr("Click a terminal to start a wire.");
 }
 
+QString EditorScene::progressHint() const
+{
+    return m_tool == Tool::Hand
+            ? tr("Click to add points, then a terminal. Right-click takes back the last point.")
+            : tr("Click the second terminal. Esc cancels.");
+}
+
 void EditorScene::setWireSection(double section)
 {
     m_wireSection = section;
@@ -889,13 +896,13 @@ void EditorScene::clickTerminal(const QString &terminalId)
             emit hint(fullTerminalHint(terminalId));
         } else {
             m_wireStart = terminalId;
-            emit hint(m_tool == Tool::Hand ? tr("Click to add points, then a terminal. Right-click "
-                                                "takes back the last point.")
-                                           : tr("Click the second terminal. Esc cancels."));
+            emit hint(progressHint());
         }
     } else if (terminalId == m_wireStart) {
         if (m_clicks.isEmpty())
             cancelWire();
+        else
+            emit hint(progressHint());
     } else if (allows({ .kind = UserAction::Kind::AddWire,
                         .from = m_wireStart,
                         .to = terminalId,

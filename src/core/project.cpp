@@ -730,7 +730,7 @@ bool Project::changeEnclosure(const QString &enclosureId, const QStringList &mov
         } else if (follows(w.from) || follows(w.to)) {
             for (QPointF &p : *w.points) {
                 if (p.y() >= oldBarsTop)
-                    p.ry() += lanes;
+                    p.setY(std::min(p.y() + lanes, MaxPointCoordinate));
                 else if (shift < 0 && p.y() >= newBarsTop)
                     p.setY(std::floor((newBarsTop - WireHalfWidth) / LaneWidth) * LaneWidth);
             }

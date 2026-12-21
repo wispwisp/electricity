@@ -166,12 +166,14 @@ private slots:
     void enclosureChangeCarriesPoints();
     void handChangeSpeed();
     void drawsAWireByHand();
+    void clicksAboveALoadLeadStraightIn();
     void previewShowsTheCorner();
     void previewOfABlackWire();
     void rightClickTakesBackAPoint();
     void escDropsTheWireThenLeaves();
     void fullTerminalKeepsTheWireGoing();
     void startTerminalAgainKeepsThePoints();
+    void startTerminalAgainRepeatsTheHint();
     void doubleClickAddsOnePoint();
     void toolsExcludeEachOther();
     void undoOfTheStartDropsTheWire();
@@ -181,6 +183,8 @@ private slots:
     void showsAPointAtEveryTurn();
     void pointingLightsTheWireUp();
     void dragsAPointOfAnAutomaticWire();
+    void dragsPointsByOneLaneTutorial() { dragsPointsByOneLane(false); }
+    void dragsPointsByOneLaneHouse() { dragsPointsByOneLane(true); }
     void aDragSnapsLevelWithTheOtherTurns();
     void aDragBackToItsPlaceChangesNothing();
     void escDuringADragPutsThePointBack();
@@ -207,6 +211,7 @@ private slots:
 private:
     void freezingAWireMovesNothing(bool house);
     void movingAWireMovesFewOthers(bool house);
+    void dragsPointsByOneLane(bool house);
     void addPanel(bool house);
     [[nodiscard]] WireItem *wireItem(const QString &id) const;
     [[nodiscard]] QString wireBetween(const QString &a, const QString &b) const;
@@ -265,6 +270,8 @@ private:
     void press(QPointF scenePos);
     void dragTo(QPointF scenePos, Qt::MouseButtons buttons = Qt::LeftButton);
     void release(QPointF scenePos);
+    // A press there, the cursor moved by so many pixels, one after the other, and the release.
+    void dragByPixels(QPointF scenePos, QPoint by);
     // The menu a right-click there opens, nullptr if none.
     [[nodiscard]] QMenu *menuAt(QPointF scenePos);
     void pressUndo();
@@ -760,6 +767,29 @@ void TestHandWires::drawsAWireByHand()
     QVERIFY(!direct.startedAutomatic);
 }
 
+// The lamp's terminal stands half a unit off the lane the clicks above it are on.
+void TestHandWires::clicksAboveALoadLeadStraightIn()
+{
+    startDrawing();
+    const QPointF start = scene->terminalPos(From);
+    const QPointF end = scene->terminalPos(To);
+    clickTerminal(From);
+    clickPlace(start + QPointF(0, 18));
+    clickPlace({ end.x(), start.y() + 18 });
+    clickPlace(end - QPointF(0, 18));
+    const QList<QPointF> expected{ { 149, 148.5 }, { 9, 148.5 }, { 9, 256.5 } };
+    hover(end);
+    const QPolygonF shown = preview();
+    clickTerminal(To);
+    QCOMPARE(drawnPoints(), expected);
+    const QPolygonF route = wireItem(wireBetween(From, To))->route();
+    QCOMPARE(route, QPolygonF({ start, expected[0], expected[1], end }));
+    QCOMPARE(shown, route);
+    for (qsizetype i = 1; i < route.size(); ++i)
+        QVERIFY(QLineF(route[i - 1], route[i]).length() >= LaneWidth);
+    QVERIFY(saveScreenshot(*window, u"f20"_s, u"straight-into-the-lamp"_s));
+}
+
 void TestHandWires::previewShowsTheCorner()
 {
     startDrawing();
@@ -934,6 +964,17 @@ void TestHandWires::startTerminalAgainKeepsThePoints()
     QCOMPARE(scene->wireStart(), From);
     clickTerminal(To);
     QCOMPARE(drawnPoints(), joined({ firstPoint }));
+}
+
+void TestHandWires::startTerminalAgainRepeatsTheHint()
+{
+    startDrawing();
+    clickTerminal(From);
+    clickPlace(leftOfPanel(0, scene->terminalPos(From).y() + 18));
+    window->statusBar()->clearMessage(); // as after a while
+    clickTerminal(From);
+    QCOMPARE(scene->wireStart(), From);
+    QCOMPARE(message(), DrawHint);
 }
 
 // A double click and a second click on the same place each leave one point to take back.
@@ -1216,6 +1257,22 @@ void TestHandWires::release(QPointF scenePos)
     QTest::mouseRelease(canvas->viewport(), Qt::LeftButton, {}, viewportPoint(canvas, scenePos));
 }
 
+void TestHandWires::dragByPixels(QPointF scenePos, QPoint by)
+{
+    QWidget *viewport = canvas->viewport();
+    const QPoint start = viewportPoint(canvas, scenePos);
+    QVERIFY(viewport->rect().contains(start) && viewport->rect().contains(start + by));
+    QTest::mousePress(viewport, Qt::LeftButton, {}, start);
+    const int steps = by.manhattanLength();
+    for (int i = 1; i <= steps; ++i) {
+        const QPoint pos = start + by * i / steps;
+        QMouseEvent move(QEvent::MouseMove, pos, viewport->mapToGlobal(pos), Qt::NoButton,
+                         Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(viewport, &move);
+    }
+    QTest::mouseRelease(viewport, Qt::LeftButton, {}, start + by);
+}
+
 QMenu *TestHandWires::menuAt(QPointF scenePos)
 {
     clickPlace(scenePos, Qt::RightButton);
@@ -1367,6 +1424,44 @@ void TestHandWires::dragsAPointOfAnAutomaticWire()
     release(dot + by);
     QCOMPARE(storedPoints(id), expected);
     QVERIFY(!project.wire(id)->startedAutomatic);
+}
+
+// In the window as it opens a lane is 5 to 8 pixels wide. The first turn of every wire goes a lane
+// away from its terminal; a shaky click on it does nothing.
+void TestHandWires::dragsPointsByOneLane(bool house)
+{
+    QCOMPARE(window->size(), QSize(1280, 800));
+    addPanel(house);
+    clickToolButton("handAction");
+    Project &project = window->project();
+    QUndoStack &stack = window->undoStack();
+    int moved = 0;
+    for (const QString &id : wireIds()) {
+        const QList<QPointF> points = scene->wirePoints(id);
+        if (points.isEmpty())
+            continue;
+        const auto [from, to] = scene->handEnds(project.wire(id)->from, project.wire(id)->to);
+        const QPointF by(0, from.exit == Exit::Down ? LaneWidth : -LaneWidth);
+        const QPolygonF route = wireItem(id)->route();
+        scene->select(id); // its dots get the press
+        for (const QPoint &shake : { QPoint(0, 3), QPoint(-3, 0), QPoint(2, -1) }) {
+            dragByPixels(points.first(), shake);
+            QVERIFY2(stack.count() == 0, qPrintable(id));
+            QCOMPARE(wireItem(id)->route(), route);
+        }
+        const QList<QPointF> expected = movedPoint(from, points, to, 0, points.first() + by);
+        QVERIFY(expected != points);
+        dragByPixels(points.first(),
+                     viewportPoint(canvas, points.first() + by)
+                             - viewportPoint(canvas, points.first()));
+        QVERIFY2(storedPoints(id) == expected, qPrintable(id));
+        if (++moved == 1)
+            QVERIFY(saveScreenshot(*window, u"f20"_s,
+                                   house ? u"one-lane-house"_s : u"one-lane-tutorial"_s));
+        stack.undo();
+        stack.clear();
+    }
+    QCOMPARE(moved, house ? 43 : 27);
 }
 
 // The wire reaches the lamp's terminal, which stands half a unit off the lanes, by a step of 4

@@ -67,6 +67,8 @@ private slots:
     void joinsClicks();
     void joinsWithoutClicks();
     void goesRoundWhenLevelWithATerminal();
+    void lastClicksTakeTheSecondEndsColumn();
+    void clicksBackOverATerminal();
     void followsMovedTerminals();
     void straightensPointsThatAreNot();
     void dragsATurn();
@@ -121,6 +123,47 @@ void TestHandRoute::goesRoundWhenLevelWithATerminal()
              Points({ { 41, 400 }, { 100, 400 }, { 100, 391.5 }, { 200, 391.5 } }));
     QCOMPARE(joinedPoints(A, { { 77, 130 } }, B),
              Points({ { 41, 144 }, { 77, 144 }, { 77, 130 }, { 200, 130 } }));
+}
+
+// Load terminals stand 0.5 beside the lanes.
+void TestHandRoute::lastClicksTakeTheSecondEndsColumn()
+{
+    const HandEnd breaker{ { 149, 130 }, Exit::Down, 144 };
+    const HandEnd lamp{ { 9, 279 }, Exit::Up, 265.5 };
+    QCOMPARE(joinedPoints(breaker, { { 149, 148.5 }, { 9.5, 148.5 }, { 9.5, 256.5 } }, lamp),
+             Points({ { 149, 148.5 }, { 9, 148.5 }, { 9, 256.5 } }));
+    QCOMPARE(joinedPoints(breaker, { { 149, 148.5 }, { 9.5, 148.5 } }, lamp),
+             Points({ { 149, 148.5 }, { 9, 148.5 } }));
+    // Past the terminal: not back beside itself.
+    QCOMPARE(joinedPoints(breaker, { { 149, 148.5 }, { 9.5, 148.5 }, { 9.5, 301.5 } }, lamp),
+             Points({ { 149, 148.5 }, { 9, 148.5 } }));
+    // The next lane is out of reach.
+    QCOMPARE(joinedPoints(breaker, { { 149, 148.5 }, { 5, 148.5 }, { 5, 256.5 } }, lamp),
+             Points({ { 149, 148.5 }, { 5, 148.5 }, { 5, 256.5 }, { 9, 256.5 } }));
+    // Clicks in that column before the wire left it stay.
+    QCOMPARE(joinedPoints(breaker,
+                          { { 9.5, 148.5 },
+                            { 9.5, 202.5 },
+                            { 54.5, 202.5 },
+                            { 54.5, 220.5 },
+                            { 9.5, 220.5 } },
+                          lamp),
+             Points({ { 149, 148.5 },
+                      { 9.5, 148.5 },
+                      { 9.5, 202.5 },
+                      { 54.5, 202.5 },
+                      { 54.5, 220.5 },
+                      { 9, 220.5 } }));
+}
+
+// Found by a random run: tidying takes away the corners just added by the terminal.
+void TestHandRoute::clicksBackOverATerminal()
+{
+    QCOMPARE(joinedPoints(A, { { 200, 400 }, { 131, 391.5 }, { 86, 400 } }, B),
+             Points({ { 41, 391.5 }, { 200, 391.5 } }));
+    const HandEnd neighbour{ { 95, 130 }, Exit::Down, 144 };
+    QCOMPARE(joinedPoints(A, { { 90.5, 130 }, { 95, 144 }, { 14, 130 } }, neighbour),
+             Points({ { 41, 144 }, { 95, 144 } }));
 }
 
 void TestHandRoute::followsMovedTerminals()

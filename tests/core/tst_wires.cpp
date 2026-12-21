@@ -2,6 +2,7 @@
 #include "core/catalog.h"
 #include "core/diagram.h"
 #include "core/project.h"
+#include "core/projectfile.h"
 #include "core/results.h"
 #include "core/simulation.h"
 #include "housepanel.h"
@@ -57,6 +58,7 @@ private slots:
     void checksHandDrawnPoints();
     void enclosureCarriesPointsOfBarAndLoadWires_data();
     void enclosureCarriesPointsOfBarAndLoadWires();
+    void enclosureKeepsPointsInRange();
 
 private:
     [[nodiscard]] Wire wire(const QString &from, const QString &to, double section = 2.5) const
@@ -522,6 +524,25 @@ void TestWires::enclosureCarriesPointsOfBarAndLoadWires()
     const QList<QPointF> expected{ { 40, yAfter }, { 80, yAfter } };
     QCOMPARE(project.wire(id)->points.value_or(QList<QPointF>()), expected);
     QCOMPARE(project.handPoints().value(id), expected);
+}
+
+// The furthest points a wire may have stay allowed when the bars move down.
+void TestWires::enclosureKeepsPointsInRange()
+{
+    Project project(embeddedCatalog());
+    QVERIFY(project.setEnclosure(u"enclosure-12"_s));
+    QCOMPARE(project.addDevice(preset("breaker-1p-c10", 0, 0)), u"d1"_s);
+    Wire w{ {}, u"d1:2"_s, u"nbar:1"_s, 2.5, project.conductorFor(u"d1:2"_s, u"nbar:1"_s) };
+    w.points = QList<QPointF>{ { 40, 9900 }, { 80, 9900 } };
+    const QString id = project.addWire(w);
+    QVERIFY(!id.isEmpty());
+
+    QVERIFY(project.setEnclosure(u"enclosure-24"_s));
+    QCOMPARE(project.wireCheck(*project.wire(id)), WireCheck::Ok);
+    const QList<QPointF> expected{ { 40, MaxPointCoordinate }, { 80, MaxPointCoordinate } };
+    QCOMPARE(project.wire(id)->points.value_or(QList<QPointF>()), expected);
+    Project reopened(embeddedCatalog());
+    QCOMPARE(readProject(writeProject(project, {}), reopened).status, OpenResult::Status::Opened);
 }
 
 QTEST_APPLESS_MAIN(TestWires)
