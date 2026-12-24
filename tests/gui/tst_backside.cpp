@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/actiongate.h"
 #include "app/appsetup.h"
 #include "app/canvasview.h"
 #include "app/editorscene.h"
 #include "app/language.h"
 #include "app/mainwindow.h"
+#include "app/palettewidget.h"
 #include "app/sceneitems.h"
 #include "app/settings.h"
 #include "app/theme.h"
+#include "core/handroute.h"
 #include "core/project.h"
 #include "core/projectfile.h"
 #include "core/simulation.h"
+#include "core/useraction.h"
 #include "editorhelpers.h"
 #include "housepanel.h"
 #include "menuclicks.h"
@@ -23,6 +27,7 @@
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
+#include <QGraphicsPathItem>
 #include <QImage>
 #include <QLabel>
 #include <QLineEdit>
@@ -32,6 +37,7 @@
 #include <QMessageBox>
 #include <QPainter>
 #include <QSignalSpy>
+#include <QStatusBar>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTemporaryDir>
@@ -43,10 +49,20 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
 // The back of the panel (F21): what the front shows of its wires, turning to it, and drawing there.
+class LockedWires : public ActionGate
+{
+public:
+    QString refusal(UserAction &action) override
+    {
+        return action.kind == UserAction::Kind::EditWire ? u"Locked"_s : QString();
+    }
+};
+
 class TestBackSide : public QObject
 {
     Q_OBJECT
@@ -80,6 +96,19 @@ private slots:
     void resultsTurnToTheDevice();
     void printoutIsTheFront();
     void languageAndThemeOnTheBack();
+    void drawsOnTheBack();
+    void eachSideShowsItsPoints();
+    void editsPointsOnTheBack();
+    void tabWhileDrawing();
+    void drawingOverChangesTheSide();
+    void wireToolHandsOver();
+    void otherSidesWire();
+    void backRefuses_data();
+    void backRefuses();
+    void backRefusesTheSwitches();
+    void backRefusesThePenMenu();
+    void backRefusesThePalette();
+    void lockedWiresStay();
 
 private:
     template<typename T>
@@ -103,6 +132,16 @@ private:
     // Sends the key where the user's goes: to the focus widget.
     void pressTab(Qt::KeyboardModifiers modifiers = {});
     void clickMenuAction(const char *menuName, const char *actionName);
+    void clickTerminal(const QString &id);
+    // The menu a right-click there opens; nullptr if none.
+    QMenu *menuAt(QPointF scenePos);
+    [[nodiscard]] QMap<qsizetype, QPointF> dotsOf(const QString &id) const;
+    // What a wire between these terminals keeps if it is drawn with a click at each of the places.
+    [[nodiscard]] QList<QPointF> clicked(const QString &from, const QList<QPointF> &places,
+                                         const QString &to) const;
+    [[nodiscard]] QString message() const;
+    // From QF2 to Lamp 1 by hand, on the side shown, along Behind.
+    void drawBehind();
 
     // From QF2 to Lamp 1: down, behind the spare breaker's terminal, across every device's face at
     // y 99 and round the left of the enclosure.
@@ -110,6 +149,11 @@ private:
     const QString To = u"l1:L"_s;
     const QList<QPointF> Behind{ { 113, 144 }, { 221, 144 },   { 221, 99 },
                                  { -13, 99 },  { -13, 256.5 }, { 9, 256.5 } };
+
+    // Clicks that draw Behind: its turns, but for those the ends make by themselves.
+    const QList<QPointF> Places{ { 221, 144 }, { 221, 99 }, { -13, 99 }, { -13, 256.5 } };
+    const QString FrontOnly = u"Devices are handled on the front. Tab turns the panel."_s;
+    const QString OtherSide = u"This wire is on the other side. Tab turns the panel."_s;
 
     std::unique_ptr<MainWindow> window;
     CanvasView *canvas = nullptr;
@@ -887,6 +931,7 @@ void TestBackSide::languageAndThemeOnTheBack()
         installLanguage(language);
         Theme::apply(language == Language::Kazakh ? Theme::Mode::Light : Theme::Mode::Dark);
         QCoreApplication::processEvents(); // both reach widgets through posted events
+        QCoreApplication::processEvents(); // the toolbars' new layout
         QVERIFY(scene->isBack());
         QVERIFY(canvas->transform().m11() < 0);
         QCOMPARE(label->text(), text);
@@ -894,6 +939,420 @@ void TestBackSide::languageAndThemeOnTheBack()
         QVERIFY(canvas->viewport()->geometry().contains(label->geometry()));
         QVERIFY(saveScreenshot(*window, u"f21"_s, step));
     }
+}
+
+void TestBackSide::clickTerminal(const QString &id)
+{
+    clickPlace(scene->terminalPos(id));
+}
+
+QMenu *TestBackSide::menuAt(QPointF scenePos)
+{
+    // A menu ignores a click where the pointer was when it opened, so the pointer comes from aside.
+    QTest::mouseMove(canvas->viewport(), QPoint(1, 1));
+    clickPlace(scenePos, Qt::RightButton);
+    auto *menu = named<QMenu>("deviceContextMenu");
+    return menu && menu->isVisible() ? menu : nullptr;
+}
+
+QMap<qsizetype, QPointF> TestBackSide::dotsOf(const QString &id) const
+{
+    QMap<qsizetype, QPointF> places;
+    for (const QGraphicsItem *item : scene->items()) {
+        const auto *dot = dynamic_cast<const PointItem *>(item);
+        if (dot && dot->wireId() == id)
+            places.insert(dot->index(), dot->scenePos());
+    }
+    return places;
+}
+
+QList<QPointF> TestBackSide::clicked(const QString &from, const QList<QPointF> &places,
+                                     const QString &to) const
+{
+    QList<QPointF> clicks;
+    for (const QPointF place : places)
+        clicks << snappedPoint(canvas->mapToScene(viewportPoint(canvas, place)),
+                               QList<QPointF>{ scene->terminalPos(from) } + clicks, scene->laneX());
+    const auto [first, last] = scene->handEnds(from, to);
+    return joinedPoints(first, clicks, last);
+}
+
+QString TestBackSide::message() const
+{
+    return window->statusBar()->currentMessage();
+}
+
+void TestBackSide::drawBehind()
+{
+    clickTerminal(From);
+    for (const QPointF place : Places)
+        clickPlace(place);
+    clickTerminal(To);
+}
+
+void TestBackSide::drawsOnTheBack()
+{
+    addPanel();
+    QVERIFY(window->project().removeWire(wireBetween(From, To)));
+    const QImage face = painted({ 33, 62, 34, 62 });
+    clickToolButton("handAction");
+    canvas->setFocus();
+    pressTab();
+    const QList<QPointF> points = clicked(From, Places, To);
+    drawBehind();
+    const QString id = wireBetween(From, To);
+    QVERIFY(!id.isEmpty());
+    const Wire drawn = *window->project().wire(id);
+    QVERIFY(drawn.back);
+    QVERIFY(!drawn.startedAutomatic);
+    QCOMPARE(drawn.points, points);
+    QVERIFY(!wireItem(id)->isBehind());
+    QCOMPARE(scene->selectedWireId(), id);
+    QVERIFY(scene->isHandMode());
+    QCOMPARE(window->undoStack().count(), 1);
+    QVERIFY(saveScreenshot(*window, u"f21"_s, u"drawn-on-the-back"_s));
+
+    window->undoStack().undo();
+    QVERIFY(wireBetween(From, To).isEmpty());
+    window->undoStack().redo();
+    QCOMPARE(*window->project().wire(id), drawn);
+    pressTab();
+    QVERIFY(wireItem(id)->isBehind());
+    QTest::keyClick(canvas, Qt::Key_Escape); // the tool off, so without the points
+    QVERIFY(!scene->isHandMode());
+    QVERIFY(!scene->isBack());
+    QCOMPARE(painted({ 33, 62, 34, 62 }), face);
+}
+
+void TestBackSide::eachSideShowsItsPoints()
+{
+    addPanel();
+    const QString id = wireBetween(From, To);
+    putOnTheBack(id, Behind);
+    clickToolButton("handAction");
+    const auto check = [&](bool back) {
+        for (const Wire &wire : window->project().wires()) {
+            const bool own = (wire.id == id) == back;
+            const QList<QPointF> points = scene->wirePoints(wire.id);
+            QCOMPARE(dotsOf(wire.id).values(), own ? points : QList<QPointF>());
+        }
+    };
+    check(false);
+    canvas->setFocus();
+    pressTab();
+    check(true);
+    pressTab();
+    check(false);
+}
+
+void TestBackSide::editsPointsOnTheBack()
+{
+    addPanel();
+    const QString id = wireBetween(From, To);
+    putOnTheBack(id, Behind);
+    clickToolButton("handAction");
+    canvas->setFocus();
+    pressTab();
+    QUndoStack &stack = window->undoStack();
+    const auto undoneAndRedone = [&](const QList<QPointF> &before) {
+        const QList<QPointF> after = scene->wirePoints(id);
+        QVERIFY(after != before);
+        QVERIFY(window->project().wire(id)->back);
+        stack.undo();
+        QCOMPARE(scene->wirePoints(id), before);
+        QVERIFY(window->project().wire(id)->back);
+        stack.redo();
+        QCOMPARE(scene->wirePoints(id), after);
+        QCOMPARE(dotsOf(id).values(), after);
+    };
+
+    // The turn at (-13, 99) two lanes to the scene's left, which is the screen's right here.
+    QCOMPARE(dotsOf(id).value(3), QPointF(-13, 99));
+    const QPoint from = viewportPoint(canvas, { -13, 99 });
+    const QPoint to = viewportPoint(canvas, { -22, 99 });
+    QVERIFY(to.x() > from.x());
+    QTest::mousePress(canvas->viewport(), Qt::LeftButton, {}, from);
+    QTest::mouseMove(canvas->viewport(), (from + to) / 2);
+    QTest::mouseMove(canvas->viewport(), to);
+    QCOMPARE(dotsOf(id).value(3), QPointF(-22, 99)); // under the mouse
+    QTest::mouseRelease(canvas->viewport(), Qt::LeftButton, {}, to);
+    QCOMPARE(scene->wirePoints(id).at(3), QPointF(-22, 99));
+    undoneAndRedone(Behind);
+
+    // A point on the stretch across QF1's back, added and removed again.
+    const QList<QPointF> moved = scene->wirePoints(id);
+    QMenu *menu = menuAt({ 50, 99 });
+    QVERIFY(menu);
+    clickMenuItem(menu, named<QAction>("addPointAction"));
+    QCOMPARE(scene->wirePoints(id).size(), moved.size() + 1);
+    undoneAndRedone(moved);
+    const QList<QPointF> more = scene->wirePoints(id);
+    const auto added
+            = std::ranges::find_if(more, [&](QPointF point) { return !moved.contains(point); });
+    QVERIFY(added != more.end());
+    menu = menuAt(*added);
+    QVERIFY(menu);
+    clickMenuItem(menu, named<QAction>("removePointAction"));
+    QCOMPARE(scene->wirePoints(id), moved);
+    undoneAndRedone(more);
+}
+
+void TestBackSide::tabWhileDrawing()
+{
+    addPanel();
+    QVERIFY(window->project().removeWire(wireBetween(From, To)));
+    clickToolButton("handAction");
+    canvas->setFocus();
+    clickTerminal(From);
+    clickPlace(Places.first());
+    const QPoint cursor = viewportPoint(canvas, Places.first()) + QPoint(0, 40);
+    QTest::mouseMove(canvas->viewport(), cursor);
+    const auto previewEnd = [this] {
+        const auto *preview = dynamic_cast<QGraphicsPathItem *>(sceneItem(scene, u"handPreview"_s));
+        return preview && preview->isVisible() ? preview->path().currentPosition() : QPointF();
+    };
+    const auto underCursor
+            = [&] { return QLineF(previewEnd(), canvas->mapToScene(cursor)).length() < LaneWidth; };
+    QVERIFY(underCursor());
+    pressTab();
+    QVERIFY(scene->isBack());
+    QVERIFY(scene->isHandMode());
+    QCOMPARE(scene->wireStart(), From);
+    QVERIFY(underCursor());
+
+    const QList<QPointF> points = clicked(From, Places, To);
+    for (const QPointF place : Places.sliced(1))
+        clickPlace(place);
+    clickTerminal(To);
+    const QString id = wireBetween(From, To);
+    QVERIFY(!id.isEmpty());
+    QVERIFY(window->project().wire(id)->back);
+    QCOMPARE(window->project().wire(id)->points, points);
+    QCOMPARE(window->undoStack().count(), 1);
+}
+
+void TestBackSide::drawingOverChangesTheSide()
+{
+    addPanel();
+    const QString id = wireBetween(From, To);
+    const Wire automatic = *window->project().wire(id);
+    QVERIFY(!automatic.points);
+    QUndoStack &stack = window->undoStack();
+    clickToolButton("handAction");
+    canvas->setFocus();
+    pressTab();
+    const QList<QPointF> points = clicked(From, Places, To);
+    drawBehind();
+    Wire expected = automatic;
+    expected.points = points;
+    expected.startedAutomatic = true;
+    expected.back = true;
+    QCOMPARE(*window->project().wire(id), expected);
+    QCOMPARE(stack.count(), 1);
+    stack.undo();
+    QCOMPARE(*window->project().wire(id), automatic);
+    stack.redo();
+    QCOMPARE(*window->project().wire(id), expected);
+
+    // The same path on the front brings it to the front.
+    pressTab();
+    drawBehind();
+    Wire front = expected;
+    front.back = false;
+    QCOMPARE(*window->project().wire(id), front);
+    QCOMPARE(stack.count(), 2);
+    QVERIFY(!wireItem(id)->isBehind());
+    stack.undo();
+    QCOMPARE(*window->project().wire(id), expected);
+}
+
+void TestBackSide::wireToolHandsOver()
+{
+    addPanel();
+    auto *wireAction = named<QAction>("wireAction");
+    auto *handAction = named<QAction>("handAction");
+    clickToolButton("wireAction");
+    canvas->setFocus();
+    pressTab();
+    QVERIFY(scene->isHandMode());
+    QVERIFY(handAction->isChecked());
+    QVERIFY(!wireAction->isChecked());
+    QVERIFY(!wireAction->isEnabled());
+    QCOMPARE(scene->wireStart(), QString());
+    pressTab();
+    QVERIFY(scene->isHandMode());
+    QVERIFY(wireAction->isEnabled());
+
+    clickToolButton("wireAction");
+    QVERIFY(scene->isWireMode());
+    canvas->setFocus();
+    clickTerminal(u"d6:2"_s);
+    QCOMPARE(scene->wireStart(), u"d6:2"_s);
+    pressTab();
+    QVERIFY(scene->isHandMode());
+    QCOMPARE(scene->wireStart(), u"d6:2"_s);
+    QCOMPARE(message(),
+             u"Click to add points, then a terminal. Right-click takes back the last point."_s);
+    clickPlace({ 221, 243 });
+    clickTerminal(u"l4:L"_s);
+    const QString id = wireBetween(u"d6:2"_s, u"l4:L"_s);
+    QVERIFY(!id.isEmpty());
+    QVERIFY(window->project().wire(id)->back);
+}
+
+void TestBackSide::otherSidesWire()
+{
+    addPanel();
+    const QString back = wireBetween(From, To);
+    const QString front = wireBetween(u"supply:PE"_s, u"pebar:1"_s);
+    putOnTheBack(back, Behind);
+    clickToolButton("handAction");
+    canvas->setFocus();
+    const struct
+    {
+        bool back;
+        QString id;
+        QPointF place;
+    } sides[] = { { false, back, { 14, 99 } }, { true, front, { -4, 150 } } };
+    for (const auto &side : sides) {
+        scene->setBack(side.back);
+        scene->clearSelection();
+        clickPlace(side.place);
+        QCOMPARE(scene->selectedWireId(), side.id);
+        const Wire before = *window->project().wire(side.id);
+        window->statusBar()->clearMessage();
+        QMenu *menu = menuAt(side.place);
+        QVERIFY(menu);
+        QCOMPARE(menu->actions(), QList<QAction *>{ named<QAction>("deleteAction") });
+        QCOMPARE(message(), OtherSide);
+        QCOMPARE(*window->project().wire(side.id), before);
+        clickMenuItem(menu, named<QAction>("deleteAction"));
+        QVERIFY(!window->project().wire(side.id));
+        window->undoStack().undo();
+        QCOMPARE(*window->project().wire(side.id), before);
+    }
+}
+
+void TestBackSide::backRefuses_data()
+{
+    QTest::addColumn<QPointF>("place");
+    QTest::addColumn<Qt::MouseButton>("button");
+    QTest::addColumn<bool>("byHand");
+    // Places in the scene of addPanel() with no wire near.
+    const QList<std::pair<const char *, QPointF>> places{
+        { "device", { 221, 74 } }, { "load", { 9, 292 } },        { "bar", { 171.5, 176 } },
+        { "supply", { 50, -20 } }, { "enclosure", { 230, 200 } },
+    };
+    for (const auto &[name, place] : places) {
+        QTest::addRow("%s, left", name) << place << Qt::LeftButton << false;
+        QTest::addRow("%s, right", name) << place << Qt::RightButton << false;
+        QTest::addRow("%s, right, by hand", name) << place << Qt::RightButton << true;
+    }
+}
+
+void TestBackSide::backRefuses()
+{
+    QFETCH(QPointF, place);
+    QFETCH(Qt::MouseButton, button);
+    QFETCH(bool, byHand);
+    addPanel();
+    if (byHand)
+        clickToolButton("handAction");
+    scene->setBack(true);
+    QCOMPARE(scene->wireAt(place), QString());
+    window->statusBar()->clearMessage();
+    clickPlace(place, button);
+    QCOMPARE(message(), FrontOnly);
+    QVERIFY(scene->selectedItems().isEmpty());
+    const auto *menu = named<QMenu>("deviceContextMenu");
+    QVERIFY(!menu || !menu->isVisible());
+    QCOMPARE(scene->isHandMode(), byHand);
+}
+
+// A handle and an on/off button don't switch here, nor by a double click, nor does the handle move.
+void TestBackSide::backRefusesTheSwitches()
+{
+    addPanel();
+    const QPointF handle = scene->switchSceneRect(u"d6"_s).center();
+    const QPointF button = scene->switchSceneRect(u"l1"_s).center();
+    scene->setBack(true);
+    for (const QPointF place : { handle, button }) {
+        window->statusBar()->clearMessage();
+        clickPlace(place);
+        QCOMPARE(message(), FrontOnly);
+        QTest::mouseDClick(canvas->viewport(), Qt::LeftButton, {}, viewportPoint(canvas, place));
+        QVERIFY(scene->selectedItems().isEmpty());
+    }
+    QVERIFY(!window->simulation().isOn(u"d6"_s));
+    QVERIFY(!window->simulation().isOn(u"l1"_s));
+    const QPointF body = scene->slotRect(0, 10, 1).topLeft() + QPointF(9, 20);
+    mouseDrag(canvas->viewport(), viewportPoint(canvas, body),
+              viewportPoint(canvas, body - QPointF(36, 0)));
+    QCOMPARE(window->project().device(u"d6"_s)->module, 10);
+}
+
+void TestBackSide::backRefusesThePenMenu()
+{
+    addHousePanel(window->project());
+    canvas->fitToPanel();
+    const QPointF supply = scene->terminalPos(u"supply:L1"_s) + QPointF(9, 10);
+    scene->setSupplySelectable(true);
+    QMenu *menu = menuAt(supply);
+    QVERIFY(menu);
+    QVERIFY(menu->actions().contains(named<QAction>("penAction")));
+    menu->close();
+    scene->clearSelection();
+    scene->setBack(true);
+    window->statusBar()->clearMessage();
+    QVERIFY(!menuAt(supply));
+    QCOMPARE(message(), FrontOnly);
+    QVERIFY(!scene->isSupplySelected());
+    QVERIFY(!window->simulation().isPenBroken());
+}
+
+void TestBackSide::backRefusesThePalette()
+{
+    addPanel();
+    auto *palette = named<PaletteWidget>("paletteTree");
+    QVERIFY(palette);
+    scene->setBack(true);
+    const QPoint place = viewportPoint(canvas, scene->slotRect(0, 8, 1).center());
+    const qsizetype items = scene->items().size();
+    for (const QString &id : { u"breaker-1p-c16"_s, u"comb-busbar-1p"_s }) {
+        window->statusBar()->clearMessage();
+        dragPresetOver(canvas, palette, id, place);
+        QCOMPARE(scene->items().size(), items); // no preview
+        leaveDrag(canvas);
+        dropPreset(canvas, palette, id, place);
+        QCOMPARE(message(), FrontOnly);
+    }
+    const QPoint below = viewportPoint(canvas, { 230, 200 });
+    window->statusBar()->clearMessage();
+    dragLoadOver(canvas, palette, u"ceiling-lamp"_s, below);
+    QCOMPARE(scene->items().size(), items);
+    leaveDrag(canvas);
+    dropLoad(canvas, palette, u"ceiling-lamp"_s, below);
+    QCOMPARE(message(), FrontOnly);
+    QCOMPARE(window->project().devices().size(), 6);
+    QCOMPARE(window->project().loads().size(), 10);
+    QVERIFY(window->project().busbars().isEmpty());
+    QCOMPARE(window->undoStack().count(), 0);
+}
+
+void TestBackSide::lockedWiresStay()
+{
+    addPanel();
+    const Wire before = *window->project().wire(wireBetween(From, To));
+    LockedWires locked;
+    window->setActionGate(&locked);
+    clickToolButton("handAction");
+    canvas->setFocus();
+    pressTab();
+    drawBehind();
+    QCOMPARE(*window->project().wire(before.id), before);
+    QCOMPARE(window->undoStack().count(), 0);
+    QCOMPARE(message(), u"Locked"_s);
+    window->setActionGate(nullptr);
 }
 
 QTEST_MAIN(TestBackSide)

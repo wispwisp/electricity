@@ -58,7 +58,7 @@ void HandPoints::sync()
         for (const Wire &wire : m_project.wires()) {
             // Deleting a selected item gets here too, in the middle of a change, when a new wire
             // may have no item yet; syncWires() syncs again.
-            if (m_scene.m_wires.contains(wire.id))
+            if (wire.back == m_scene.isBack() && m_scene.m_wires.contains(wire.id))
                 addDots(wire.id, m_scene.wirePoints(wire.id));
         }
     }
@@ -138,6 +138,13 @@ bool HandPoints::press(QGraphicsSceneMouseEvent *event)
         return false;
     if (m_scene.selectedWireId() != wireId)
         m_scene.select(wireId);
+    if (m_project.wire(wireId)->back != m_scene.isBack()) {
+        if (!left) {
+            m_scene.openWireMenu(event);
+            emit m_scene.hint(tr("This wire is on the other side. Tab turns the panel."));
+        }
+        return true;
+    }
     if (!left)
         openMenu(wireId, index, event);
     else if (index)
@@ -248,11 +255,12 @@ bool HandPoints::edit(const QString &wireId, const QList<QPointF> &points)
     const Wire *current = m_project.wire(wireId);
     if (!current)
         return false;
-    if (points == m_scene.wirePoints(wireId))
+    if (points == m_scene.wirePoints(wireId) && current->back == m_scene.isBack())
         return true;
     Wire wire = *current;
     wire.startedAutomatic = wire.startedAutomatic || !wire.points;
     wire.points = points;
+    wire.back = m_scene.isBack();
     if (m_project.wireCheck(wire) != WireCheck::Ok
         || !m_scene.allows({ .kind = UserAction::Kind::EditWire, .id = wireId }))
         return false;

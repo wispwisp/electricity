@@ -324,6 +324,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_backAction->setAutoRepeat(false);
     connect(m_backAction, &QAction::triggered, this, &MainWindow::turnPanel);
     connect(m_scene, &EditorScene::backChanged, m_backAction, &QAction::setChecked);
+    connect(m_scene, &EditorScene::backChanged, m_wireAction, &QAction::setDisabled);
     m_backLabel = new QLabel(canvas); // not in the viewport, which scrolls its children
     m_backLabel->setObjectName(QStringLiteral("backLabel"));
     m_backLabel->setAttribute(Qt::WA_TransparentForMouseEvents);

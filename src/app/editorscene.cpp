@@ -377,6 +377,14 @@ void EditorScene::setBack(bool back)
     if (back == m_back)
         return;
     m_back = back;
+    if (back && isWireMode()) {
+        const QString start = m_wireStart;
+        setTool(Tool::Hand);
+        if (!start.isEmpty()) {
+            m_wireStart = start;
+            emit hint(progressHint());
+        }
+    }
     if (selectedWireId().isEmpty())
         clearSelection();
     for (DeviceItem *item : std::as_const(m_devices))
@@ -387,7 +395,8 @@ void EditorScene::setBack(bool back)
         item->setVisible(!back); // they sit on the front of the devices
     syncSides();
     placeCurrentLabels();
-    emit backChanged(back);
+    m_handPoints->sync();
+    emit backChanged(back); // turns the view, which then moves the cursor in the scene
 }
 
 bool EditorScene::isBack() const
@@ -559,6 +568,10 @@ void EditorScene::mousePressEvent(QGraphicsSceneMouseEvent *event)
 {
     if (m_tool != Tool::None && pressWireTool(event))
         return;
+    if (m_back) {
+        pressOnBack(event);
+        return;
+    }
     // The menu takes the mouse, so with the left button held a move would never see its release.
     if (event->button() == Qt::RightButton && !(event->buttons() & Qt::LeftButton)) {
         QList<QGraphicsItem *> hits = items(event->scenePos());
@@ -614,6 +627,39 @@ void EditorScene::mousePressEvent(QGraphicsSceneMouseEvent *event)
         return;
     QGraphicsScene::mousePressEvent(event);
     pressItem(event);
+}
+
+void EditorScene::pressOnBack(QGraphicsSceneMouseEvent *event)
+{
+    event->accept();
+    if (event->button() != Qt::LeftButton && event->button() != Qt::RightButton)
+        return;
+    if (const QString id = wireAt(event->scenePos()); !id.isEmpty()) {
+        select(id);
+        if (event->button() == Qt::RightButton)
+            openWireMenu(event);
+        return;
+    }
+    const QList<QGraphicsItem *> hits = items(event->scenePos());
+    const bool element = std::ranges::any_of(hits, [this](const QGraphicsItem *hit) {
+        return hit == m_enclosure || !bodyRect(hit->data(IdKey).toString()).isEmpty();
+    });
+    if (element)
+        emit hint(frontOnlyHint());
+    else
+        clearSelection();
+}
+
+void EditorScene::openWireMenu(const QGraphicsSceneMouseEvent *event)
+{
+    QMenu *menu = emptyContextMenu(event->widget());
+    menu->addActions(m_contextActions);
+    menu->popup(event->screenPos());
+}
+
+QString EditorScene::frontOnlyHint()
+{
+    return tr("Devices are handled on the front. Tab turns the panel.");
 }
 
 bool EditorScene::pressBehind(QGraphicsSceneMouseEvent *event)
@@ -723,6 +769,10 @@ void EditorScene::mouseDoubleClickEvent(QGraphicsSceneMouseEvent *event)
     }
     if (m_tool != Tool::None && pressWireTool(event))
         return;
+    if (m_back) {
+        pressOnBack(event);
+        return;
+    }
     dropSelectionModifiers(event);
     if (event->button() == Qt::LeftButton)
         cancelMove();
@@ -1008,6 +1058,7 @@ Wire EditorScene::wireTo(const QString &end) const
     if (const Wire *old = wireDrawnOver(end))
         wire = *old;
     if (m_tool == Tool::Hand) {
+        wire.back = m_back;
         const auto [from, to] = handEnds(m_wireStart, end);
         wire.points = joinedPoints(from, m_clicks, to);
         if (wire.from != m_wireStart)
@@ -1423,6 +1474,8 @@ void EditorScene::dragMoveEvent(QGraphicsSceneDragDropEvent *event)
     }
     event->setDropAction(Qt::CopyAction);
     event->accept();
+    if (m_back)
+        return;
     if (loadType) {
         previewLoad(*loadType, event->scenePos());
         return;
@@ -1461,6 +1514,11 @@ void EditorScene::dragLeaveEvent(QGraphicsSceneDragDropEvent *)
 void EditorScene::dropEvent(QGraphicsSceneDragDropEvent *event)
 {
     removePreview();
+    if (m_back) {
+        emit hint(frontOnlyHint());
+        event->ignore();
+        return;
+    }
     if (const LoadType *loadType = draggedLoad(m_project.catalog(), event->mimeData())) {
         PlacedLoad load = loadFromType(*loadType, QPointF());
         const std::optional<LoadPlacement> placement = dropTarget(load, event->scenePos(), false);

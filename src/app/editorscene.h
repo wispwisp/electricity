@@ -112,7 +112,8 @@ public:
     // any other id leaves the selection as it is.
     void select(const QString &id);
     // The side of the panel that is shown, from the start the front. Turning it moves nothing and
-    // drops a selection that isn't a wire.
+    // drops a selection that isn't a wire. The back is for wires drawn by hand only: there the Wire
+    // tool hands over to drawing by hand, with a wire it started.
     void setBack(bool back);
     [[nodiscard]] bool isBack() const;
     // nearest terminal within 4 units, "" if none
@@ -247,6 +248,11 @@ private:
     // A left press on a device, a busbar or a load may become a move, or on a busbar's end a
     // stretch; on a device's handle, if it doesn't, the release switches the device.
     void pressItem(QGraphicsSceneMouseEvent *event);
+    // Selects a wire or, on an element, says that the back is for wires only.
+    void pressOnBack(QGraphicsSceneMouseEvent *event);
+    // The menu of a wire without its points.
+    void openWireMenu(const QGraphicsSceneMouseEvent *event);
+    [[nodiscard]] static QString frontOnlyHint();
     // A left press on a wire of the other side selects it; true if there is one.
     bool pressBehind(QGraphicsSceneMouseEvent *event);
     // A left press on the supply picture resets the stairwell breaker if it is tripped; true if it
