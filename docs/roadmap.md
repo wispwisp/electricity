@@ -35,6 +35,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F18 | Release: About, licenses, packaging | ☑ |
 | F19 | Clearer wire routes | ☑ |
 | F20 | Drawing wires by hand | ☑ |
+| F21 | Wires on the back of the panel | ☑ |
 
 ---
 
@@ -441,3 +442,14 @@ moves, removes or adds the points of any wire; automatic wires make way and
 only those in the way move.
 
 **Scenario test:** `tst_handwires::drawsAndCorrectsWiresByHand`.
+
+## F21. Wires on the back of the panel
+
+Added 2026-12-24 after F20. Design:
+[docs/superpowers/specs/2026-12-24-f21-back-of-the-panel-design.md](superpowers/specs/2026-12-24-f21-back-of-the-panel-design.md);
+decisions in [0045](adr/0045-back-of-the-panel.md).
+
+**Goal:** Tab turns the panel around, wires are drawn by hand on its back, and
+on the front those wires pass behind the devices, so that the faces stay clear.
+
+**Scenario test:** `tst_backside::wiresThePanelFromBehind`.

@@ -51,9 +51,12 @@ void CanvasView::setMirrored(bool mirrored)
 {
     if (mirrored == (transform().m11() < 0))
         return;
-    const QPointF middle = mapToScene(viewport()->rect().center());
+    // Not centerOn(), which rounds: the picture would creep with every turn.
+    const int across = horizontalScrollBar()->value();
+    const int down = verticalScrollBar()->value();
     scale(-1, 1);
-    centerOn(middle);
+    horizontalScrollBar()->setValue(-across - viewport()->width());
+    verticalScrollBar()->setValue(down);
 }
 
 void CanvasView::bringIntoView(const QRectF &rect)

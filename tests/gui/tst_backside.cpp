@@ -109,6 +109,7 @@ private slots:
     void backRefusesThePenMenu();
     void backRefusesThePalette();
     void lockedWiresStay();
+    void wiresThePanelFromBehind();
 
 private:
     template<typename T>
@@ -130,7 +131,10 @@ private:
     void clickPlace(QPointF scenePos, Qt::MouseButton button = Qt::LeftButton);
     [[nodiscard]] QList<QGraphicsItem *> visibleItems(const QString &id) const;
     // Sends the key where the user's goes: to the focus widget.
+    void pressKey(Qt::Key key, Qt::KeyboardModifiers modifiers = {});
     void pressTab(Qt::KeyboardModifiers modifiers = {});
+    // Clicks a File menu action and types the path into the dialog it opens.
+    void chooseFile(const char *action, const QString &path);
     void clickMenuAction(const char *menuName, const char *actionName);
     void clickTerminal(const QString &id);
     // The menu a right-click there opens; nullptr if none.
@@ -464,16 +468,22 @@ void TestBackSide::turnsTheView()
 void TestBackSide::turningKeepsThePlaceInView()
 {
     addPanel();
-    for (int i = 0; i < 5; ++i)
-        wheel(canvas->viewport(), onScreen(u"d1"_s), 120);
-    const QPoint middle = canvas->viewport()->rect().center();
-    const QPointF seen = canvas->mapToScene(middle);
-    const auto off = [&] { return (canvas->mapFromScene(seen) - middle).manhattanLength(); };
-    scene->setBack(true);
-    QVERIFY(canvas->transform().m11() < 0);
-    QVERIFY2(off() <= 2, qPrintable(QString::number(off())));
-    scene->setBack(false);
-    QVERIFY2(off() <= 2, qPrintable(QString::number(off())));
+    const QRectF viewport = canvas->viewport()->rect();
+    for (int zoom = 0; zoom < 3; ++zoom) {
+        for (int i = 0; zoom > 0 && i < 4; ++i)
+            wheel(canvas->viewport(), onScreen(u"d1"_s) + QPoint(7, 3), 120);
+        const QTransform front = canvas->viewportTransform();
+        const QPointF middle = front.inverted().map(viewport.center());
+        for (int turn = 0; turn < 5; ++turn) {
+            scene->setBack(true);
+            QVERIFY(canvas->transform().m11() < 0);
+            const QPointF there = canvas->viewportTransform().map(middle);
+            QVERIFY2(QLineF(there, viewport.center()).length() < 0.01,
+                     qPrintable(QString("%1, %2").arg(there.x()).arg(there.y())));
+            scene->setBack(false);
+            QCOMPARE(canvas->viewportTransform(), front);
+        }
+    }
 }
 
 void TestBackSide::backLook()
@@ -661,13 +671,18 @@ void TestBackSide::undoOnTheBackKeepsTheBackLook()
 
 void TestBackSide::pressTab(Qt::KeyboardModifiers modifiers)
 {
+    pressKey(Qt::Key_Tab, modifiers);
+}
+
+void TestBackSide::pressKey(Qt::Key key, Qt::KeyboardModifiers modifiers)
+{
     if (!window->isActiveWindow()) { // offscreen no window is, once a dialog or a menu has closed
         window->activateWindow();
         QVERIFY(QTest::qWaitForWindowActive(window.get()));
     }
     QWidget *focus = QApplication::focusWidget();
     QVERIFY(focus);
-    QTest::keyClick(focus, Qt::Key_Tab, modifiers);
+    QTest::keyClick(focus, key, modifiers);
 }
 
 void TestBackSide::clickMenuAction(const char *menuName, const char *actionName)
@@ -680,6 +695,26 @@ void TestBackSide::clickMenuAction(const char *menuName, const char *actionName)
     QTest::mouseMove(bar, bar->actionGeometry(menu->menuAction()).center());
     clickMenuBarItem(*window, menu);
     clickMenuItem(menu, action);
+}
+
+void TestBackSide::chooseFile(const char *action, const QString &path)
+{
+    QTimer timer;
+    connect(&timer, &QTimer::timeout, &timer, [&timer, &path] {
+        auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+        if (!dialog)
+            return;
+        timer.stop();
+        auto *edit = dialog->findChild<QLineEdit *>(u"fileNameEdit"_s);
+        if (edit && QTest::qWaitFor([edit] { return edit->hasFocus(); })) {
+            QTest::keyClicks(edit, path);
+            QTest::keyClick(edit, Qt::Key_Return);
+        }
+        if (dialog->isVisible())
+            dialog->close();
+    });
+    timer.start(10);
+    clickMenuAction("fileMenu", action);
 }
 
 void TestBackSide::tabTurns()
@@ -841,22 +876,7 @@ void TestBackSide::newAndOpenShowTheFront()
         QVERIFY2(!label->isVisible(), action);
     }
     scene->setBack(true);
-    QTimer timer;
-    connect(&timer, &QTimer::timeout, &timer, [&timer, &path] {
-        auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
-        if (!dialog)
-            return;
-        timer.stop();
-        auto *edit = dialog->findChild<QLineEdit *>(u"fileNameEdit"_s);
-        if (edit && QTest::qWaitFor([edit] { return edit->hasFocus(); })) {
-            QTest::keyClicks(edit, path);
-            QTest::keyClick(edit, Qt::Key_Return);
-        }
-        if (dialog->isVisible())
-            dialog->close();
-    });
-    timer.start(10);
-    clickMenuAction("fileMenu", "openAction");
+    chooseFile("openAction", path);
     QCOMPARE(window->filePath(), path);
     QVERIFY(!scene->isBack());
 }
@@ -1353,6 +1373,130 @@ void TestBackSide::lockedWiresStay()
     QCOMPARE(window->undoStack().count(), 0);
     QCOMPARE(message(), u"Locked"_s);
     window->setActionGate(nullptr);
+}
+
+// The whole feature as the user meets it: by keys and clicks, in one window.
+void TestBackSide::wiresThePanelFromBehind()
+{
+    addPanel();
+    Project &project = window->project();
+    const QRectF face(33, 62, 34, 62); // QF1 between its terminals
+    const QImage clear = painted(face);
+    QList<QList<Wire>> wiresAfter{ project.wires() };
+    // Each edit is one step, undone and redone by its keys.
+    const auto edited = [&] {
+        QVERIFY(project.wires() != wiresAfter.last());
+        wiresAfter << project.wires();
+        QCOMPARE(window->undoStack().count(), wiresAfter.size() - 1);
+        const bool back = scene->isBack();
+        pressKey(Qt::Key_Z, Qt::ControlModifier);
+        QCOMPARE(project.wires(), wiresAfter.at(wiresAfter.size() - 2));
+        pressKey(Qt::Key_Z, Qt::ControlModifier | Qt::ShiftModifier);
+        QCOMPARE(project.wires(), wiresAfter.last());
+        QCOMPARE(scene->isBack(), back);
+    };
+    const auto shot = [this](const QString &step) {
+        return saveScreenshot(*window, u"f21-scenario"_s, step);
+    };
+
+    // The wire that runs in front of the breakers goes.
+    const QPolygonF route = wireItem(wireBetween(From, To))->route();
+    clickPlace((route.at(1) + route.at(2)) / 2);
+    QCOMPARE(scene->selectedWireId(), wireBetween(From, To));
+    pressKey(Qt::Key_Delete);
+    QVERIFY(wireBetween(From, To).isEmpty());
+    edited();
+
+    // Its place is taken by one behind them.
+    pressTab();
+    QVERIFY(scene->isBack());
+    clickToolButton("handAction");
+    const QList<QPointF> points = clicked(From, Places, To);
+    drawBehind();
+    const QString behind = wireBetween(From, To);
+    QVERIFY(!behind.isEmpty());
+    QVERIFY(project.wire(behind)->back);
+    QCOMPARE(project.wire(behind)->points, points);
+    edited();
+    QVERIFY(shot(u"1-drawn-behind"_s));
+    pressTab();
+    QVERIFY(!scene->isBack());
+    QCOMPARE(painted(face), clear);
+    const QColor brown = Theme::conductorColor(Conductor::L);
+    QCOMPARE(colorAt(scene->terminalPos(From)), brown);
+    QCOMPARE(colorAt(scene->terminalPos(To)), brown);
+    QVERIFY(shot(u"2-from-the-front"_s));
+
+    // Started on the front, finished on the back.
+    clickTerminal(u"d6:2"_s);
+    clickPlace({ 221, 162 });
+    pressTab();
+    clickPlace({ 212, 243 });
+    clickTerminal(u"l4:L"_s);
+    const QString started = wireBetween(u"d6:2"_s, u"l4:L"_s);
+    QVERIFY(!started.isEmpty());
+    QVERIFY(project.wire(started)->back);
+    edited();
+
+    // An automatic wire drawn over here comes to the back.
+    const QString neutral = wireBetween(u"d1:4"_s, u"d2:N1"_s);
+    clickTerminal(u"d1:4"_s);
+    clickPlace({ 77, 153 });
+    clickPlace({ 77, 36 });
+    clickTerminal(u"d2:N1"_s);
+    QCOMPARE(wireBetween(u"d1:4"_s, u"d2:N1"_s), neutral);
+    QVERIFY(project.wire(neutral)->back);
+    QVERIFY(project.wire(neutral)->startedAutomatic);
+    edited();
+    QVERIFY(shot(u"3-three-behind"_s));
+
+    // A point moved, added and removed.
+    QCOMPARE(dotsOf(behind).value(3), QPointF(-13, 99));
+    mouseDrag(canvas->viewport(), viewportPoint(canvas, { -13, 99 }),
+              viewportPoint(canvas, { -22, 99 }));
+    QCOMPARE(dotsOf(behind).value(3), QPointF(-22, 99));
+    edited();
+    const QList<QPointF> moved = scene->wirePoints(behind);
+    QMenu *menu = menuAt({ 50, 99 });
+    QVERIFY(menu);
+    clickMenuItem(menu, named<QAction>("addPointAction"));
+    QCOMPARE(scene->wirePoints(behind).size(), moved.size() + 1);
+    edited();
+    menu = menuAt({ 50, 99 });
+    QVERIFY(menu);
+    clickMenuItem(menu, named<QAction>("removePointAction"));
+    QCOMPARE(scene->wirePoints(behind), moved);
+    edited();
+
+    pressKey(Qt::Key_Escape);
+    QVERIFY(!scene->isHandMode());
+    QVERIFY(scene->isBack());
+    QVERIFY(shot(u"4-back-done"_s));
+    pressTab();
+    QVERIFY(shot(u"5-front-done"_s));
+
+    // Saved from the back, the panel opens on the front with every wire where it was.
+    pressTab();
+    const auto routes = [&] {
+        QMap<QString, QPolygonF> all;
+        for (const Wire &wire : project.wires())
+            all.insert(wire.id, wireItem(wire.id)->route());
+        return all;
+    };
+    const QList<Wire> wires = project.wires();
+    const QMap<QString, QPolygonF> before = routes();
+    const QTemporaryDir folder;
+    const QString path = folder.filePath(u"behind.panel"_s);
+    chooseFile("saveAsAction", path);
+    QCOMPARE(window->filePath(), path);
+    clickMenuAction("fileMenu", "newAction");
+    QVERIFY(project.wires().isEmpty());
+    chooseFile("openAction", path);
+    QCOMPARE(window->filePath(), path);
+    QVERIFY(!scene->isBack());
+    QCOMPARE(project.wires(), wires);
+    QCOMPARE(routes(), before);
+    QVERIFY(wireItem(behind)->isBehind());
 }
 
 QTEST_MAIN(TestBackSide)
