@@ -510,7 +510,7 @@ WireCheck Project::wireCheck(const Wire &wire) const
     if (outside(wire.ampacity, MinAmpacity, MaxAmpacity)
         || outside(wire.timeConstant, MinWireTimeConstant, MaxWireTimeConstant))
         return WireCheck::InvalidOverride;
-    if (wire.startedAutomatic && !wire.points)
+    if ((wire.startedAutomatic || wire.back) && !wire.points)
         return WireCheck::InvalidPoints;
     if (wire.points
         && (wire.points->size() > MaxWirePoints || std::ranges::any_of(*wire.points, [](QPointF p) {

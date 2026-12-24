@@ -94,6 +94,7 @@ struct Wire
     std::optional<double> timeConstant{};   // s, heating; none: the catalog's wire time constant
     std::optional<QList<QPointF>> points{}; // drawn by hand, from `from` to `to`; none: automatic
     bool startedAutomatic = false; // drawn by hand now, but keeps its place in the automatic layout
+    bool back = false;             // on the back of the panel; only a hand-drawn wire can be
     friend bool operator==(const Wire &, const Wire &) = default;
 };
 
@@ -108,7 +109,7 @@ enum class WireCheck : std::uint8_t {
     NoAluminiumRating, // aluminium on a section without an aluminium rating (1.5 mm²)
     InvalidOverride,   // ampacity or timeConstant outside its range, or NaN
     InvalidPoints      // over MaxWirePoints, outside ±MaxPointCoordinate, NaN, or startedAutomatic
-                       // without points
+                       // or back without points
 };
 
 [[nodiscard]] QString terminalId(const QString &objectId, const QString &terminal); // "d1:N1"

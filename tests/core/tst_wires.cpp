@@ -56,6 +56,7 @@ private slots:
     void enclosureShrinkRefusedWithWiredBarHole();
     void checksHandDrawnPoints_data();
     void checksHandDrawnPoints();
+    void checksTheSide();
     void enclosureCarriesPointsOfBarAndLoadWires_data();
     void enclosureCarriesPointsOfBarAndLoadWires();
     void enclosureKeepsPointsInRange();
@@ -461,6 +462,16 @@ void TestWires::checksHandDrawnPoints()
     w.points = points;
     w.startedAutomatic = startedAutomatic;
     QCOMPARE(m_project->wireCheck(w), expected);
+}
+
+// Automatic wires are always on the front.
+void TestWires::checksTheSide()
+{
+    Wire w = wire(u"d1:1"_s, u"d2:1"_s);
+    w.back = true;
+    QCOMPARE(m_project->wireCheck(w), WireCheck::InvalidPoints);
+    w.points = QList<QPointF>();
+    QCOMPARE(m_project->wireCheck(w), WireCheck::Ok);
 }
 
 void TestWires::enclosureCarriesPointsOfBarAndLoadWires_data()

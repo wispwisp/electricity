@@ -118,7 +118,10 @@ private slots:
     void roundTripKeepsRelaySettings();
     void roundTripsThreePhase();
     void roundTripKeepsHandDrawnPoints();
+    void roundTripKeepsTheSide();
     void opensVersion4Fixture();
+    void version4WiresAreOnTheFront();
+    void opensVersion5Fixture();
 };
 
 // The appliance comes before its socket in loads().
@@ -337,6 +340,12 @@ void TestProjectFile::refuses_data()
     row("started automatic as text", changed([&](QJsonObject &o) {
             setField(o, u"wires"_s, 0, u"points"_s, QJsonArray{ point(1) });
             setField(o, u"wires"_s, 0, u"startedAutomatic"_s, u"yes"_s);
+        }),
+        S::Refused, "wires[0]");
+    row("back without points", field(u"wires"_s, 0, u"back"_s, true), S::Refused, "wires[0]");
+    row("back as text", changed([&](QJsonObject &o) {
+            setField(o, u"wires"_s, 0, u"points"_s, QJsonArray{ point(1) });
+            setField(o, u"wires"_s, 0, u"back"_s, u"yes"_s);
         }),
         S::Refused, "wires[0]");
     row("wire ampacity as text", field(u"wires"_s, 0, u"ampacity"_s, u"x"_s), S::Refused,
@@ -736,6 +745,62 @@ void TestProjectFile::roundTripKeepsHandDrawnPoints()
     Project copy(embeddedCatalog());
     QCOMPARE(readProject(data, copy).status, OpenResult::Status::Opened);
     compareModels(source, copy);
+}
+
+void TestProjectFile::roundTripKeepsTheSide()
+{
+    Project source(embeddedCatalog());
+    for (int i = 0; i < 3; ++i) {
+        const QString device = source.addDevice(preset("breaker-1p-c16", 0, i));
+        const QString lamp = source.addLoad(load("ceiling-lamp", { 200.0 * i, 500 }));
+        QVERIFY(!device.isEmpty() && !lamp.isEmpty());
+        Wire w;
+        w.from = device + u":2"_s;
+        w.to = terminalId(lamp, u"L"_s);
+        w.section = 1.5;
+        w.length = 5;
+        if (i > 0)
+            w.points = QList<QPointF>{ { 40.5, 144 }, { 80, 144 } };
+        w.back = i == 2;
+        QVERIFY(!source.addWire(w).isEmpty());
+    }
+
+    const QByteArray data = writeProject(source, {});
+    const QJsonArray wires = QJsonDocument::fromJson(data).object()["wires"].toArray();
+    QVERIFY(!wires[0].toObject().contains(u"back"_s));
+    QVERIFY(!wires[1].toObject().contains(u"back"_s));
+    QCOMPARE(wires[2].toObject()["back"], QJsonValue(true));
+
+    Project copy(embeddedCatalog());
+    QCOMPARE(readProject(data, copy).status, OpenResult::Status::Opened);
+    QCOMPARE(copy.wires(), source.wires());
+}
+
+void TestProjectFile::version4WiresAreOnTheFront()
+{
+    Project project(embeddedCatalog());
+    QCOMPARE(openProject(TEST_DATA_DIR "/v4-house.panel"_L1, project).status,
+             OpenResult::Status::Opened);
+    for (const Wire &w : project.wires())
+        QVERIFY(!w.back);
+}
+
+// The tutorial panel with two wires drawn by hand, the one to Lamp 1 on the back.
+void TestProjectFile::opensVersion5Fixture()
+{
+    Project project(embeddedCatalog());
+    const OpenResult r = openProject(TEST_DATA_DIR "/v5-back.panel"_L1, project);
+    QCOMPARE(r.status, OpenResult::Status::Opened);
+    QStringList back;
+    QStringList front;
+    for (const Wire &w : project.wires()) {
+        if (w.points)
+            (w.back ? back : front) << w.from + u'|' + w.to;
+    }
+    QCOMPARE(back, QStringList{ u"d3:2|l1:L"_s });
+    QCOMPARE(front, QStringList{ u"d1:2|d2:1"_s });
+    QCOMPARE(QJsonDocument::fromJson(writeProject(project, r.on)).object(),
+             QJsonDocument::fromJson(readAll(TEST_DATA_DIR "/v5-back.panel"_L1)).object());
 }
 
 void TestProjectFile::opensVersion4Fixture()

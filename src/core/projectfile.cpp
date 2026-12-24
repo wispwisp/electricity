@@ -214,6 +214,11 @@ bool readPoints(const QJsonObject &o, Wire &w)
             return false;
         w.startedAutomatic = o[u"startedAutomatic"_s].toBool();
     }
+    if (o.contains(u"back"_s)) {
+        if (!o[u"back"_s].isBool())
+            return false;
+        w.back = o[u"back"_s].toBool();
+    }
     if (!o.contains(u"points"_s))
         return true;
     if (!o[u"points"_s].isArray())
@@ -448,6 +453,8 @@ QByteArray writeProject(const Project &project, const QStringList &on)
         }
         if (w.startedAutomatic)
             o["startedAutomatic"] = true;
+        if (w.back)
+            o["back"] = true;
         wires.append(o);
     }
     QJsonObject supply{ { "type", project.supply().id } };
