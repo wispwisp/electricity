@@ -248,6 +248,16 @@ HandEnd handEnd(const RouteEnd &end, const QList<QRectF> &obstacles)
     return { end.point, end.exit, outside };
 }
 
+QLineF endOnBody(const RouteEnd &end, QPointF next, const QRectF &body)
+{
+    QPointF last = end.point;
+    if (end.exit == Exit::Down)
+        last.setY(std::max(last.y(), std::min(next.y(), body.bottom())));
+    else
+        last.setY(std::min(last.y(), std::max(next.y(), body.top())));
+    return { end.point, last };
+}
+
 QList<bool> straightPoints(const QList<QPointF> &points)
 {
     QList<bool> result;

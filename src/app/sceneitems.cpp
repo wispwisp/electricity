@@ -972,6 +972,7 @@ void CurrentLabelItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *
 
 WireItem::WireItem(const QString &id)
     : m_currentLabel(new CurrentLabelItem)
+    , m_ends(new WireEndsItem(*this))
 {
     setData(EditorScene::IdKey, id);
     setFlag(ItemIsSelectable);
@@ -981,6 +982,7 @@ WireItem::WireItem(const QString &id)
 WireItem::~WireItem()
 {
     delete m_currentLabel;
+    delete m_ends;
 }
 
 void WireItem::setWire(const QPolygonF &route, Conductor conductor, double section)
@@ -1025,10 +1027,24 @@ CurrentLabelItem *WireItem::currentLabel() const
     return m_currentLabel;
 }
 
+void WireItem::setBehind(bool behind, const QList<QLineF> &ends)
+{
+    m_behind = behind;
+    setZValue(behind ? BehindZ : WireZ);
+    m_ends->setEnds(behind ? ends : QList<QLineF>());
+}
+
+bool WireItem::isBehind() const
+{
+    return m_behind;
+}
+
 void WireItem::setHeat(WireHeat heat)
 {
-    if (std::exchange(m_heat, heat) != heat)
-        update();
+    if (std::exchange(m_heat, heat) == heat)
+        return;
+    update();
+    m_ends->update();
 }
 
 WireHeat WireItem::heat() const
@@ -1038,8 +1054,10 @@ WireHeat WireItem::heat() const
 
 void WireItem::setLit(bool lit)
 {
-    if (std::exchange(m_lit, lit) != lit)
-        update();
+    if (std::exchange(m_lit, lit) == lit)
+        return;
+    update();
+    m_ends->update();
 }
 
 bool WireItem::isLit() const
@@ -1060,10 +1078,19 @@ QPainterPath WireItem::shape() const
 
 void WireItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
 {
+    paintAlong(painter, m_route);
+}
+
+void WireItem::paintAlong(QPainter *painter, const QPolygonF &line) const
+{
     const qreal core = wireCoreWidth(m_section);
+    const bool dot = line.size() == 2 && line.first() == line.last();
     const auto stroke = [&](const QColor &color, qreal width) {
         painter->setPen(QPen(color, width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-        painter->drawPolyline(m_route);
+        if (dot)
+            painter->drawPoint(line.first());
+        else
+            painter->drawPolyline(line);
     };
     painter->setBrush(Qt::NoBrush);
     // As wide as the lane, so that it never reaches a neighbour's edge.
@@ -1080,21 +1107,25 @@ void WireItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidge
         stroke(Theme::wireEdgeColor(m_conductor), core + kWireEdgeWidth);
     }
     stroke(Theme::conductorColor(m_conductor), core);
-    if (m_conductor == Conductor::PE) {
+    if (m_conductor == Conductor::PE && !dot) {
         QPen stripes(Theme::earthStripeColor(), core, Qt::CustomDashLine, Qt::FlatCap,
                      Qt::RoundJoin);
         // Dash lengths are in pen widths.
         stripes.setDashPattern({ kEarthStripeLength / core, kEarthStripeLength / core });
         painter->setPen(stripes);
-        painter->drawPolyline(m_route);
+        painter->drawPolyline(line);
     }
 }
 
 QVariant WireItem::itemChange(GraphicsItemChange change, const QVariant &value)
 {
     if (change == ItemSceneHasChanged) {
-        if (auto *newScene = value.value<QGraphicsScene *>())
+        if (auto *newScene = value.value<QGraphicsScene *>()) {
             newScene->addItem(m_currentLabel);
+            newScene->addItem(m_ends);
+        }
+    } else if (change == ItemSelectedHasChanged) {
+        m_ends->update();
     }
     return QGraphicsItem::itemChange(change, value);
 }
@@ -1202,6 +1233,94 @@ QRectF WireItem::placeCurrentLabel(const QList<QRectF> &labels, const QList<QRec
     }
     m_currentLabel->setPos(centre);
     return label.translated(centre);
+}
+
+WireEndsItem::WireEndsItem(const WireItem &wire)
+    : m_wire(wire)
+{
+    setData(EditorScene::IdKey, QStringLiteral("wireEnds"));
+    setZValue(WireItem::WireZ);
+    setAcceptedMouseButtons(Qt::NoButton);
+    hide();
+}
+
+void WireEndsItem::setEnds(const QList<QLineF> &ends)
+{
+    prepareGeometryChange();
+    m_ends = ends;
+    setVisible(!ends.isEmpty());
+}
+
+QString WireEndsItem::wireId() const
+{
+    return m_wire.data(EditorScene::IdKey).toString();
+}
+
+QRectF WireEndsItem::boundingRect() const
+{
+    return shape().boundingRect();
+}
+
+QPainterPath WireEndsItem::shape() const
+{
+    constexpr qreal reach = kWireHitWidth / 2;
+    QPainterPath path;
+    for (const QLineF &end : m_ends)
+        path.addRect(
+                QRectF(end.p1(), end.p2()).normalized().adjusted(-reach, -reach, reach, reach));
+    return path;
+}
+
+// The line goes on past the body's edge, where the clip cuts it off straight: a round end there
+// would show on the rest of the wire.
+void WireEndsItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
+{
+    for (const QLineF &end : m_ends) {
+        if (end.isNull()) {
+            m_wire.paintAlong(painter, { end.p1(), end.p2() });
+            continue;
+        }
+        const qreal beyond = end.dy() > 0 ? kWireLaneWidth : -kWireLaneWidth;
+        QRectF clip = QRectF(end.p1(), end.p2()).normalized();
+        clip.adjust(-kWireLaneWidth, 0, kWireLaneWidth, 0);
+        if (end.dy() > 0)
+            clip.setTop(clip.top() - kWireLaneWidth);
+        else
+            clip.setBottom(clip.bottom() + kWireLaneWidth);
+        painter->save();
+        painter->setClipRect(clip, Qt::IntersectClip);
+        m_wire.paintAlong(painter, { end.p1(), end.p2() + QPointF(0, beyond) });
+        painter->restore();
+    }
+}
+
+RailItem::RailItem(QString enclosurePath, const QRectF &rail)
+    : m_path(std::move(enclosurePath))
+    , m_rail(rail)
+{
+    setData(EditorScene::IdKey, QStringLiteral("rail"));
+    setZValue(FrontZ);
+    setAcceptedMouseButtons(Qt::NoButton);
+}
+
+void RailItem::setPrinted(bool printed)
+{
+    m_printed = printed;
+    update();
+}
+
+QRectF RailItem::boundingRect() const
+{
+    return m_rail;
+}
+
+void RailItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
+{
+    QSvgRenderer &renderer = m_printed ? printedRenderer(m_path) : svgRenderer(m_path);
+    painter->save();
+    painter->setClipRect(m_rail, Qt::IntersectClip);
+    renderer.render(painter, QRectF(QPointF(0, 0), renderer.viewBoxF().size()));
+    painter->restore();
 }
 
 PointItem::PointItem(QString wireId, qsizetype index)

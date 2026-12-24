@@ -117,18 +117,6 @@ const PointItem *HandPoints::dotAt(QPointF scenePos) const
     return terminalNearer ? nullptr : nearest;
 }
 
-QString HandPoints::wireAt(QPointF scenePos) const
-{
-    for (const QGraphicsItem *item : m_scene.items(scenePos)) {
-        const QString id = item->data(EditorScene::IdKey).toString();
-        if (m_scene.m_wires.contains(id))
-            return id;
-        if (m_scene.m_busbars.contains(id))
-            break;
-    }
-    return {};
-}
-
 bool HandPoints::press(QGraphicsSceneMouseEvent *event)
 {
     const bool left = event->button() == Qt::LeftButton;
@@ -144,7 +132,7 @@ bool HandPoints::press(QGraphicsSceneMouseEvent *event)
         wireId = dot->wireId();
         index = dot->index();
     } else if (!left || m_scene.terminalAt(event->scenePos()).isEmpty()) {
-        wireId = wireAt(event->scenePos());
+        wireId = m_scene.wireAt(event->scenePos());
     }
     if (wireId.isEmpty())
         return false;

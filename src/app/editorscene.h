@@ -27,6 +27,7 @@ class QMenu;
 class QPainterPath;
 class Project;
 class QUndoStack;
+class RailItem;
 class Simulation;
 class TextItem;
 class TripMarkItem;
@@ -110,8 +111,12 @@ public:
     // Selects the device, busbar, wire, load or (while selectable) the supply with this id, alone;
     // any other id leaves the selection as it is.
     void select(const QString &id);
+    [[nodiscard]] bool isBack() const; // whether the back of the panel is shown
     // nearest terminal within 4 units, "" if none
     [[nodiscard]] QString terminalAt(QPointF scenePos) const;
+    // The wire seen at this place, "" if none. A wire behind the elements isn't seen where one
+    // covers it, and no wire is seen under a busbar.
+    [[nodiscard]] QString wireAt(QPointF scenePos) const;
     // The Wire tool. Off cancels a wire in progress and hides the overlays; on turns drawing by
     // hand off.
     void setWireMode(bool on);
@@ -192,6 +197,14 @@ private:
     // the two bars as one block, and the outlines of loads that aren't plugged in.
     [[nodiscard]] QList<QRectF> routeObstacles() const;
     void addBar(const QString &barId, const QString &mountId, int terminals);
+    // The picture of a device, a load, a bar or the supply, in scene coordinates; empty for
+    // anything else.
+    [[nodiscard]] QRectF bodyRect(const QString &id) const;
+    // Puts each wire in front of the elements or behind them, by its side and the one shown, and
+    // shows the rails where they cover something.
+    void syncSides();
+    // The wire of the other side seen at this place, "" if none.
+    [[nodiscard]] QString behindWireAt(QPointF scenePos) const;
     void updateSceneRect();
     // Puts the device on the slot for a body centred on centre; false, with a hint, if it can't
     // go there.
@@ -230,6 +243,8 @@ private:
     // A left press on a device, a busbar or a load may become a move, or on a busbar's end a
     // stretch; on a device's handle, if it doesn't, the release switches the device.
     void pressItem(QGraphicsSceneMouseEvent *event);
+    // A left press on a wire of the other side selects it; true if there is one.
+    bool pressBehind(QGraphicsSceneMouseEvent *event);
     // A left press on the supply picture resets the stairwell breaker if it is tripped; true if it
     // did, and the press is taken.
     bool pressSupply(QPointF scenePos);
@@ -293,6 +308,7 @@ private:
     TextItem *m_supplyText;
     QList<TextItem *> m_supplyLetters; // in the order of the supply's terminals
     QList<PictureItem *> m_barCells;
+    QList<RailItem *> m_rails;
     QHash<QString, DeviceItem *> m_devices;
     QHash<QString, BusbarItem *> m_busbars;
     QHash<QString, LoadItem *> m_loads;
@@ -307,6 +323,7 @@ private:
     Simulation *m_simulation = nullptr;
     SceneLook m_look = SceneLook::Screen;
     bool m_currentsShown = true;
+    bool m_back = false;
     ActionGate *m_gate = nullptr;
     DeviceItem *m_preview = nullptr;       // while a preset is dragged over the scene
     LoadItem *m_loadPreview = nullptr;     // while a load is dragged over the scene

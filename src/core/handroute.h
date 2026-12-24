@@ -3,6 +3,7 @@
 
 #include "core/wirerouter.h"
 
+#include <QLineF>
 #include <QList>
 #include <QPointF>
 #include <QRectF>
@@ -20,6 +21,10 @@ struct HandEnd
     double outside; // y of the first lane on the exit side whose wire clears the terminal's body
 };
 [[nodiscard]] HandEnd handEnd(const RouteEnd &end, const QList<QRectF> &obstacles);
+// The end of a wire that is painted over the element it joins although the wire passes behind: from
+// the terminal to the body's edge, or to the wire's next point if that is nearer. Both points are
+// the terminal if the wire leaves the other way, across the body.
+[[nodiscard]] QLineF endOnBody(const RouteEnd &end, QPointF next, const QRectF &body);
 
 // In all of these, points are what lies between the ends, in order: every turn, and the straight
 // points the user placed. A straight point is one on a straight stretch; the first and the last

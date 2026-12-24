@@ -63,6 +63,8 @@ class TestHandRoute : public QObject
     Q_OBJECT
 
 private slots:
+    void endOnTheBody_data();
+    void endOnTheBody();
     void outsideLane();
     void joinsClicks();
     void joinsWithoutClicks();
@@ -332,6 +334,33 @@ void TestHandRoute::earlierCornersStay()
             QVERIFY(longer.first(shorter.size()) == shorter);
         }
     }
+}
+
+void TestHandRoute::endOnTheBody_data()
+{
+    QTest::addColumn<QPointF>("terminal");
+    QTest::addColumn<bool>("down");
+    QTest::addColumn<QPointF>("next");
+    QTest::addColumn<QPointF>("end");
+    QTest::newRow("up to the edge") << QPointF(9, 8) << false << QPointF(9, -20) << QPointF(9, 0);
+    QTest::newRow("up to a turn") << QPointF(9, 8) << false << QPointF(9, 4) << QPointF(9, 4);
+    QTest::newRow("leaves the other way")
+            << QPointF(9, 8) << false << QPointF(9, 50) << QPointF(9, 8);
+    QTest::newRow("down to the edge")
+            << QPointF(9, 82) << true << QPointF(9, 120) << QPointF(9, 90);
+    QTest::newRow("down to a turn") << QPointF(9, 82) << true << QPointF(9, 86) << QPointF(9, 86);
+    QTest::newRow("down, the other way")
+            << QPointF(9, 82) << true << QPointF(9, 50) << QPointF(9, 82);
+}
+
+void TestHandRoute::endOnTheBody()
+{
+    QFETCH(QPointF, terminal);
+    QFETCH(bool, down);
+    QFETCH(QPointF, next);
+    QFETCH(QPointF, end);
+    QCOMPARE(endOnBody({ terminal, down ? Exit::Down : Exit::Up }, next, { 0, 0, 18, 90 }),
+             QLineF(terminal, end));
 }
 
 QTEST_APPLESS_MAIN(TestHandRoute)

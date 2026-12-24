@@ -63,8 +63,6 @@ private:
     // The dot that gets a press here: one of the selected wire's if the cursor is on it, as it lies
     // on top, else the nearest in reach; nullptr if none, or if a terminal is nearer.
     [[nodiscard]] const PointItem *dotAt(QPointF scenePos) const;
-    // The wire under the cursor, "" if none or if a busbar is on top of it.
-    [[nodiscard]] QString wireAt(QPointF scenePos) const;
     void startDrag(const QString &wireId, qsizetype index, QGraphicsSceneMouseEvent *event);
     // The dragged wire's points with the cursor at scenePos.
     [[nodiscard]] QList<QPointF> draggedTo(const Drag &drag, QPointF scenePos) const;

@@ -8,6 +8,7 @@
 #include "app/sectiontext.h"
 #include "app/settings.h"
 #include "app/svgpixmap.h"
+#include "app/theme.h"
 #include "core/catalog.h"
 #include "core/project.h"
 #include "core/simulation.h"
@@ -45,6 +46,7 @@
 #include <QTimer>
 #include <QUndoStack>
 
+#include <algorithm>
 #include <functional>
 #include <memory>
 
@@ -185,6 +187,7 @@ private slots:
     void printSceneTextIsDark();
     void printSceneEnclosureIsLight();
     void printoutDrawsBusbar();
+    void backWiresGoBehind();
     void layoutFitsPictureAboveTitleBlock();
     void orientationByShape();
     void titleBlockTexts();
@@ -559,6 +562,56 @@ void TestPrintout::printoutDrawsBusbar()
     const QImage image(path);
     QVERIFY(!image.isNull());
     QVERIFY(saveScreenshot(QPixmap::fromImage(image), "f16-printout", "busbar"));
+}
+
+// A wire on the back passes behind a breaker and the rail on paper too, with its end on its own
+// terminal.
+void TestPrintout::backWiresGoBehind()
+{
+    Project project(embeddedCatalog());
+    addTutorialDevices(project);
+    addTutorialWires(project);
+    addTutorialLoads(project);
+    const auto lampWire = std::ranges::find_if(project.wires(), [](const Wire &wire) {
+        return wire.from == u"d3:2" && wire.to == u"l1:L";
+    });
+    QVERIFY(lampWire != project.wires().end());
+    Wire wire = *lampWire;
+    wire.points = QList<QPointF>{ { 113, 144 }, { 194, 144 },   { 194, 99 },
+                                  { -13, 99 },  { -13, 256.5 }, { 9, 256.5 } };
+    QVERIFY(project.updateWire(wire));
+
+    QUndoStack undo;
+    const QRectF face(33, 62, 34, 62); // QF1 between its terminals
+    const auto brownAt = [&](QPointF place) {
+        EditorScene print(project, undo, nullptr, SceneLook::Print);
+        const QImage image = renderRegion(print, QRectF(place, QSizeF(1, 1)), 8);
+        return image.pixelColor(4, 4) == Theme::conductorColor(Conductor::L);
+    };
+    const auto faceOf = [&] {
+        EditorScene print(project, undo, nullptr, SceneLook::Print);
+        return renderRegion(print, face, 8);
+    };
+    QVERIFY(brownAt({ 50, 98.5 })); // on the front it runs across QF1 and the rail
+    QVERIFY(brownAt({ 180, 98.5 }));
+    const QImage crossed = faceOf();
+
+    wire.back = true;
+    QVERIFY(project.updateWire(wire));
+    QVERIFY(!brownAt({ 50, 98.5 }));
+    QVERIFY(!brownAt({ 180, 98.5 })); // the rail, where no device stands
+    QVERIFY(brownAt({ -9, 98.5 }));   // outside the enclosure
+    QVERIFY(brownAt({ 112.5, 134 })); // its end on QF2
+    const QImage behind = faceOf();
+    QVERIFY(project.removeWire(wire.id));
+    QVERIFY(crossed != behind);
+    QCOMPARE(behind, faceOf());
+
+    QVERIFY(!project.addWire(wire).isEmpty());
+    PanelPrint page(project, u"Flat 12"_s, QDate(2026, 12, 24));
+    const QString path = folder.filePath(u"back.png"_s);
+    QCOMPARE(page.writePng(path), QString());
+    QVERIFY(saveScreenshot(QPixmap::fromImage(QImage(path)), "f21-printout", "back-wire"));
 }
 
 void TestPrintout::layoutFitsPictureAboveTitleBlock()

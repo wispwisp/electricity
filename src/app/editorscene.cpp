@@ -52,6 +52,7 @@ constexpr qreal kWirePreviewWidth = 1.5;
 constexpr qreal kWirePreviewEdgeWidth = 0.8; // of an L2 wire, 0.4 on each side of the core
 constexpr qreal kWirePreviewDash = 6;        // an L2 wire's
 constexpr qreal kWirePreviewGap = 3;
+constexpr qreal kElementZ = 0.5; // the bars and the supply, over the wires behind them
 constexpr qreal kWireToolZ = 3;  // the wire tool's overlays, above a device lifted for a move
 constexpr qreal kLoadGrid = 4.5; // a load's picture top-left snaps to it
 
@@ -141,6 +142,8 @@ EditorScene::EditorScene(Project &project, QUndoStack &undoStack, QObject *paren
     addItem(m_enclosure);
     addItem(m_supply);
     addItem(m_supplyText);
+    m_supply->setZValue(kElementZ);
+    m_supplyText->setZValue(kElementZ);
     if (m_look == SceneLook::Print) {
         m_enclosure->setPrinted(true);
         m_supplyText->setColor(Qt::black);
@@ -369,6 +372,32 @@ QString EditorScene::terminalAt(QPointF scenePos) const
     return nearestDistance <= PressReach ? nearest : QString();
 }
 
+bool EditorScene::isBack() const
+{
+    return m_back;
+}
+
+QString EditorScene::wireAt(QPointF scenePos) const
+{
+    for (const QGraphicsItem *item : items(scenePos)) {
+        if (dynamic_cast<const WireItem *>(item))
+            return item->data(IdKey).toString();
+        if (const auto *ends = dynamic_cast<const WireEndsItem *>(item))
+            return ends->wireId();
+        if (dynamic_cast<const BusbarItem *>(item) || dynamic_cast<const RailItem *>(item)
+            || bodyRect(item->data(IdKey).toString()).contains(scenePos))
+            break;
+    }
+    return {};
+}
+
+QString EditorScene::behindWireAt(QPointF scenePos) const
+{
+    const QString id = wireAt(scenePos);
+    const WireItem *item = m_wires.value(id);
+    return item && item->isBehind() ? id : QString();
+}
+
 void EditorScene::setWireMode(bool on)
 {
     if (on)
@@ -514,7 +543,9 @@ void EditorScene::mousePressEvent(QGraphicsSceneMouseEvent *event)
         return;
     // The menu takes the mouse, so with the left button held a move would never see its release.
     if (event->button() == Qt::RightButton && !(event->buttons() & Qt::LeftButton)) {
-        const QList<QGraphicsItem *> hits = items(event->scenePos());
+        QList<QGraphicsItem *> hits = items(event->scenePos());
+        if (const QString behind = behindWireAt(event->scenePos()); !behind.isEmpty())
+            hits = { m_wires.value(behind) };
         for (QGraphicsItem *hit : hits) {
             const QString id = hit->data(IdKey).toString();
             const bool pen = hit == m_supply && m_project.threePhase()
@@ -561,8 +592,20 @@ void EditorScene::mousePressEvent(QGraphicsSceneMouseEvent *event)
         event->accept();
         return;
     }
+    if (event->button() == Qt::LeftButton && pressBehind(event))
+        return;
     QGraphicsScene::mousePressEvent(event);
     pressItem(event);
+}
+
+bool EditorScene::pressBehind(QGraphicsSceneMouseEvent *event)
+{
+    const QString id = behindWireAt(event->scenePos());
+    if (id.isEmpty())
+        return false;
+    select(id);
+    event->accept();
+    return true;
 }
 
 QMenu *EditorScene::emptyContextMenu(QWidget *widget)
@@ -669,6 +712,8 @@ void EditorScene::mouseDoubleClickEvent(QGraphicsSceneMouseEvent *event)
         event->accept();
         return;
     }
+    if (event->button() == Qt::LeftButton && pressBehind(event))
+        return;
     QGraphicsScene::mouseDoubleClickEvent(event);
     // The press of a quick second drag arrives as a double click.
     pressItem(event);
@@ -1476,6 +1521,15 @@ void EditorScene::syncEnclosure()
     m_barCells.clear();
     addBar(QStringLiteral("nbar"), QStringLiteral("nbar-mount"), enclosure.nBarTerminals);
     addBar(QStringLiteral("pebar"), QStringLiteral("pebar-mount"), enclosure.peBarTerminals);
+    qDeleteAll(m_rails);
+    m_rails.clear();
+    for (int row = 0; row < enclosure.rows; ++row) {
+        auto *rail = new RailItem(picturePath(enclosure.picture),
+                                  enclosureElement(QStringLiteral("rail-%1").arg(row + 1)));
+        rail->setPrinted(m_look == SceneLook::Print);
+        addItem(rail);
+        m_rails << rail;
+    }
 
     if (m_supplyType != m_project.supply().id)
         buildSupply();
@@ -1513,6 +1567,7 @@ void EditorScene::buildSupply()
         letter->setText(terminal.name); // a conductor code, not translated
         if (m_look == SceneLook::Print)
             letter->setColor(Qt::black);
+        letter->setZValue(kElementZ);
         addItem(letter);
         m_supplyLetters << letter;
     }
@@ -1525,8 +1580,10 @@ void EditorScene::addBar(const QString &barId, const QString &mountId, int termi
     Q_ASSERT(bar != bars.end());
     const QRectF mount = enclosureElement(mountId);
     for (int i = 0; i < terminals; ++i) {
-        auto *cell = new PictureItem(picturePath(bar->picture), barId, m_enclosure);
+        auto *cell = new PictureItem(picturePath(bar->picture), barId);
+        cell->setZValue(kElementZ);
         cell->setPos(mount.left() + bar->pitch * i, mount.top());
+        addItem(cell);
         m_barCells << cell;
     }
 }
@@ -1647,8 +1704,48 @@ void EditorScene::syncWires()
         m_wires.insert(wires[i].id, item);
     }
     qDeleteAll(previous);
+    syncSides();
     m_handPoints->sync();
     updateSceneRect();
+}
+
+void EditorScene::syncSides()
+{
+    bool anyBehind = false;
+    for (const Wire &wire : m_project.wires()) {
+        WireItem *item = m_wires.value(wire.id);
+        const bool behind = wire.back != m_back;
+        QList<QLineF> ends;
+        if (behind) {
+            const QPolygonF route = item->route();
+            ends << endOnBody(routeEnd(wire.from), route.at(1), bodyRect(terminalObject(wire.from)))
+                 << endOnBody(routeEnd(wire.to), route.at(route.size() - 2),
+                              bodyRect(terminalObject(wire.to)));
+        }
+        item->setBehind(behind, ends);
+        anyBehind = anyBehind || behind;
+    }
+    // Without a wire to cover, the enclosure's own picture of the rail is enough.
+    for (RailItem *rail : std::as_const(m_rails)) {
+        rail->setZValue(m_back ? RailItem::BackZ : RailItem::FrontZ);
+        rail->setVisible(m_back || anyBehind);
+    }
+}
+
+QRectF EditorScene::bodyRect(const QString &id) const
+{
+    if (const PlacedDevice *device = m_project.device(id))
+        return slotRect(device->row, device->module, m_project.moduleWidth(*device));
+    if (const PlacedLoad *load = m_project.load(id))
+        return { m_project.loadPosition(*load), m_project.catalog().loadType(load->type)->size };
+    if (id == QStringLiteral("supply"))
+        return m_supply->sceneBoundingRect();
+    QRectF bar;
+    for (const PictureItem *cell : std::as_const(m_barCells)) {
+        if (cell->data(IdKey).toString() == id)
+            bar |= cell->sceneBoundingRect();
+    }
+    return bar;
 }
 
 void EditorScene::syncLive()
@@ -1724,6 +1821,9 @@ void EditorScene::syncHeat()
 void EditorScene::placeCurrentLabels()
 {
     const QList<QRectF> obstacles = routeObstacles();
+    QList<QRectF> covers = obstacles; // what hides a wire behind it
+    for (const RailItem *rail : std::as_const(m_rails))
+        covers << rail->boundingRect();
     QHash<const WireItem *, QList<QRectF>> cores;
     for (const WireItem *item : std::as_const(m_wires))
         cores.insert(item, item->cores());
@@ -1737,7 +1837,8 @@ void EditorScene::placeCurrentLabels()
             if (it.key() != item)
                 otherWires << it.value();
         }
-        labels << item->placeCurrentLabel(labels, obstacles, otherWires);
+        labels << item->placeCurrentLabel(labels, item->isBehind() ? covers : obstacles,
+                                          otherWires);
     }
 }
 

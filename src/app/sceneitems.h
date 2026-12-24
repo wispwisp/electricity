@@ -20,6 +20,7 @@ struct Catalog;
 struct PlacedDevice;
 struct PlacedLoad;
 class QVariantAnimation;
+class WireEndsItem;
 
 // An SVG picture at its view-box size, with its scene id in data(0).
 class PictureItem : public QGraphicsItem
@@ -293,11 +294,13 @@ private:
 
 // A wire along its route, which is in scene coordinates: a dark edge, the conductor colour and, on
 // PE, yellow stripes; under them a halo while it is overloaded or overheating. Its current label is
-// a separate top-level item, so that it draws over the other wires.
+// a separate top-level item, so that it draws over the other wires, and so are the ends it has on
+// the elements while it runs behind them.
 class WireItem : public QGraphicsItem
 {
 public:
     static constexpr qreal WireZ = 1.5;
+    static constexpr qreal BehindZ = 0.2; // under everything but the enclosure
 
     explicit WireItem(const QString &id);
     ~WireItem() override;
@@ -307,6 +310,10 @@ public:
     void setCurrentText(const QString &text); // "" hides the label
     [[nodiscard]] QString currentText() const;
     [[nodiscard]] CurrentLabelItem *currentLabel() const;
+    // Whether the wire is on the side that isn't shown: then it runs behind the elements, and only
+    // its ends, on the elements it joins, are drawn over them.
+    void setBehind(bool behind, const QList<QLineF> &ends);
+    [[nodiscard]] bool isBehind() const;
     // An orange (Overloaded) or red (Overheating) halo under the wire, conductor colour kept.
     void setHeat(WireHeat heat);
     [[nodiscard]] WireHeat heat() const;
@@ -334,13 +341,57 @@ protected:
     QVariant itemChange(GraphicsItemChange change, const QVariant &value) override;
 
 private:
+    friend class WireEndsItem;
+    // As the wire looks now; a line without length is a round dot.
+    void paintAlong(QPainter *painter, const QPolygonF &line) const;
+
     QPolygonF m_route;
     QPainterPath m_shape;
     Conductor m_conductor{};
     double m_section = 0;
     WireHeat m_heat{};
     bool m_lit = false;
+    bool m_behind = false;
     CurrentLabelItem *m_currentLabel;
+    WireEndsItem *m_ends;
+};
+
+// The ends of a wire that runs behind the elements, on the elements it joins. Clicks go through to
+// the element; EditorScene::wireAt() finds the wire.
+class WireEndsItem : public QGraphicsItem
+{
+public:
+    explicit WireEndsItem(const WireItem &wire);
+    void setEnds(const QList<QLineF> &ends); // none hides it
+    [[nodiscard]] QString wireId() const;
+
+    [[nodiscard]] QRectF boundingRect() const override;
+    [[nodiscard]] QPainterPath shape() const override;
+    void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override;
+
+private:
+    const WireItem &m_wire;
+    QList<QLineF> m_ends;
+};
+
+// A DIN rail once more, over the wires that pass behind it: the enclosure's picture where the rail
+// is, in scene coordinates.
+class RailItem : public QGraphicsItem
+{
+public:
+    static constexpr qreal FrontZ = 0.3; // over the wires behind, under the devices
+    static constexpr qreal BackZ = 1.2;  // seen from the back, over the devices
+
+    RailItem(QString enclosurePath, const QRectF &rail);
+    void setPrinted(bool printed);
+
+    [[nodiscard]] QRectF boundingRect() const override;
+    void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override;
+
+private:
+    QString m_path;
+    QRectF m_rail;
+    bool m_printed = false;
 };
 
 // A point of a wire while wires are drawn by hand: a dot centred on its position, light with a dark
