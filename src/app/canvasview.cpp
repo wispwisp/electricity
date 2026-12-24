@@ -28,6 +28,7 @@ CanvasView::CanvasView(EditorScene *scene, QWidget *parent)
     setAcceptDrops(true);
     viewport()->setAcceptDrops(true);
     viewport()->setMouseTracking(true); // the scene sees moves without a button, for hover
+    connect(scene, &EditorScene::backChanged, this, &CanvasView::setMirrored);
 }
 
 void CanvasView::fitToPanel()
@@ -46,10 +47,19 @@ void CanvasView::keepInView(const QRectF &rect)
         bringIntoView(rect);
 }
 
+void CanvasView::setMirrored(bool mirrored)
+{
+    if (mirrored == (transform().m11() < 0))
+        return;
+    const QPointF middle = mapToScene(viewport()->rect().center());
+    scale(-1, 1);
+    centerOn(middle);
+}
+
 void CanvasView::bringIntoView(const QRectF &rect)
 {
     const QRectF wanted = rect.adjusted(-kFitMargin, -kFitMargin, kFitMargin, kFitMargin);
-    const qreal zoom = transform().m11();
+    const qreal zoom = transform().m22(); // m11 is negative while mirrored
     const qreal fit = std::min(viewport()->width() / wanted.width(),
                                viewport()->height() / wanted.height());
     if (fit < zoom) {
@@ -82,7 +92,7 @@ void CanvasView::fitUntilViewChanged()
 void CanvasView::wheelEvent(QWheelEvent *event)
 {
     m_viewChanged = true;
-    const qreal zoom = transform().m11();
+    const qreal zoom = transform().m22(); // m11 is negative while mirrored
     const qreal notches = event->angleDelta().y() / qreal(QWheelEvent::DefaultDeltasPerStep);
     const qreal factor = std::clamp(std::pow(kZoomStep, notches), kMinZoom / zoom, kMaxZoom / zoom);
     const QPointF cursor = event->position();

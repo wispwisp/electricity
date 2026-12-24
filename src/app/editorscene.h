@@ -111,7 +111,10 @@ public:
     // Selects the device, busbar, wire, load or (while selectable) the supply with this id, alone;
     // any other id leaves the selection as it is.
     void select(const QString &id);
-    [[nodiscard]] bool isBack() const; // whether the back of the panel is shown
+    // The side of the panel that is shown, from the start the front. Turning it moves nothing and
+    // drops a selection that isn't a wire.
+    void setBack(bool back);
+    [[nodiscard]] bool isBack() const;
     // nearest terminal within 4 units, "" if none
     [[nodiscard]] QString terminalAt(QPointF scenePos) const;
     // The wire seen at this place, "" if none. A wire behind the elements isn't seen where one
@@ -148,6 +151,7 @@ signals:
     void hint(const QString &text);
     void wireModeChanged(bool on); // also when Esc turns the tool off
     void handModeChanged(bool on); // the same
+    void backChanged(bool back);   // the panel was turned
 
 protected:
     bool event(QEvent *event) override;

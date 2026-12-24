@@ -161,6 +161,19 @@ QFont pixelFont(int pixelSize)
     return font;
 }
 
+// A mirrored painter shows the back of the panel; there the text is turned around its middle, so
+// that it reads normally.
+void drawUprightText(QPainter *painter, const QRectF &rect, int flags, const QString &text)
+{
+    painter->save();
+    if (painter->worldTransform().m11() < 0) {
+        painter->translate(2 * rect.center().x(), 0);
+        painter->scale(-1, 1);
+    }
+    painter->drawText(rect, flags, text);
+    painter->restore();
+}
+
 // A red outline around the rect.
 void drawTripOutline(QPainter *painter, const QRectF &rect)
 {
@@ -181,9 +194,10 @@ void drawTripBadge(QPainter *painter, QPointF centre)
     font.setBold(true);
     painter->setFont(font);
     painter->setPen(Qt::white);
-    painter->drawText(QRectF(centre.x() - kTripBadgeRadius, centre.y() - kTripBadgeRadius,
-                             2 * kTripBadgeRadius, 2 * kTripBadgeRadius),
-                      Qt::AlignCenter, QStringLiteral("!"));
+    drawUprightText(painter,
+                    QRectF(centre.x() - kTripBadgeRadius, centre.y() - kTripBadgeRadius,
+                           2 * kTripBadgeRadius, 2 * kTripBadgeRadius),
+                    Qt::AlignCenter, QStringLiteral("!"));
 }
 
 // A lightning bolt on a square: dark on the fault colour, white on the danger colour.
@@ -211,8 +225,8 @@ void drawFittedText(QPainter *painter, const QRectF &rect, const QFont &font, co
     painter->scale(scale, scale);
     painter->setFont(font);
     const QSizeF size = rect.size() / scale;
-    painter->drawText(QRectF(QPointF(-size.width() / 2, -size.height() / 2), size), Qt::AlignCenter,
-                      text);
+    drawUprightText(painter, QRectF(QPointF(-size.width() / 2, -size.height() / 2), size),
+                    Qt::AlignCenter, text);
     painter->restore();
 }
 } // namespace
@@ -283,7 +297,7 @@ void TextItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidge
 {
     painter->setFont(m_font);
     painter->setPen(m_color.value_or(QApplication::palette().color(QPalette::Text)));
-    painter->drawText(boundingRect(), Qt::AlignLeft | Qt::AlignVCenter, m_text);
+    drawUprightText(painter, boundingRect(), Qt::AlignLeft | Qt::AlignVCenter, m_text);
 }
 
 DeviceItem::DeviceItem(const Catalog &catalog, const QString &id)
@@ -495,8 +509,21 @@ QPainterPath DeviceItem::shape() const
     return path;
 }
 
+void DeviceItem::setBack(bool back)
+{
+    m_back = back;
+    update();
+}
+
 void DeviceItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
 {
+    if (m_back) {
+        QSvgRenderer &renderer = svgRenderer(picturePath(QStringLiteral("device-back.svg")));
+        const QSizeF module = renderer.viewBoxF().size();
+        for (qreal x = 0; x < m_size.width(); x += module.width())
+            renderer.render(painter, QRectF(QPointF(x, 0), module));
+        return;
+    }
     const QRectF body(QPointF(0, 0), m_size);
     const bool dropping = !m_on && m_travel < 1;
     (m_on || dropping ? svgRenderer(m_path) : switchedOffRenderer(m_path)).render(painter, body);
@@ -528,9 +555,9 @@ void DeviceItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWid
 
     painter->setFont(pixelFont(kRatingPixelSize));
     painter->setPen(Qt::black); // printed on the white label
-    painter->drawText(m_label, Qt::AlignCenter, m_rating);
+    drawUprightText(painter, m_label, Qt::AlignCenter, m_rating);
     if (!m_residualLabel.isEmpty())
-        painter->drawText(m_residualLabel, Qt::AlignCenter, m_residual);
+        drawUprightText(painter, m_residualLabel, Qt::AlignCenter, m_residual);
 
     if (!m_displayText.isEmpty() && !m_display.isEmpty()) {
         static const std::array<QColor, 4> colors
@@ -727,7 +754,7 @@ bool LoadItem::isOn() const
 
 QRectF LoadItem::buttonRect() const
 {
-    if (!m_switchable)
+    if (!m_switchable || m_back)
         return {};
     const QPointF centre(m_size.width() - kButtonInset, m_size.height() - kButtonInset);
     return { centre - QPointF(kButtonRadius, kButtonRadius),
@@ -809,6 +836,12 @@ QPainterPath LoadItem::shape() const
     return path;
 }
 
+void LoadItem::setBack(bool back)
+{
+    m_back = back;
+    update();
+}
+
 void LoadItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
 {
     const QRectF picture(QPointF(0, 0), m_size);
@@ -831,8 +864,8 @@ void LoadItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidge
         painter->setPen(m_printed ? QColor(Qt::black)
                                   : QApplication::palette().color(QPalette::Text));
         const QSizeF band = m_band.size() / m_captionScale;
-        painter->drawText(QRectF(QPointF(-band.width() / 2, -band.height() / 2), band),
-                          Qt::AlignCenter, m_shownCaption);
+        drawUprightText(painter, QRectF(QPointF(-band.width() / 2, -band.height() / 2), band),
+                        Qt::AlignCenter, m_shownCaption);
         painter->restore();
     }
     painter->setBrush(Qt::NoBrush);
@@ -848,7 +881,7 @@ void LoadItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidge
     painter->setPen(QPen(kCordColor, kCordWidth, Qt::SolidLine, Qt::FlatCap));
     painter->drawLines(m_cords);
 
-    if (m_switchable && !m_printed)
+    if (m_switchable && !m_printed && !m_back)
         drawButton(painter, buttonRect(), m_on);
     if (m_faulted)
         drawFaultMark(painter, faultMarkRect(), m_dangerous);
@@ -967,7 +1000,7 @@ void CurrentLabelItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *
     painter->drawRoundedRect(chip, kCurrentChipRadius, kCurrentChipRadius);
     painter->setFont(m_font);
     painter->setPen(m_printed ? QColor(Qt::black) : kWireCurrentTextColor);
-    painter->drawText(chip, Qt::AlignCenter, m_text);
+    drawUprightText(painter, chip, Qt::AlignCenter, m_text);
 }
 
 WireItem::WireItem(const QString &id)

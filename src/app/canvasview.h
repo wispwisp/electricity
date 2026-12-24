@@ -16,6 +16,8 @@ public:
     void fitToPanel();
     // Brings the rect into view now and keeps it in every fit after; an empty rect keeps nothing.
     void keepInView(const QRectF &rect);
+    // Left and right swapped, for the back of the panel; the middle and the zoom stay.
+    void setMirrored(bool mirrored);
 
 protected:
     void showEvent(QShowEvent *event) override;

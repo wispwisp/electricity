@@ -372,6 +372,24 @@ QString EditorScene::terminalAt(QPointF scenePos) const
     return nearestDistance <= PressReach ? nearest : QString();
 }
 
+void EditorScene::setBack(bool back)
+{
+    if (back == m_back)
+        return;
+    m_back = back;
+    if (selectedWireId().isEmpty())
+        clearSelection();
+    for (DeviceItem *item : std::as_const(m_devices))
+        item->setBack(back);
+    for (LoadItem *item : std::as_const(m_loads))
+        item->setBack(back);
+    for (BusbarItem *item : std::as_const(m_busbars))
+        item->setVisible(!back); // they sit on the front of the devices
+    syncSides();
+    placeCurrentLabels();
+    emit backChanged(back);
+}
+
 bool EditorScene::isBack() const
 {
     return m_back;
@@ -1596,6 +1614,7 @@ void EditorScene::syncDevices()
         if (!item) {
             item = new DeviceItem(m_project.catalog(), device.id);
             item->setPrinted(m_look == SceneLook::Print);
+            item->setBack(m_back);
             addItem(item);
         }
         item->setDevice(device, m_project.designation(device.id));
@@ -1612,6 +1631,7 @@ void EditorScene::syncBusbars()
         BusbarItem *item = previous.take(busbar.id);
         if (!item) {
             item = new BusbarItem(m_project.catalog(), busbar.id);
+            item->setVisible(!m_back);
             addItem(item);
         }
         item->setBusbar(busbar);
@@ -1629,6 +1649,7 @@ void EditorScene::syncLoads()
         if (!item) {
             item = new LoadItem(m_project.catalog(), load.id);
             item->setPrinted(m_look == SceneLook::Print);
+            item->setBack(m_back);
             addItem(item);
         }
         const LoadType *type = m_project.catalog().loadType(load.type);

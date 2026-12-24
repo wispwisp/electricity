@@ -105,6 +105,8 @@ public:
     // An orange glow around the body, opacity ∝ level (0..1); 0 hides it.
     void setHeatLevel(double level);
     [[nodiscard]] double heatLevel() const;
+    // Seen from behind: a plain housing instead of the face and everything on it.
+    void setBack(bool back);
 
     // what it paints: the designation band, the body and the glow below it
     [[nodiscard]] QRectF boundingRect() const override;
@@ -135,6 +137,7 @@ private:
     QString m_displayText;
     DisplayLook m_displayLook = DisplayLook::Dark;
     double m_heatLevel = 0;
+    bool m_back = false;
     bool m_refused = false;
     bool m_on = false;
     bool m_tripped = false;
@@ -204,8 +207,10 @@ public:
     [[nodiscard]] QRectF captionRect() const;
     void setOn(bool on);
     [[nodiscard]] bool isOn() const;
+    // Seen from behind: without its on/off button.
+    void setBack(bool back);
     // item coordinates: the on/off button near the picture's bottom-right corner; empty for a
-    // socket
+    // socket and from behind
     [[nodiscard]] QRectF buttonRect() const;
     // a warm glow for a light, a green halo otherwise
     void setRunning(bool running);
@@ -242,6 +247,7 @@ private:
     qreal m_captionScale = 1;
     QList<QRectF> m_emptyPlaces;
     QList<QLineF> m_cords;
+    bool m_back = false;
     bool m_refused = false;
     bool m_switchable = false;
     bool m_light = false;

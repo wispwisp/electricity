@@ -31,6 +31,7 @@ private slots:
     void barAndEnclosurePicturesMatchCatalog();
     void busbarPictureMatchesCatalog();
     void barsHeightMatchesThePictures();
+    void deviceBackFitsEveryDevice();
     void rendersAtDevicePixelRatio();
     void rendersEveryPictureAt32px();
     void loadPicturesFollowArtRulesAndMatchCatalog();
@@ -255,6 +256,43 @@ void TestCatalogArt::busbarPictureMatchesCatalog()
         const QRectF tooth = mappedBounds(r, QStringLiteral("tooth"));
         QVERIFY2(std::abs(tooth.center().x() - 9) < 0.5, qPrintable(busbar.picture));
         QVERIFY2(tooth.top() <= 8 && tooth.bottom() >= 8, qPrintable(busbar.picture));
+    }
+}
+
+// One module's back, repeated over a device's width, has its openings where every device has its
+// terminals.
+void TestCatalogArt::deviceBackFitsEveryDevice()
+{
+    QTest::failOnWarning(QRegularExpression(QStringLiteral(".*")));
+    const QString path = picturePath(QStringLiteral("device-back.svg"));
+    QVERIFY(QFile::exists(path));
+    QSvgRenderer &back = svgRenderer(path);
+    QVERIFY(back.isValid());
+    QCOMPARE(back.viewBoxF(), QRectF(0, 0, 18, 90));
+    for (const DeviceType &type : embeddedCatalog().deviceTypes) {
+        for (const DeviceVariant &variant : type.variants) {
+            QCOMPARE(svgRenderer(picturePath(variant.picture)).viewBoxF().size(),
+                     QSizeF(18 * variant.modules, 90));
+            for (const TerminalSpec &terminal : variant.terminals) {
+                QCOMPARE(std::fmod(terminal.position.x(), 18), 9.0);
+                QVERIFY(terminal.position.y() == 8 || terminal.position.y() == 82);
+            }
+        }
+    }
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QByteArray svg = file.readAll();
+    for (const char *forbidden : { "<text", "<style", "style=", "<image", "<filter", "<script" })
+        QVERIFY2(!svg.contains(forbidden), forbidden);
+
+    const QPixmap small = svgPixmap(path, 32);
+    const QPixmap large = svgPixmap(path, 180);
+    QVERIFY(hasOpaquePixel(small));
+    for (const auto &[mode, palette] :
+         { std::pair("dark", Theme::darkPalette()), std::pair("light", Theme::lightPalette()) }) {
+        const QColor background = palette.color(QPalette::Window);
+        QVERIFY(saveScreenshot(row({ small, large }, background, 180), QStringLiteral("f21"),
+                               QStringLiteral("device-back-") + QLatin1String(mode)));
     }
 }
 
