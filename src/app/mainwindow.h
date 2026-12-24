@@ -96,6 +96,9 @@ private:
     [[nodiscard]] QString projectName() const;
     void chooseAndExportPicture();
     void printPanel();
+    // To the back or the front, unless a mouse button is held: a move on the canvas would be cut in
+    // half.
+    void turnPanel(bool back);
     // Moves the file to the top of the recent list.
     void addRecentFile(const QString &path);
     void rebuildRecentMenu();
@@ -145,6 +148,8 @@ private:
     QAction *m_deleteAction = nullptr;
     QAction *m_fitAction = nullptr;
     QAction *m_showCurrentsAction = nullptr;
+    QAction *m_backAction = nullptr;
+    QLabel *m_backLabel = nullptr; // in the canvas's corner while the back is shown
     QMenu *m_settingsMenu = nullptr;
     QMenu *m_themeMenu = nullptr;
     QAction *m_engineeringDetailsAction = nullptr;

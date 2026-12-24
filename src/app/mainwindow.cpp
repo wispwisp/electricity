@@ -40,6 +40,7 @@
 #include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
@@ -200,6 +201,8 @@ MainWindow::MainWindow(QWidget *parent)
             m_diagramDock->raise();
     });
     connect(m_results, &ResultsPanel::objectClicked, this, [this, canvas](const QString &id) {
+        if (!m_project->wire(id))
+            m_scene->setBack(false); // the back is for wires only
         m_scene->select(id);
         const QRectF rect = m_scene->itemSceneRect(id);
         if (!rect.isEmpty())
@@ -314,6 +317,23 @@ MainWindow::MainWindow(QWidget *parent)
         Settings::saveShowCurrents(shown);
     });
 
+    m_backAction = new QAction(this);
+    m_backAction->setObjectName(QStringLiteral("backAction"));
+    m_backAction->setCheckable(true);
+    m_backAction->setShortcut(Qt::Key_Tab);
+    m_backAction->setAutoRepeat(false);
+    connect(m_backAction, &QAction::triggered, this, &MainWindow::turnPanel);
+    connect(m_scene, &EditorScene::backChanged, m_backAction, &QAction::setChecked);
+    m_backLabel = new QLabel(canvas); // not in the viewport, which scrolls its children
+    m_backLabel->setObjectName(QStringLiteral("backLabel"));
+    m_backLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+    m_backLabel->setAutoFillBackground(true);
+    m_backLabel->setFrameShape(QFrame::StyledPanel);
+    m_backLabel->setMargin(4);
+    m_backLabel->move(8, 8);
+    m_backLabel->hide();
+    connect(m_scene, &EditorScene::backChanged, m_backLabel, &QWidget::setVisible);
+
     m_fileMenu = menuBar()->addMenu(QString());
     m_fileMenu->setObjectName(QStringLiteral("fileMenu"));
     // Shortcuts are set explicitly, as Windows has no standard Save As or Quit key.
@@ -379,6 +399,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_viewMenu->addAction(m_resultsDock->toggleViewAction());
     m_viewMenu->addAction(m_partsListDock->toggleViewAction());
     m_viewMenu->addAction(m_diagramDock->toggleViewAction());
+    m_viewMenu->addAction(m_backAction);
 
     m_editToolBar = addToolBar(QString());
     m_editToolBar->setObjectName(QStringLiteral("editToolBar"));
@@ -577,6 +598,8 @@ void MainWindow::startTutorial(int step)
     // The tutorial teaches the Wire tool; drawing by hand would only get in its way.
     m_scene->setHandMode(false);
     m_handAction->setEnabled(false);
+    m_scene->setBack(false);
+    m_backAction->setEnabled(false);
     if (!m_tutorial) {
         m_tutorialDock = new QDockWidget(this);
         m_tutorialDock->setObjectName(QStringLiteral("tutorialDock"));
@@ -647,6 +670,7 @@ void MainWindow::endTutorial(bool saved)
     m_tutorialDock->deleteLater();
     m_tutorialDock = nullptr;
     m_handAction->setEnabled(true);
+    m_backAction->setEnabled(true);
     Settings::saveTutorialStep(std::nullopt);
     Settings::saveTutorialEnded(true);
     m_undoStack->clear();
@@ -654,6 +678,15 @@ void MainWindow::endTutorial(bool saved)
         && !(m_project->devices().isEmpty() && m_project->wires().isEmpty()
              && m_project->loads().isEmpty()))
         m_undoStack->resetClean();
+}
+
+void MainWindow::turnPanel(bool back)
+{
+    if (QGuiApplication::mouseButtons() == Qt::NoButton) {
+        m_properties->sendTypedValues(); // Tab leaves the focus in the field; the value counts
+        m_scene->setBack(back);
+    }
+    m_backAction->setChecked(m_scene->isBack());
 }
 
 bool MainWindow::isTutorialRunning() const
@@ -720,6 +753,9 @@ void MainWindow::retranslateUi()
     m_viewMenu->setTitle(tr("View"));
     m_fitAction->setText(tr("Fit to window"));
     m_showCurrentsAction->setText(tr("Show currents"));
+    m_backAction->setText(tr("Back of the panel"));
+    m_backLabel->setText(tr("Back of the panel — Tab turns it"));
+    m_backLabel->adjustSize();
     m_settingsMenu->setTitle(tr("Settings"));
     m_themeMenu->setTitle(tr("Theme"));
     m_darkAction->setText(tr("Dark"));
@@ -899,6 +935,7 @@ void MainWindow::openFile(const QString &path)
 void MainWindow::takeOver(const Project &source, const QStringList &on, const QString &path)
 {
     clearTransientState();
+    m_scene->setBack(false);
     simulation().reset(on);
     m_project->replace(source);
     m_palette->setThreePhase(m_project->threePhase());

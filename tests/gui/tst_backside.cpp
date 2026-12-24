@@ -8,19 +8,37 @@
 #include "app/settings.h"
 #include "app/theme.h"
 #include "core/project.h"
+#include "core/projectfile.h"
 #include "core/simulation.h"
 #include "editorhelpers.h"
 #include "housepanel.h"
+#include "menuclicks.h"
 #include "screenshot.h"
 #include "testsettings.h"
 
+#include <QAbstractButton>
+#include <QAbstractItemView>
 #include <QAction>
+#include <QApplication>
+#include <QComboBox>
+#include <QDoubleSpinBox>
+#include <QFileDialog>
 #include <QImage>
+#include <QLabel>
+#include <QLineEdit>
 #include <QMap>
+#include <QMenu>
+#include <QMenuBar>
+#include <QMessageBox>
 #include <QPainter>
 #include <QSignalSpy>
+#include <QTabWidget>
+#include <QTableWidget>
+#include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 #include <QToolBar>
+#include <QUndoStack>
 
 #include <algorithm>
 #include <cmath>
@@ -54,6 +72,14 @@ private slots:
     void zoomsOnTheBack();
     void refitsMirrored();
     void undoOnTheBackKeepsTheBackLook();
+    void tabTurns();
+    void tabInAFieldKeepsTheValue();
+    void tabElsewhere();
+    void tutorialStaysOnTheFront();
+    void newAndOpenShowTheFront();
+    void resultsTurnToTheDevice();
+    void printoutIsTheFront();
+    void languageAndThemeOnTheBack();
 
 private:
     template<typename T>
@@ -74,6 +100,9 @@ private:
     void clickToolButton(const char *action);
     void clickPlace(QPointF scenePos, Qt::MouseButton button = Qt::LeftButton);
     [[nodiscard]] QList<QGraphicsItem *> visibleItems(const QString &id) const;
+    // Sends the key where the user's goes: to the focus widget.
+    void pressTab(Qt::KeyboardModifiers modifiers = {});
+    void clickMenuAction(const char *menuName, const char *actionName);
 
     // From QF2 to Lamp 1: down, behind the spare breaker's terminal, across every device's face at
     // y 99 and round the left of the enclosure.
@@ -584,6 +613,287 @@ void TestBackSide::undoOnTheBackKeepsTheBackLook()
     QVERIFY(!sceneItem(scene, comb.id)->isVisible());
     QVERIFY(colorAt(scene->slotRect(0, 10, 1).topLeft() + QPointF(4, 26.5)) != QColor(Qt::white));
     QVERIFY(scene->switchSceneRect(kettle.id).isEmpty());
+}
+
+void TestBackSide::pressTab(Qt::KeyboardModifiers modifiers)
+{
+    if (!window->isActiveWindow()) { // offscreen no window is, once a dialog or a menu has closed
+        window->activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(window.get()));
+    }
+    QWidget *focus = QApplication::focusWidget();
+    QVERIFY(focus);
+    QTest::keyClick(focus, Qt::Key_Tab, modifiers);
+}
+
+void TestBackSide::clickMenuAction(const char *menuName, const char *actionName)
+{
+    auto *menu = named<QMenu>(menuName);
+    auto *action = named<QAction>(actionName);
+    QVERIFY2(menu && action, actionName);
+    // A menu ignores a click where the pointer was when it opened.
+    QMenuBar *bar = window->menuBar();
+    QTest::mouseMove(bar, bar->actionGeometry(menu->menuAction()).center());
+    clickMenuBarItem(*window, menu);
+    clickMenuItem(menu, action);
+}
+
+void TestBackSide::tabTurns()
+{
+    addPanel();
+    auto *label = named<QLabel>("backLabel");
+    auto *action = named<QAction>("backAction");
+    QVERIFY(label && action);
+    QCOMPARE(named<QMenu>("viewMenu")->actions().last(), action);
+    QCOMPARE(action->text(), u"Back of the panel"_s);
+    QCOMPARE(action->shortcut(), QKeySequence(Qt::Key_Tab));
+    QVERIFY(!label->isVisible());
+    QVERIFY(!action->isChecked());
+
+    canvas->setFocus();
+    pressTab();
+    QVERIFY(scene->isBack());
+    QVERIFY(canvas->hasFocus());
+    QVERIFY(action->isChecked());
+    QVERIFY(label->isVisible());
+    QCOMPARE(label->text(), u"Back of the panel — Tab turns it"_s);
+    QVERIFY(canvas->viewport()->geometry().contains(label->geometry()));
+    QCOMPARE(canvas->childAt(label->geometry().center()), canvas->viewport()); // clicks go through
+    const QPoint corner = label->pos();
+    wheel(canvas->viewport(), onScreen(u"d1"_s), 120);
+    QCOMPARE(label->pos(), corner);
+
+    pressTab(Qt::ShiftModifier);
+    QVERIFY(scene->isBack());
+    canvas->setFocus();
+    pressTab();
+    QVERIFY(!scene->isBack());
+    QVERIFY(!label->isVisible());
+    QVERIFY(!action->isChecked());
+
+    clickMenuAction("viewMenu", "backAction");
+    QVERIFY(scene->isBack());
+    QVERIFY(action->isChecked());
+    clickMenuAction("viewMenu", "backAction");
+    QVERIFY(!scene->isBack());
+    QCOMPARE(window->undoStack().count(), 0);
+    QVERIFY(!window->isWindowModified());
+}
+
+void TestBackSide::tabInAFieldKeepsTheValue()
+{
+    addPanel();
+    const QString id = wireBetween(u"d4:2"_s, u"l3:L"_s);
+    scene->select(id);
+    auto *length = named<QDoubleSpinBox>("lengthSpin");
+    QVERIFY(length->isVisible());
+    QCOMPARE(window->project().wire(id)->length, 15);
+    QTest::mouseClick(length, Qt::LeftButton, {},
+                      QPoint(length->width() / 4, length->height() / 2));
+    QVERIFY(length->hasFocus());
+    QTest::keyClick(length, Qt::Key_A, Qt::ControlModifier);
+    QTest::keyClicks(length, u"8"_s);
+    pressTab();
+    QVERIFY(scene->isBack());
+    QCOMPARE(window->project().wire(id)->length, 8);
+    QCOMPARE(scene->selectedWireId(), id);
+}
+
+void TestBackSide::tabElsewhere()
+{
+    addPanel();
+    const auto *action = named<QAction>("backAction");
+    QVERIFY(action);
+    // A menu, a drop-down list and a dialog keep their own Tab.
+    auto *menu = named<QMenu>("editMenu");
+    clickMenuBarItem(*window, menu);
+    QTest::keyClick(menu, Qt::Key_Tab);
+    QVERIFY(!scene->isBack());
+    menu->close();
+
+    auto *combo = named<QComboBox>("wireSectionCombo");
+    QTest::mouseClick(combo, Qt::LeftButton);
+    QTRY_VERIFY(combo->view()->isVisible());
+    QTest::keyClick(combo->view(), Qt::Key_Tab);
+    QVERIFY(!scene->isBack());
+    combo->hidePopup();
+
+    bool asked = false;
+    QTimer timer;
+    connect(&timer, &QTimer::timeout, &timer, [&] {
+        QWidget *dialog = QApplication::activeModalWidget();
+        if (!dialog)
+            return;
+        timer.stop();
+        asked = true;
+        QWidget *focus = QApplication::focusWidget();
+        QTest::keyClick(focus ? focus : dialog, Qt::Key_Tab);
+        dialog->close();
+    });
+    timer.start(10);
+    clickMenuAction("helpMenu", "aboutAction");
+    QVERIFY(asked);
+    QVERIFY(!scene->isBack());
+
+    // A device move goes on.
+    canvas->setFocus();
+    const auto place = [this](int module) {
+        return viewportPoint(canvas, scene->slotRect(0, module, 1).topLeft() + QPointF(9, 20));
+    };
+    QTest::mousePress(canvas->viewport(), Qt::LeftButton, {}, place(10));
+    QTest::mouseMove(canvas->viewport(), place(9));
+    pressTab();
+    QVERIFY(!scene->isBack());
+    QVERIFY(!action->isChecked());
+    QTest::mouseMove(canvas->viewport(), place(8));
+    QTest::mouseRelease(canvas->viewport(), Qt::LeftButton, {}, place(8));
+    QCOMPARE(window->project().device(u"d6"_s)->module, 8);
+    pressTab();
+    QVERIFY(scene->isBack());
+}
+
+void TestBackSide::tutorialStaysOnTheFront()
+{
+    const auto *action = named<QAction>("backAction");
+    QVERIFY(action);
+    canvas->setFocus();
+    pressTab();
+    QVERIFY(scene->isBack());
+    window->startTutorial(0);
+    QVERIFY(!scene->isBack());
+    QVERIFY(!action->isEnabled());
+    pressTab();
+    QVERIFY(!scene->isBack());
+
+    QTimer timer;
+    connect(&timer, &QTimer::timeout, &timer, [&timer] {
+        if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            timer.stop();
+            QTest::mouseClick(box->button(QMessageBox::Yes), Qt::LeftButton);
+        }
+    });
+    timer.start(10);
+    QTest::mouseClick(named<QAbstractButton>("tutorialSkipButton"), Qt::LeftButton);
+    QVERIFY(!window->isTutorialRunning());
+    QVERIFY(action->isEnabled());
+    canvas->setFocus();
+    pressTab();
+    QVERIFY(scene->isBack());
+}
+
+void TestBackSide::newAndOpenShowTheFront()
+{
+    addPanel();
+    const auto *label = named<QLabel>("backLabel");
+    QVERIFY(label);
+    const QTemporaryDir folder;
+    const QString path = folder.filePath(u"flat.panel"_s);
+    QString error;
+    QVERIFY(saveProject(path, window->project(), {}, error));
+    for (const char *action : { "newAction", "newThreePhaseAction" }) {
+        scene->setBack(true);
+        clickMenuAction("fileMenu", action);
+        QVERIFY2(!scene->isBack(), action);
+        QVERIFY2(!label->isVisible(), action);
+    }
+    scene->setBack(true);
+    QTimer timer;
+    connect(&timer, &QTimer::timeout, &timer, [&timer, &path] {
+        auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+        if (!dialog)
+            return;
+        timer.stop();
+        auto *edit = dialog->findChild<QLineEdit *>(u"fileNameEdit"_s);
+        if (edit && QTest::qWaitFor([edit] { return edit->hasFocus(); })) {
+            QTest::keyClicks(edit, path);
+            QTest::keyClick(edit, Qt::Key_Return);
+        }
+        if (dialog->isVisible())
+            dialog->close();
+    });
+    timer.start(10);
+    clickMenuAction("fileMenu", "openAction");
+    QCOMPARE(window->filePath(), path);
+    QVERIFY(!scene->isBack());
+}
+
+void TestBackSide::resultsTurnToTheDevice()
+{
+    addPanel();
+    named<QAction>("engineeringDetailsAction")->trigger();
+    named<QTabWidget>("resultsTabs")->setCurrentIndex(1);
+    auto *table = named<QTableWidget>("currentsTable");
+    const auto clickRow = [table](const QString &id) {
+        for (int row = 0; row < table->rowCount(); ++row) {
+            const QTableWidgetItem *item = table->item(row, 1);
+            if (table->item(row, 0)->data(Qt::UserRole).toString() != id)
+                continue;
+            table->scrollToItem(item);
+            QTest::mouseClick(table->viewport(), Qt::LeftButton, {},
+                              table->visualItemRect(item).center());
+            return true;
+        }
+        return false;
+    };
+    scene->setBack(true);
+    const QString wire = wireBetween(From, To);
+    QVERIFY(clickRow(wire));
+    QVERIFY(scene->isBack());
+    QCOMPARE(scene->selectedWireId(), wire);
+    QVERIFY(clickRow(u"d5"_s));
+    QVERIFY(!scene->isBack());
+    QCOMPARE(scene->selectedDeviceId(), u"d5"_s);
+    scene->setBack(true);
+    QVERIFY(clickRow(u"l9"_s));
+    QVERIFY(!scene->isBack());
+    QCOMPARE(scene->selectedLoadId(), u"l9"_s);
+}
+
+void TestBackSide::printoutIsTheFront()
+{
+    addPanel();
+    putOnTheBack(wireBetween(From, To), Behind);
+    const QTemporaryDir folder;
+    const QString front = folder.filePath(u"front.png"_s);
+    const QString back = folder.filePath(u"back.png"_s);
+    QVERIFY(window->exportPanelPicture(front));
+    canvas->setFocus();
+    pressTab();
+    QVERIFY(scene->isBack());
+    QVERIFY(window->exportPanelPicture(back));
+    QVERIFY(!QImage(front).isNull());
+    QCOMPARE(QImage(back), QImage(front));
+}
+
+void TestBackSide::languageAndThemeOnTheBack()
+{
+    addPanel();
+    putOnTheBack(wireBetween(From, To), Behind);
+    canvas->setFocus();
+    pressTab();
+    const auto *label = named<QLabel>("backLabel");
+    QVERIFY(label);
+    const struct
+    {
+        Language language;
+        QString text;
+        QString step;
+    } languages[] = {
+        { Language::Russian, u"Задняя сторона щита — Tab поворачивает"_s, u"back-ru"_s },
+        { Language::Kazakh, u"Қалқанның артқы жағы — Tab бұрады"_s, u"back-kk"_s },
+        { Language::English, u"Back of the panel — Tab turns it"_s, u"back-en"_s },
+    };
+    for (const auto &[language, text, step] : languages) {
+        installLanguage(language);
+        Theme::apply(language == Language::Kazakh ? Theme::Mode::Light : Theme::Mode::Dark);
+        QCoreApplication::processEvents(); // both reach widgets through posted events
+        QVERIFY(scene->isBack());
+        QVERIFY(canvas->transform().m11() < 0);
+        QCOMPARE(label->text(), text);
+        QVERIFY(label->width() >= label->sizeHint().width());
+        QVERIFY(canvas->viewport()->geometry().contains(label->geometry()));
+        QVERIFY(saveScreenshot(*window, u"f21"_s, step));
+    }
 }
 
 QTEST_MAIN(TestBackSide)
