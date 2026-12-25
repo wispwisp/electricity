@@ -62,8 +62,16 @@ void RingOverlay::setRings(const QList<QWidget *> &widgets, PaletteWidget *palet
              { palette->verticalScrollBar(), palette->horizontalScrollBar() })
             connect(bar, &QScrollBar::valueChanged, this, &RingOverlay::relayout,
                     Qt::UniqueConnection);
-        for (const auto folding : { &QTreeWidget::itemExpanded, &QTreeWidget::itemCollapsed })
-            connect(palette, folding, this, &RingOverlay::relayout, Qt::UniqueConnection);
+        connect(palette, &QTreeWidget::itemExpanded, this, &RingOverlay::groupOpened,
+                Qt::UniqueConnection);
+        connect(palette, &QTreeWidget::itemCollapsed, this, &RingOverlay::relayout,
+                Qt::UniqueConnection);
+        // Queued: a new group gets its texts and folding only after its insertion.
+        const auto queued
+                = static_cast<Qt::ConnectionType>(Qt::QueuedConnection | Qt::UniqueConnection);
+        for (const auto change :
+             { &QAbstractItemModel::rowsInserted, &QAbstractItemModel::rowsRemoved })
+            connect(palette->model(), change, this, &RingOverlay::relayout, queued);
     }
     relayout();
 }
@@ -146,6 +154,13 @@ void RingOverlay::relayout()
         dirty += grown(ring).toAlignedRect();
     m_rings = rings;
     update(dirty);
+}
+
+void RingOverlay::groupOpened(QTreeWidgetItem *group)
+{
+    if (m_entry.isValid() && m_palette->indexFromItem(group) == m_entry.parent())
+        m_palette->scrollTo(m_entry);
+    relayout();
 }
 
 void RingOverlay::watch(QWidget *widget)

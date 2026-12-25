@@ -186,6 +186,9 @@ private slots:
     void foldedGroupOpensForItsStep();
     void foldedGroupIsRingedAtItsHeading();
     void nextStepOpensAFoldedGroupAgain();
+    void reopenedGroupShowsItsComponent();
+    void ringFollowsWhenAGroupComesAndGoes_data();
+    void ringFollowsWhenAGroupComesAndGoes();
     void ringsGoWithTheTutorial();
     void socketRingIsInView();
     void lampSpotRingIsInView();
@@ -1407,6 +1410,7 @@ void TestTutorial::foldedGroupOpensForItsStep()
     QVERIFY(start(8));
     QVERIFY(loads->isExpanded());
     QVERIFY(!protection->isExpanded());
+    QCOMPARE(Settings::savedFoldedGroups(), QStringList{ QStringLiteral("Protection") });
     QTreeWidgetItem *lamp = loadItem(palette, QStringLiteral("ceiling-lamp"));
     QVERIFY(lamp);
     QVERIFY(ringedAt(paletteRow(lamp)));
@@ -1453,14 +1457,75 @@ void TestTutorial::nextStepOpensAFoldedGroupAgain()
     QVERIFY(!protection->isExpanded());
     QVERIFY(start(1));
     QVERIFY(protection->isExpanded());
-    QTreeWidgetItem *breaker = nullptr;
-    for (int i = 0; i < protection->childCount(); ++i) {
-        if (protection->child(i)->data(0, PaletteWidget::PresetIdRole)
-            == QStringLiteral("breaker-2p-c40"))
-            breaker = protection->child(i);
-    }
+    QTreeWidgetItem *breaker = presetItem(palette, QStringLiteral("breaker-2p-c40"));
     QVERIFY(breaker);
     QVERIFY(ringedAt(paletteRow(breaker)));
+}
+
+// Opening the ringed heading brings the component back, though its row lies below the list.
+void TestTutorial::reopenedGroupShowsItsComponent()
+{
+    QVERIFY(start(9));
+    QCOMPARE(controller->ringTargets().paletteId, QStringLiteral("tv"));
+    QTreeWidgetItem *protection = paletteGroup(palette, QStringLiteral("Protection"));
+    QTreeWidgetItem *loads = paletteGroup(palette, QStringLiteral("Loads"));
+    QTreeWidgetItem *tv = loadItem(palette, QStringLiteral("tv"));
+    QVERIFY(protection && loads && tv);
+    QVERIFY(ringedAt(paletteRow(tv)));
+
+    clickHeading(palette, loads);
+    QVERIFY(!loads->isExpanded());
+    QVERIFY(ringedAt(paletteRow(loads)));
+    clickHeading(palette, loads);
+    QTest::qWait(1000); // past Qt's delayed scroll to a pressed item
+    QVERIFY(loads->isExpanded());
+    QVERIFY(palette->viewport()->rect().contains(palette->visualItemRect(tv)));
+    QVERIFY(ringedAt(paletteRow(tv)));
+    QVERIFY(saveScreenshot(*window, QStringLiteral("f22-tutorial"), QStringLiteral("reopened")));
+
+    // Another group opening leaves the list where it is.
+    palette->verticalScrollBar()->setValue(0);
+    clickHeading(palette, protection);
+    clickHeading(palette, protection);
+    QVERIFY(protection->isExpanded());
+    QCOMPARE(palette->verticalScrollBar()->value(), 0);
+}
+
+void TestTutorial::ringFollowsWhenAGroupComesAndGoes_data()
+{
+    QTest::addColumn<bool>("folded");
+    QTest::newRow("More folded") << true;
+    QTest::newRow("More open") << false;
+}
+
+// Engineering details switched during a palette step move the ringed row.
+void TestTutorial::ringFollowsWhenAGroupComesAndGoes()
+{
+    QFETCH(bool, folded);
+    if (folded)
+        Settings::saveFoldedGroups({ QStringLiteral("More") });
+    QVERIFY(start(8));
+    QCOMPARE(controller->ringTargets().paletteId, QStringLiteral("ceiling-lamp"));
+    QTreeWidgetItem *lamp = loadItem(palette, QStringLiteral("ceiling-lamp"));
+    auto *details = named<QAction>("engineeringDetailsAction");
+    QVERIFY(lamp && details);
+    QVERIFY(ringedAt(paletteRow(lamp)));
+
+    details->trigger();
+    QCoreApplication::processEvents();
+    QTreeWidgetItem *more = paletteGroup(palette, QStringLiteral("More"));
+    QVERIFY(more);
+    QCOMPARE(more->isExpanded(), !folded);
+    const QRect row = paletteRow(lamp);
+    if (palette->viewport()->rect().contains(palette->visualItemRect(lamp)))
+        QVERIFY(ringedAt(row));
+    for (const int y : ringRows(row.center().x()))
+        QVERIFY2(y >= row.top() - 8 && y <= row.bottom() + 8, qPrintable(QString::number(y)));
+
+    details->trigger();
+    QCoreApplication::processEvents();
+    QVERIFY(!paletteGroup(palette, QStringLiteral("More")));
+    QVERIFY(ringedAt(paletteRow(lamp)));
 }
 
 void TestTutorial::ringsGoWithTheTutorial()

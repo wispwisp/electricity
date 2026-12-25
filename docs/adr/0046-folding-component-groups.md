@@ -23,8 +23,8 @@ a single click on its heading opens it.
 - **Folded groups are a list of catalog names** in the app settings, not in the
   project file. Names of groups that aren't shown are kept.
 - **The tutorial opens a group it needs.** A group folded during that step
-  stays folded, and the ring moves to its heading. A group the tutorial opened
-  is saved as open.
+  stays folded, and the ring moves to its heading; opening that heading scrolls
+  to the component. A group the tutorial opened is saved as open.
 
 ## Rejected alternatives
 

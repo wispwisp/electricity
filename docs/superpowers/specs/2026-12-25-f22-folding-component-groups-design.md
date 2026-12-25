@@ -38,7 +38,8 @@ Protection alone fills most of the menu, so Loads takes scrolling to reach.
 ## Non-goals
 
 - Fold all / open all, one open group at a time, reordering or searching.
-- Scrolling the list by itself when a group opens (my call).
+- Scrolling the list by itself when a group opens (my call), except to
+  the component the tutorial rings.
 - Folding anything but the Components menu.
 
 ## Anti-goals

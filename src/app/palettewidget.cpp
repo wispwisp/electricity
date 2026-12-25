@@ -72,7 +72,7 @@ QString loadToolTip(const LoadType &type)
             + QStringLiteral("</b><br>") + catalogText(type.description).toHtmlEscaped();
 }
 
-// Only a new group: a folded one stays folded.
+// Opens a newly added group, unless the user left it folded.
 void expandUnlessFolded(QTreeWidgetItem *group)
 {
     if (!Settings::savedFoldedGroups().contains(group->data(0, Qt::UserRole + 1).toString()))

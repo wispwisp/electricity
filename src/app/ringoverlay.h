@@ -9,6 +9,7 @@
 #include <QWidget>
 
 class PaletteWidget;
+class QTreeWidgetItem;
 
 // The tutorial's rings around widgets and a palette entry, drawn over the whole window. Clicks go
 // through to the widgets under it. It stays on top of the window's other children and follows its
@@ -30,6 +31,8 @@ protected:
 private:
     // Where the rings are now; repaints what changed.
     void relayout();
+    // Scrolls the palette to the ringed entry when its group opens.
+    void groupOpened(QTreeWidgetItem *group);
     // Watches the widget and its ancestors below the window for moves, resizes and visibility.
     void watch(QWidget *widget);
 
