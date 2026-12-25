@@ -377,6 +377,7 @@ void EditorScene::setBack(bool back)
     if (back == m_back)
         return;
     m_back = back;
+    cancelMove();
     if (back && isWireMode()) {
         const QString start = m_wireStart;
         setTool(Tool::Hand);

@@ -47,6 +47,7 @@
 #include <QUndoStack>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <memory>
 #include <utility>
@@ -109,6 +110,8 @@ private slots:
     void backRefusesThePenMenu();
     void backRefusesThePalette();
     void lockedWiresStay();
+    void lostReleaseChangesNothing_data();
+    void lostReleaseChangesNothing();
     void wiresThePanelFromBehind();
 
 private:
@@ -667,6 +670,11 @@ void TestBackSide::undoOnTheBackKeepsTheBackLook()
     QVERIFY(!sceneItem(scene, comb.id)->isVisible());
     QVERIFY(colorAt(scene->slotRect(0, 10, 1).topLeft() + QPointF(4, 26.5)) != QColor(Qt::white));
     QVERIFY(scene->switchSceneRect(kettle.id).isEmpty());
+    QVERIFY(project.setEnclosure(u"enclosure-24"_s));
+    const QList<QGraphicsItem *> rails = visibleItems(u"rail"_s);
+    QCOMPARE(rails.size(), 2);
+    for (const QGraphicsItem *rail : rails)
+        QCOMPARE(rail->zValue(), RailItem::BackZ);
 }
 
 void TestBackSide::pressTab(Qt::KeyboardModifiers modifiers)
@@ -937,15 +945,16 @@ void TestBackSide::languageAndThemeOnTheBack()
     pressTab();
     const auto *label = named<QLabel>("backLabel");
     QVERIFY(label);
-    const struct
+    struct Label
     {
         Language language;
         QString text;
         QString step;
-    } languages[] = {
-        { Language::Russian, u"Задняя сторона щита — Tab поворачивает"_s, u"back-ru"_s },
-        { Language::Kazakh, u"Қалқанның артқы жағы — Tab бұрады"_s, u"back-kk"_s },
-        { Language::English, u"Back of the panel — Tab turns it"_s, u"back-en"_s },
+    };
+    const std::array languages{
+        Label{ Language::Russian, u"Задняя сторона щита — Tab поворачивает"_s, u"back-ru"_s },
+        Label{ Language::Kazakh, u"Қалқанның артқы жағы — Tab бұрады"_s, u"back-kk"_s },
+        Label{ Language::English, u"Back of the panel — Tab turns it"_s, u"back-en"_s },
     };
     for (const auto &[language, text, step] : languages) {
         installLanguage(language);
@@ -1228,12 +1237,13 @@ void TestBackSide::otherSidesWire()
     putOnTheBack(back, Behind);
     clickToolButton("handAction");
     canvas->setFocus();
-    const struct
+    struct Side
     {
         bool back;
         QString id;
         QPointF place;
-    } sides[] = { { false, back, { 14, 99 } }, { true, front, { -4, 150 } } };
+    };
+    const std::array sides{ Side{ false, back, { 14, 99 } }, Side{ true, front, { -4, 150 } } };
     for (const auto &side : sides) {
         scene->setBack(side.back);
         scene->clearSelection();
@@ -1373,6 +1383,33 @@ void TestBackSide::lockedWiresStay()
     QCOMPARE(window->undoStack().count(), 0);
     QCOMPARE(message(), u"Locked"_s);
     window->setActionGate(nullptr);
+}
+
+void TestBackSide::lostReleaseChangesNothing_data()
+{
+    QTest::addColumn<bool>("onHandle");
+    QTest::newRow("a press that moves") << false;
+    QTest::newRow("a press that switches") << true;
+}
+
+// A popup can take the release of a press on a device. The next one on the back isn't that release.
+void TestBackSide::lostReleaseChangesNothing()
+{
+    QFETCH(bool, onHandle);
+    addPanel();
+    const QPointF body = scene->slotRect(0, 10, 1).topLeft() + QPointF(9, 20);
+    const QPointF place = onHandle ? scene->switchSceneRect(u"d6"_s).center() : body;
+    QTest::mousePress(canvas->viewport(), Qt::LeftButton, {}, viewportPoint(canvas, place));
+    scene->setBack(true);
+    const QPoint empty = viewportPoint(canvas, { -60, 0 });
+    if (onHandle)
+        QTest::mouseClick(canvas->viewport(), Qt::LeftButton, {}, empty);
+    else
+        mouseDrag(canvas->viewport(), empty,
+                  viewportPoint(canvas, scene->slotRect(0, 8, 1).center()));
+    QCOMPARE(window->project().device(u"d6"_s)->module, 10);
+    QVERIFY(!window->simulation().isOn(u"d6"_s));
+    QCOMPARE(window->undoStack().count(), 0);
 }
 
 // The whole feature as the user meets it: by keys and clicks, in one window.
