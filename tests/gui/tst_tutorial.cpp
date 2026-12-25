@@ -119,6 +119,25 @@ void typeInFileDialog(QFileDialog &dialog, const QString &path)
     QTest::keyClick(edit, Qt::Key_Return);
 }
 
+// A group of the palette by its catalog name; nullptr if there is none.
+QTreeWidgetItem *paletteGroup(const PaletteWidget *palette, const QString &name)
+{
+    for (int i = 0; i < palette->topLevelItemCount(); ++i) {
+        if (palette->topLevelItem(i)->data(0, Qt::UserRole + 1).toString() == name)
+            return palette->topLevelItem(i);
+    }
+    return nullptr;
+}
+
+// Folds or opens a palette group as a user does.
+void clickHeading(PaletteWidget *palette, QTreeWidgetItem *group)
+{
+    palette->scrollToItem(group);
+    QTest::mouseClick(palette->viewport(), Qt::LeftButton, {},
+                      palette->visualItemRect(group).center());
+    QCoreApplication::processEvents();
+}
+
 QString tutorialText(const QString &source)
 {
     return QCoreApplication::translate("Tutorial", source.toUtf8().constData());
@@ -164,6 +183,9 @@ private slots:
     void wireToolTurnsOffWhenNotWiring();
     void overlayLetsClicksThrough();
     void overlayRingsFollowTheirTargets();
+    void foldedGroupOpensForItsStep();
+    void foldedGroupIsRingedAtItsHeading();
+    void nextStepOpensAFoldedGroupAgain();
     void ringsGoWithTheTutorial();
     void socketRingIsInView();
     void lampSpotRingIsInView();
@@ -219,6 +241,8 @@ private:
     [[nodiscard]] QList<int> ringRows(int x) const;
     // Whether the overlay paints a ring just above and just below the rect, in window coordinates.
     [[nodiscard]] bool ringedAt(const QRect &rect) const;
+    // A palette item's row, in window coordinates.
+    [[nodiscard]] QRect paletteRow(const QTreeWidgetItem *item) const;
     // Whether the one scene ring, stroke included, lies fully inside the canvas viewport.
     [[nodiscard]] bool sceneRingInView() const;
     // Whether the scene rect, which mustn't be empty, lies fully inside the canvas viewport.
@@ -464,6 +488,12 @@ bool TestTutorial::ringedAt(const QRect &rect) const
     };
     return near(rect.top() - reach, rect.top() - 1)
             && near(rect.bottom() + 1, rect.bottom() + reach);
+}
+
+QRect TestTutorial::paletteRow(const QTreeWidgetItem *item) const
+{
+    return palette->visualItemRect(item).translated(
+            palette->viewport()->mapTo(window.get(), QPoint()));
 }
 
 bool TestTutorial::sceneRingInView() const
@@ -1362,6 +1392,75 @@ void TestTutorial::overlayRingsFollowTheirTargets()
     QCoreApplication::processEvents();
     QVERIFY(nextRect() != shown);
     QVERIFY(ringedAt(nextRect()));
+}
+
+void TestTutorial::foldedGroupOpensForItsStep()
+{
+    QTreeWidgetItem *protection = paletteGroup(palette, QStringLiteral("Protection"));
+    QTreeWidgetItem *loads = paletteGroup(palette, QStringLiteral("Loads"));
+    QVERIFY(protection && loads);
+    clickHeading(palette, loads);
+    clickHeading(palette, protection);
+    QVERIFY(!loads->isExpanded());
+    QVERIFY(!protection->isExpanded());
+
+    QVERIFY(start(8));
+    QVERIFY(loads->isExpanded());
+    QVERIFY(!protection->isExpanded());
+    QTreeWidgetItem *lamp = loadItem(palette, QStringLiteral("ceiling-lamp"));
+    QVERIFY(lamp);
+    QVERIFY(ringedAt(paletteRow(lamp)));
+}
+
+// Also after a refresh of the same step, as the Pause button brings: the group stays folded.
+void TestTutorial::foldedGroupIsRingedAtItsHeading()
+{
+    QVERIFY(start(8));
+    QTreeWidgetItem *loads = paletteGroup(palette, QStringLiteral("Loads"));
+    QTreeWidgetItem *lamp = loadItem(palette, QStringLiteral("ceiling-lamp"));
+    QVERIFY(loads && lamp);
+    const QRect lampRow = paletteRow(lamp);
+    QVERIFY(ringedAt(lampRow));
+
+    clickHeading(palette, loads);
+    QVERIFY(!loads->isExpanded());
+    QVERIFY(ringedAt(paletteRow(loads)));
+    // Folding takes the scroll bar away: the ring takes the width the heading gains.
+    const QRect heading = paletteRow(loads);
+    QVERIFY(ringedAt(QRect(heading.right() - 6, heading.top(), 1, heading.height())));
+    QVERIFY(!ringedAt(lampRow));
+    QVERIFY(saveScreenshot(*window, QStringLiteral("f22-tutorial"), QStringLiteral("folded")));
+
+    clickToolButton("simulationToolBar", "pauseAction");
+    QCoreApplication::processEvents();
+    QVERIFY(!loads->isExpanded());
+    QVERIFY(ringedAt(paletteRow(loads)));
+
+    clickHeading(palette, loads);
+    QVERIFY(loads->isExpanded());
+    QVERIFY(ringedAt(paletteRow(lamp)));
+}
+
+void TestTutorial::nextStepOpensAFoldedGroupAgain()
+{
+    QVERIFY(start(1));
+    QTreeWidgetItem *protection = paletteGroup(palette, QStringLiteral("Protection"));
+    QVERIFY(protection);
+    clickHeading(palette, protection);
+    QVERIFY(!protection->isExpanded());
+
+    QVERIFY(start(0));
+    QVERIFY(!protection->isExpanded());
+    QVERIFY(start(1));
+    QVERIFY(protection->isExpanded());
+    QTreeWidgetItem *breaker = nullptr;
+    for (int i = 0; i < protection->childCount(); ++i) {
+        if (protection->child(i)->data(0, PaletteWidget::PresetIdRole)
+            == QStringLiteral("breaker-2p-c40"))
+            breaker = protection->child(i);
+    }
+    QVERIFY(breaker);
+    QVERIFY(ringedAt(paletteRow(breaker)));
 }
 
 void TestTutorial::ringsGoWithTheTutorial()

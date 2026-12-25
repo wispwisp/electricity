@@ -45,16 +45,25 @@ void RingOverlay::setRings(const QList<QWidget *> &widgets, PaletteWidget *palet
         watch(widget);
     }
     m_palette = palette;
-    m_entry = QPersistentModelIndex();
+    // A group folded during a step stays folded when the step's rings are laid again.
+    const bool keepFolded = palette && paletteId == m_paletteId && m_entry.isValid()
+            && !palette->isExpanded(m_entry.parent());
+    m_paletteId = paletteId;
+    if (!keepFolded)
+        m_entry = QPersistentModelIndex();
     if (palette && !paletteId.isEmpty()) {
-        const QRect entry = palette->entryRect(paletteId);
-        if (!entry.isEmpty())
-            m_entry = palette->indexAt(entry.center());
+        if (!keepFolded) {
+            const QRect entry = palette->entryRect(paletteId);
+            if (!entry.isEmpty())
+                m_entry = palette->indexAt(entry.center());
+        }
         watch(palette->viewport());
         for (const QScrollBar *bar :
              { palette->verticalScrollBar(), palette->horizontalScrollBar() })
             connect(bar, &QScrollBar::valueChanged, this, &RingOverlay::relayout,
                     Qt::UniqueConnection);
+        for (const auto folding : { &QTreeWidget::itemExpanded, &QTreeWidget::itemCollapsed })
+            connect(palette, folding, this, &RingOverlay::relayout, Qt::UniqueConnection);
     }
     relayout();
 }
@@ -119,7 +128,12 @@ void RingOverlay::relayout()
     if (shown(m_palette) && m_entry.isValid()) {
         const QWidget *viewport = m_palette->viewport();
         const QRect room(viewport->mapTo(window, QPoint()), viewport->size());
-        const QRect entry = m_palette->visualRect(m_entry).translated(room.topLeft());
+        const QModelIndex row
+                = m_palette->isExpanded(m_entry.parent()) ? QModelIndex(m_entry) : m_entry.parent();
+        QRect entry = m_palette->visualRect(row).translated(room.topLeft());
+        // Rows reach the viewport's right edge; the tree widens them only after its resize, as
+        // when folding takes the scroll bar away.
+        entry.setRight(room.right());
         if (entry.intersects(room)) {
             rings << grown(entry).intersected(
                     QRectF(room).adjusted(kRingHalf, kRingHalf, -kRingHalf, -kRingHalf));

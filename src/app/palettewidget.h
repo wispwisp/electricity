@@ -22,7 +22,8 @@ public:
             "application/x-electricity-load";
 
     explicit PaletteWidget(const Catalog &catalog, QWidget *parent = nullptr);
-    // The entry of a preset or load type, scrolled into view; viewport coordinates; empty if none.
+    // The entry of a preset or load type, its group opened and the entry scrolled into view;
+    // viewport coordinates; empty if none.
     QRect entryRect(const QString &id);
     // Shows or hides the group of presets that only the engineering details bring.
     void setEngineeringDetails(bool shown);

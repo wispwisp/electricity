@@ -36,6 +36,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | F19 | Clearer wire routes | ☑ |
 | F20 | Drawing wires by hand | ☑ |
 | F21 | Wires on the back of the panel | ☑ |
+| F22 | Folding component groups | ☑ |
 
 ---
 
@@ -453,3 +454,14 @@ decisions in [0045](adr/0045-back-of-the-panel.md).
 on the front those wires pass behind the devices, so that the faces stay clear.
 
 **Scenario test:** `tst_backside::wiresThePanelFromBehind`.
+
+## F22. Folding component groups
+
+Added 2026-12-25 after F21. Design:
+[docs/superpowers/specs/2026-12-25-f22-folding-component-groups-design.md](superpowers/specs/2026-12-25-f22-folding-component-groups-design.md);
+decisions in [0046](adr/0046-folding-component-groups.md).
+
+**Goal:** each group of the Components menu folds to its heading and opens
+again, and the app remembers it.
+
+**Scenario test:** `tst_palette::headingClickFoldsAndOpens`.

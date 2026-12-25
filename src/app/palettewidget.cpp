@@ -258,6 +258,7 @@ QRect PaletteWidget::entryRect(const QString &id)
     for (QTreeWidgetItemIterator it(this); *it; ++it) {
         if ((*it)->data(0, PresetIdRole).toString() == id
             || (*it)->data(0, LoadTypeRole).toString() == id) {
+            (*it)->parent()->setExpanded(true);
             scrollToItem(*it);
             return visualItemRect(*it);
         }

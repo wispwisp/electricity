@@ -5,6 +5,7 @@
 #include <QPersistentModelIndex>
 #include <QPointer>
 #include <QRectF>
+#include <QString>
 #include <QWidget>
 
 class PaletteWidget;
@@ -17,7 +18,8 @@ class RingOverlay : public QWidget
     Q_OBJECT
 public:
     explicit RingOverlay(QWidget *window); // objectName tutorialRingOverlay
-    // paletteId "" for none; the entry is scrolled into view
+    // paletteId "" for none. The entry's group is opened and the entry scrolled into view, unless
+    // the same entry is asked for again and its group is folded: then its heading is ringed.
     void setRings(const QList<QWidget *> &widgets, PaletteWidget *palette,
                   const QString &paletteId);
 
@@ -33,6 +35,7 @@ private:
 
     QList<QPointer<QWidget>> m_widgets;
     QPointer<PaletteWidget> m_palette;
+    QString m_paletteId; // the entry last asked for
     QPersistentModelIndex m_entry;
     QList<QPointer<QWidget>> m_watched;
     QList<QRectF> m_rings; // the middle of each ring's stroke
