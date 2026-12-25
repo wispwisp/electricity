@@ -121,4 +121,14 @@ void savePartsListBrand(const QString &brand)
     open().setValue(QStringLiteral("partsListBrand"), brand);
 }
 
+QStringList savedFoldedGroups()
+{
+    return open().value(QStringLiteral("foldedGroups")).toStringList();
+}
+
+void saveFoldedGroups(const QStringList &groups)
+{
+    open().setValue(QStringLiteral("foldedGroups"), groups);
+}
+
 } // namespace Settings

@@ -2,6 +2,7 @@
 #include "app/palettewidget.h"
 
 #include "app/language.h"
+#include "app/settings.h"
 #include "app/svgpixmap.h"
 #include "core/catalog.h"
 
@@ -71,6 +72,24 @@ QString loadToolTip(const LoadType &type)
             + QStringLiteral("</b><br>") + catalogText(type.description).toHtmlEscaped();
 }
 
+// Only a new group: a folded one stays folded.
+void expandUnlessFolded(QTreeWidgetItem *group)
+{
+    if (!Settings::savedFoldedGroups().contains(group->data(0, Qt::UserRole + 1).toString()))
+        group->setExpanded(true);
+}
+
+// Names of other groups stay, those of hidden ones too.
+void saveFolding(const QTreeWidgetItem *group, bool folded)
+{
+    const QString name = group->data(0, Qt::UserRole + 1).toString();
+    QStringList groups = Settings::savedFoldedGroups();
+    groups.removeAll(name);
+    if (folded)
+        groups.append(name);
+    Settings::saveFoldedGroups(groups);
+}
+
 // Draws the arrow inside a group heading; the tree's own would move every row to the right.
 class HeadingDelegate : public QStyledItemDelegate
 {
@@ -112,6 +131,10 @@ PaletteWidget::PaletteWidget(const Catalog &catalog, QWidget *parent)
         if (!item->parent())
             item->setExpanded(!item->isExpanded());
     });
+    connect(this, &QTreeWidget::itemExpanded, this,
+            [](const QTreeWidgetItem *item) { saveFolding(item, false); });
+    connect(this, &QTreeWidget::itemCollapsed, this,
+            [](const QTreeWidgetItem *item) { saveFolding(item, true); });
     setIconSize(QSize(24, 48));
     setIndentation(8);
 
@@ -123,14 +146,14 @@ PaletteWidget::PaletteWidget(const Catalog &catalog, QWidget *parent)
         if (!group) {
             group = newGroup(preset.group);
             addTopLevelItem(group);
-            group->setExpanded(true);
+            expandUnlessFolded(group);
         }
         addPresetItem(group, preset);
     }
     if (!m_catalog.loads.isEmpty()) {
         QTreeWidgetItem *group = newGroup(QStringLiteral("Loads"));
         addTopLevelItem(group);
-        group->setExpanded(true);
+        expandUnlessFolded(group);
         for (const LoadType &type : m_catalog.loads) {
             if (!type.threePhase())
                 addLoadItem(group, type);
@@ -196,7 +219,7 @@ void PaletteWidget::setEngineeringDetails(bool shown)
         return;
     insertTopLevelItem(m_threePhaseGroup ? indexOfTopLevelItem(m_threePhaseGroup) + 1 : 1,
                        m_engineeringGroup);
-    m_engineeringGroup->setExpanded(true);
+    expandUnlessFolded(m_engineeringGroup);
     retranslate();
 }
 
@@ -224,7 +247,7 @@ void PaletteWidget::setThreePhase(bool shown)
             addLoadItem(m_threePhaseGroup, type);
     }
     insertTopLevelItem(1, m_threePhaseGroup);
-    m_threePhaseGroup->setExpanded(true);
+    expandUnlessFolded(m_threePhaseGroup);
     retranslate();
 }
 

@@ -51,6 +51,35 @@ void chooseLanguage(MainWindow &window, const QString &code)
     clickMenuBarItem(window, menu);
     clickMenuItem(menu, window.findChild<QAction *>("languageAction_" + code));
 }
+
+// A shown window, as after a restart; null if it never appeared.
+std::unique_ptr<MainWindow> openWindow()
+{
+    auto window = std::make_unique<MainWindow>();
+    window->show();
+    if (!QTest::qWaitForWindowExposed(window.get()))
+        return nullptr;
+    return window;
+}
+
+// By the catalog name, which stays the same in every language.
+QTreeWidgetItem *groupItem(const MainWindow &window, const QString &name)
+{
+    auto *tree = window.findChild<QTreeWidget *>("paletteTree");
+    for (int i = 0; i < tree->topLevelItemCount(); ++i) {
+        if (tree->topLevelItem(i)->data(0, Qt::UserRole + 1).toString() == name)
+            return tree->topLevelItem(i);
+    }
+    return nullptr;
+}
+
+void clickHeading(const MainWindow &window, const QString &name)
+{
+    auto *tree = window.findChild<QTreeWidget *>("paletteTree");
+    QTreeWidgetItem *group = groupItem(window, name);
+    tree->scrollToItem(group);
+    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(group).center());
+}
 } // namespace
 
 class TestPalette : public QObject
@@ -68,6 +97,10 @@ private slots:
     void arrowShowsTheState();
     void onlyALeftClickOnTheHeadingFolds();
     void dragsFromBelowAFoldedGroup();
+    void foldingSurvivesARestart();
+    void foldingSurvivesALanguageChange();
+    void hiddenGroupsKeepTheirFolding();
+    void unknownFoldedGroupIsIgnored();
     void showsLoadsGroup();
     void providesLoadDragData();
     void loadTextsFitInEveryLanguage();
@@ -87,6 +120,7 @@ void TestPalette::initTestCase()
 void TestPalette::cleanup()
 {
     Settings::saveEngineeringDetails(false); // a failed test must not leak the setting
+    Settings::saveFoldedGroups({});
 }
 
 void TestPalette::showsProtectionPresetsWithTooltips()
@@ -368,6 +402,87 @@ void TestPalette::dragsFromBelowAFoldedGroup()
     QVERIFY(drag);
     QCOMPARE(drag->mimeData()->data(PaletteWidget::LoadMimeType), QByteArray("kettle"));
     QTest::mouseRelease(viewport, Qt::LeftButton, {}, start + QPoint(30, 0));
+}
+
+void TestPalette::foldingSurvivesARestart()
+{
+    std::unique_ptr<MainWindow> window = openWindow();
+    QVERIFY(window);
+    clickHeading(*window, "Loads");
+
+    window.reset();
+    window = openWindow();
+    QVERIFY(window);
+    QVERIFY(!groupItem(*window, "Loads")->isExpanded());
+    QVERIFY(groupItem(*window, "Protection")->isExpanded());
+    QCOMPARE(Settings::savedFoldedGroups(), QStringList{ "Loads" });
+    clickHeading(*window, "Loads");
+
+    window.reset();
+    window = openWindow();
+    QVERIFY(window);
+    QVERIFY(groupItem(*window, "Loads")->isExpanded());
+    QVERIFY(groupItem(*window, "Protection")->isExpanded());
+    QCOMPARE(Settings::savedFoldedGroups(), QStringList{});
+}
+
+void TestPalette::foldingSurvivesALanguageChange()
+{
+    std::unique_ptr<MainWindow> window = openWindow();
+    QVERIFY(window);
+    clickHeading(*window, "Protection");
+    chooseLanguage(*window, "ru");
+    QVERIFY(!groupItem(*window, "Protection")->isExpanded());
+    QCOMPARE(groupItem(*window, "Protection")->text(0), QStringLiteral("Защита"));
+
+    window.reset();
+    window = openWindow();
+    QVERIFY(window);
+    QCOMPARE(groupItem(*window, "Protection")->text(0), QStringLiteral("Защита"));
+    QVERIFY(!groupItem(*window, "Protection")->isExpanded());
+    QVERIFY(saveScreenshot(*window, "tst_palette", "folded-ru"));
+    chooseLanguage(*window, "en");
+}
+
+void TestPalette::hiddenGroupsKeepTheirFolding()
+{
+    const auto verifyFolding = [](const MainWindow &window) {
+        QVERIFY(!groupItem(window, "Three-phase")->isExpanded());
+        QVERIFY(!groupItem(window, "More")->isExpanded());
+        QVERIFY(groupItem(window, "Protection")->isExpanded());
+        QVERIFY(groupItem(window, "Loads")->isExpanded());
+    };
+    std::unique_ptr<MainWindow> window = openWindow();
+    QVERIFY(window);
+    auto *action = window->findChild<QAction *>("engineeringDetailsAction");
+    auto *palette = window->findChild<PaletteWidget *>("paletteTree");
+    action->trigger();
+    palette->setThreePhase(true);
+    clickHeading(*window, "Three-phase");
+    clickHeading(*window, "More");
+
+    action->trigger();
+    palette->setThreePhase(false);
+    QCOMPARE(Settings::savedFoldedGroups(), (QStringList{ "Three-phase", "More" }));
+    action->trigger();
+    palette->setThreePhase(true);
+    verifyFolding(*window);
+
+    window.reset();
+    window = openWindow();
+    QVERIFY(window);
+    window->findChild<PaletteWidget *>("paletteTree")->setThreePhase(true);
+    verifyFolding(*window);
+}
+
+void TestPalette::unknownFoldedGroupIsIgnored()
+{
+    Settings::saveFoldedGroups({ "NoSuchGroup" });
+    const std::unique_ptr<MainWindow> window = openWindow();
+    QVERIFY(window);
+    auto *tree = window->findChild<QTreeWidget *>("paletteTree");
+    for (int i = 0; i < tree->topLevelItemCount(); ++i)
+        QVERIFY(tree->topLevelItem(i)->isExpanded());
 }
 
 void TestPalette::showsLoadsGroup()

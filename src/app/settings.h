@@ -39,5 +39,8 @@ void saveTutorialEnded(bool ended);
 // The parts list's brand; "" (any brand) when unset.
 QString savedPartsListBrand();
 void savePartsListBrand(const QString &brand);
+// The Components groups that are folded, by their catalog names; empty when unset.
+QStringList savedFoldedGroups();
+void saveFoldedGroups(const QStringList &groups);
 
 } // namespace Settings
