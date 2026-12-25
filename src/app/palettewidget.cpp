@@ -14,6 +14,7 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QStyledItemDelegate>
 #include <QSvgRenderer>
 #include <QTreeWidgetItemIterator>
 
@@ -69,6 +70,32 @@ QString loadToolTip(const LoadType &type)
     return QStringLiteral("<b>") + catalogText(type.name).toHtmlEscaped()
             + QStringLiteral("</b><br>") + catalogText(type.description).toHtmlEscaped();
 }
+
+// Draws the arrow inside a group heading; the tree's own would move every row to the right.
+class HeadingDelegate : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    void paint(QPainter *painter, const QStyleOptionViewItem &option,
+               const QModelIndex &index) const override
+    {
+        if (index.parent().isValid()) {
+            QStyledItemDelegate::paint(painter, option, index);
+            return;
+        }
+        constexpr int arrowWidth = 14;
+        QStyleOption arrow = option;
+        arrow.rect.setWidth(arrowWidth);
+        option.widget->style()->drawPrimitive(option.state.testFlag(QStyle::State_Open)
+                                                      ? QStyle::PE_IndicatorArrowDown
+                                                      : QStyle::PE_IndicatorArrowRight,
+                                              &arrow, painter, option.widget);
+        QStyleOptionViewItem rest = option;
+        rest.rect.setLeft(option.rect.left() + arrowWidth);
+        QStyledItemDelegate::paint(painter, rest, index);
+    }
+};
 } // namespace
 
 PaletteWidget::PaletteWidget(const Catalog &catalog, QWidget *parent)
@@ -78,7 +105,13 @@ PaletteWidget::PaletteWidget(const Catalog &catalog, QWidget *parent)
     setObjectName(QStringLiteral("paletteTree"));
     setHeaderHidden(true);
     setRootIsDecorated(false);
-    setItemsExpandable(false);
+    setExpandsOnDoubleClick(false);
+    setItemDelegate(new HeadingDelegate(this));
+    // itemClicked: a left press and release on one item, once for a double click
+    connect(this, &QTreeWidget::itemClicked, this, [](QTreeWidgetItem *item) {
+        if (!item->parent())
+            item->setExpanded(!item->isExpanded());
+    });
     setIconSize(QSize(24, 48));
     setIndentation(8);
 

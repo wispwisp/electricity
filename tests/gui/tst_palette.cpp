@@ -62,7 +62,12 @@ private slots:
     void showsProtectionPresetsWithTooltips();
     void switchesLanguageAndTheme();
     void textFitsInEveryLanguage();
-    void groupStaysExpandedOnDoubleClick();
+    void headingClickFoldsAndOpens();
+    void doubleClickCountsAsOne();
+    void arrowKeysFold();
+    void arrowShowsTheState();
+    void onlyALeftClickOnTheHeadingFolds();
+    void dragsFromBelowAFoldedGroup();
     void showsLoadsGroup();
     void providesLoadDragData();
     void loadTextsFitInEveryLanguage();
@@ -214,7 +219,41 @@ void TestPalette::textFitsInEveryLanguage()
     }
 }
 
-void TestPalette::groupStaysExpandedOnDoubleClick()
+void TestPalette::headingClickFoldsAndOpens()
+{
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *tree = window.findChild<QTreeWidget *>("paletteTree");
+    QVERIFY(tree);
+    QTreeWidgetItem *protection = tree->topLevelItem(0);
+    QTreeWidgetItem *loads = tree->topLevelItem(1);
+    const auto click = [tree](const QPoint &pos) {
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, pos);
+    };
+
+    click(tree->visualItemRect(protection).center());
+    QVERIFY(!protection->isExpanded());
+    QVERIFY(loads->isExpanded());
+    QVERIFY(tree->visualItemRect(protection->child(0)).isEmpty());
+    QCOMPARE(tree->visualItemRect(loads).top(), tree->visualItemRect(protection).bottom() + 1);
+    QVERIFY(saveScreenshot(window, "tst_palette", "folded"));
+
+    QRect heading = tree->visualItemRect(protection);
+    click(QPoint(heading.left() + 5, heading.center().y()));
+    QVERIFY(protection->isExpanded());
+    heading = tree->visualItemRect(protection);
+    click(QPoint(heading.right() - 5, heading.center().y()));
+    QVERIFY(!protection->isExpanded());
+
+    click(tree->visualItemRect(loads).center());
+    QVERIFY(!loads->isExpanded());
+    QVERIFY(tree->viewport()->rect().contains(tree->visualItemRect(protection)));
+    QVERIFY(tree->viewport()->rect().contains(tree->visualItemRect(loads)));
+    QVERIFY(saveScreenshot(window, "tst_palette", "all-folded"));
+}
+
+void TestPalette::doubleClickCountsAsOne()
 {
     MainWindow window;
     window.show();
@@ -222,18 +261,113 @@ void TestPalette::groupStaysExpandedOnDoubleClick()
     auto *tree = window.findChild<QTreeWidget *>("paletteTree");
     QVERIFY(tree);
     QTreeWidgetItem *group = tree->topLevelItem(0);
-    QVERIFY(group);
-    QTest::mouseDClick(tree->viewport(), Qt::LeftButton, Qt::NoModifier,
-                       tree->visualItemRect(group).center());
+    const auto doubleClick = [tree, group] {
+        const QPoint pos = tree->visualItemRect(group).center();
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, pos);
+        QTest::mouseDClick(tree->viewport(), Qt::LeftButton, {}, pos);
+        QTest::mouseRelease(tree->viewport(), Qt::LeftButton, {}, pos);
+    };
+
+    doubleClick();
+    QVERIFY(!group->isExpanded());
+    doubleClick();
+    QVERIFY(group->isExpanded());
+}
+
+void TestPalette::arrowKeysFold()
+{
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *tree = window.findChild<QTreeWidget *>("paletteTree");
+    QVERIFY(tree);
+    QTreeWidgetItem *group = tree->topLevelItem(0);
     tree->setCurrentItem(group);
     QTest::keyClick(tree, Qt::Key_Left);
+    QVERIFY(!group->isExpanded());
+    QTest::keyClick(tree, Qt::Key_Right);
     QVERIFY(group->isExpanded());
-    QVERIFY(group->childCount() > 0);
-    for (int i = 0; i < group->childCount(); ++i) {
-        const QRect rect = tree->visualItemRect(group->child(i));
-        QVERIFY(!rect.isEmpty());
-        QVERIFY(tree->viewport()->rect().contains(rect));
+}
+
+void TestPalette::arrowShowsTheState()
+{
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *tree = window.findChild<QTreeWidget *>("paletteTree");
+    QVERIFY(tree);
+    QTreeWidgetItem *group = tree->topLevelItem(0);
+    // The left end of the heading; false if it is plain background.
+    const auto arrow = [tree, group](QImage &picture) {
+        const QImage row = tree->viewport()->grab(tree->visualItemRect(group)).toImage();
+        picture = row.copy(0, 0, 14, row.height());
+        const QRgb background = row.pixel(row.width() - 1, row.height() / 2);
+        for (int y = 0; y < picture.height(); ++y) {
+            for (int x = 0; x < picture.width(); ++x) {
+                if (picture.pixel(x, y) != background)
+                    return true;
+            }
+        }
+        return false;
+    };
+
+    for (const Theme::Mode mode : { Theme::Mode::Light, Theme::Mode::Dark }) {
+        Theme::apply(mode);
+        QCoreApplication::processEvents(); // the widgets take the new palette
+        QImage open;
+        QImage folded;
+        group->setExpanded(true);
+        QVERIFY(arrow(open));
+        group->setExpanded(false);
+        QVERIFY(arrow(folded));
+        QVERIFY(open != folded);
+        if (mode == Theme::Mode::Light)
+            QVERIFY(saveScreenshot(window, "tst_palette", "folded-light"));
     }
+    QCOMPARE(group->text(0), QStringLiteral("Protection"));
+}
+
+void TestPalette::onlyALeftClickOnTheHeadingFolds()
+{
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *tree = window.findChild<PaletteWidget *>("paletteTree");
+    QVERIFY(tree);
+    QTreeWidgetItem *group = tree->topLevelItem(0);
+    QWidget *viewport = tree->viewport();
+    const QPoint heading = tree->visualItemRect(group).center();
+
+    QTest::mouseClick(viewport, Qt::RightButton, {}, heading);
+    QVERIFY(group->isExpanded());
+
+    const QPoint component = tree->visualItemRect(group->child(0)).center();
+    QTest::mousePress(viewport, Qt::LeftButton, {}, heading);
+    QTest::mouseMove(viewport, component);
+    QTest::mouseRelease(viewport, Qt::LeftButton, {}, component);
+    QVERIFY(group->isExpanded());
+    QVERIFY(!tree->findChild<QDrag *>());
+}
+
+void TestPalette::dragsFromBelowAFoldedGroup()
+{
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *palette = window.findChild<PaletteWidget *>("paletteTree");
+    QVERIFY(palette);
+    QWidget *viewport = palette->viewport();
+    QTreeWidgetItem *group = palette->topLevelItem(0);
+    QTest::mouseClick(viewport, Qt::LeftButton, {}, palette->visualItemRect(group).center());
+    QVERIFY(!group->isExpanded());
+
+    const QPoint start = palette->visualItemRect(loadItem(palette, "kettle")).center();
+    QTest::mousePress(viewport, Qt::LeftButton, {}, start);
+    QTest::mouseMove(viewport, start + QPoint(QApplication::startDragDistance() + 10, 0));
+    auto *drag = palette->findChild<QDrag *>();
+    QVERIFY(drag);
+    QCOMPARE(drag->mimeData()->data(PaletteWidget::LoadMimeType), QByteArray("kettle"));
+    QTest::mouseRelease(viewport, Qt::LeftButton, {}, start + QPoint(30, 0));
 }
 
 void TestPalette::showsLoadsGroup()
